@@ -39,8 +39,9 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 ## Use
 
 `:OrgPresent` in an Org file starts at the slide under the cursor. `n` / `p` move, `5G` jumps,
-`o` picks a slide by its title, `r` runs the code block under the cursor, `N` shows the notes,
-`e` edits the slide, `?` lists every key and `q` ends it.
+`o` picks a slide by its title, `Tab` / `Shift-Tab` go from block to block, `r` runs the code
+block under the cursor, `N` shows the notes, `e` edits the slide, `?` lists every key and `q`
+ends it.
 
 ```org
 #+TITLE: A talk

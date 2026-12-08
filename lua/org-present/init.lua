@@ -188,7 +188,7 @@ local function render(state, keep)
   end
   local first = slide.cover and 1 or #title + 3
   local buf = state.win.buf
-  state.panels, state.styled = {}, {}
+  state.panels, state.styled, state.stops = {}, {}, {}
   clean(buf)
   state.win:set_lines(lines)
   for row, chunks in pairs(decor) do
@@ -208,7 +208,7 @@ local function render(state, keep)
         widths[from] = math.max(widths[from] or 0, vim.fn.strdisplaywidth(row[1]) + 4)
       end
     end
-    images, state.panels =
+    images, state.panels, state.stops =
       draw.decorate(buf, ns, lines, first, width, state.dir, config.blocks, widths)
     for _, image in ipairs(images) do
       show(buf, image, width, vim.api.nvim_win_get_height(win))
@@ -305,6 +305,30 @@ local function toggle_notes(state)
     bo = { modifiable = false },
     wo = { wrap = true },
   })
+end
+
+local function jump(state, forward)
+  local stops = state.stops
+  if #stops == 0 then
+    return
+  end
+  local win = state.win.win
+  local row = vim.api.nvim_win_get_cursor(win)[1]
+  local target
+  for k = forward and 1 or #stops, forward and #stops or 1, forward and 1 or -1 do
+    local stop = stops[k]
+    if forward and stop.row > row or not forward and stop.last < row then
+      target = stop
+      break
+    end
+  end
+  target = target or stops[forward and 1 or #stops]
+  vim.api.nvim_win_set_cursor(win, { target.row, 0 })
+  vim.api.nvim_win_call(win, function()
+    if target.last > vim.fn.line("w$") then
+      vim.cmd("normal! zt")
+    end
+  end)
 end
 
 local function run_block(state)
@@ -427,6 +451,12 @@ function M.start()
     end,
     last = function()
       go(vim.v.count > 0 and vim.v.count or #state.slides)
+    end,
+    next_block = function()
+      jump(state, true)
+    end,
+    prev_block = function()
+      jump(state, false)
     end,
     overview = function()
       vim.ui.select(state.slides, {

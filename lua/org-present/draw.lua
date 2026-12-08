@@ -178,7 +178,7 @@ local function block_end(lines, from, kind)
 end
 
 function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
-  local images, panels = {}, {}
+  local images, panels, stops = {}, {}, {}
   local function mark(i, col, opts)
     opts.priority = 150
     vim.api.nvim_buf_set_extmark(buf, ns, i - 1, col, opts)
@@ -301,8 +301,10 @@ function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
         lang = kind == "src" and label or "",
       })
     then
+      stops[#stops + 1] = { row = i, last = to }
       i, head = to, nil
     elseif to then
+      stops[#stops + 1] = { row = math.min(i + 1, to), last = to }
       if kind == "quote" then
         quote(i, to)
       else
@@ -312,14 +314,22 @@ function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
     elseif image then
       hide(i, 0, #line)
       images[#images + 1] = { row = i, path = image }
+      stops[#stops + 1] = { row = i, last = i }
       head = nil
     else
+      if line:match("^%s*|") and not (lines[i - 1] or ""):match("^%s*|") then
+        local last = i
+        while (lines[last + 1] or ""):match("^%s*|") do
+          last = last + 1
+        end
+        stops[#stops + 1] = { row = i, last = last }
+      end
       emphasis(i)
       head = shape(i, head)
     end
     i = i + 1
   end
-  return images, panels
+  return images, panels, stops
 end
 
 return M

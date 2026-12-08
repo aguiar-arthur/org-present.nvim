@@ -70,7 +70,10 @@ T.case("a presentation, from start to end", function()
     { count(), footer():match("●●") ~= nil },
     { "2 / 3", true }
   )
-  vim.fn.search("print")
+  press("<Tab>")
+  T.eq("Tab goes to the next block, its first line inside", vim.fn.getline("."), "print(6 * 7)")
+  press("<S-Tab>")
+  T.eq("Shift-Tab with no block before wraps to the last one", vim.fn.getline("."), "print(6 * 7)")
   press("r")
   T.eq(
     "r runs the block, its output in the panel",
@@ -123,4 +126,35 @@ T.case("no slides", function()
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "just text" })
   require("org-present").start()
   T.eq("a file with no headline says why", messages, { "No slides: a slide is a level-1 headline" })
+end)
+
+T.case("Tab between blocks", function()
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, {
+    "* Blocks",
+    "text",
+    "#+begin_src lua",
+    "local a = 1",
+    "#+end_src",
+    "#+begin_quote",
+    "said",
+    "#+end_quote",
+    "| x | y |",
+  })
+  require("org-present").start()
+  local seen = {}
+  for _, key in ipairs({ "<Tab>", "<Tab>", "<Tab>", "<Tab>", "<S-Tab>", "<S-Tab>" }) do
+    press(key)
+    seen[#seen + 1] = vim.trim(vim.fn.getline("."))
+  end
+  T.eq("Tab walks the blocks in order and wraps, Shift-Tab walks back", seen, {
+    "local a = 1",
+    "said",
+    "| x | y |",
+    "local a = 1",
+    "| x | y |",
+    "said",
+  })
+  press("q")
 end)

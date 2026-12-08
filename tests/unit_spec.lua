@@ -238,7 +238,14 @@ T.case("slide blocks", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present")
-  local images, panels = require("org-present.draw").decorate(buf, ns, lines, 1, 40, "/deck")
+  local images, panels, stops = require("org-present.draw").decorate(buf, ns, lines, 1, 40, "/deck")
+  T.eq("present: each block is a stop for Tab, at its first line inside", stops, {
+    { row = 5, last = 6 },
+    { row = 8, last = 9 },
+    { row = 10, last = 12 },
+    { row = 13, last = 13 },
+    { row = 16, last = 17 },
+  })
   T.eq("present: each code panel is handed over with its rows and width", panels[1], {
     from = 4,
     to = 6,

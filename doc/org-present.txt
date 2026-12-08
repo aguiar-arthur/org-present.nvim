@@ -30,6 +30,9 @@ colors the slides' Org text; snacks.nvim, when installed, shows pictures.
   p h <Left> <BS>       previous step, or the previous slide, all shown
   gg  [count]gg         first slide, or slide [count]
   G   [count]G          last slide, or slide [count]
+  <Tab> <S-Tab>         next / previous block on the slide (code, quote,
+                        table, picture), wrapping around; the cursor lands
+                        inside it, so `r` runs it
   o                     pick a slide by its title (|vim.ui.select()|)
   N                     show or hide the speaker notes
   r                     run the code block under the cursor
@@ -96,8 +99,8 @@ Calling `setup` is optional.
     images = true,
   })
 <
-Actions: `next`, `prev`, `first`, `last`, `overview`, `notes`, `run`,
-`clear`, `edit`, `help`, `quit`. An unknown option or action is an error
+Actions: `next`, `prev`, `first`, `last`, `next_block`, `prev_block`,
+`overview`, `notes`, `run`, `clear`, `edit`, `help`, `quit`. An unknown option or action is an error
 that names it.
 
 A runner is a command list, run as `{ ..., code }`, or a function

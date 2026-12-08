@@ -30,12 +30,12 @@ Sleep 2.5s
 Type "N"
 Type "n"
 Sleep 1.5s
-Type "/print" Enter
-Sleep 500ms
+Tab
+Sleep 700ms
 Type "r"
 Sleep 1.5s
-Type "/echo" Enter
-Sleep 500ms
+Tab
+Sleep 700ms
 Type "r"
 Sleep 2.5s
 Type "n"

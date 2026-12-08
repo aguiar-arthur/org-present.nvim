@@ -1,4 +1,4 @@
----@alias OrgPresentAction "next"|"prev"|"first"|"last"|"overview"|"notes"|"run"|"clear"|"edit"|"help"|"quit"
+---@alias OrgPresentAction "next"|"prev"|"first"|"last"|"next_block"|"prev_block"|"overview"|"notes"|"run"|"clear"|"edit"|"help"|"quit"
 
 ---@class OrgPresentResult
 ---@field code integer exit code, 0 for success
@@ -38,6 +38,8 @@ M.defaults = {
     prev = { "p", "h", "<Left>", "<BS>" },
     first = { "gg" },
     last = { "G" },
+    next_block = { "<Tab>" },
+    prev_block = { "<S-Tab>" },
     overview = { "o" },
     notes = { "N" },
     run = { "r" },
@@ -58,6 +60,8 @@ M.actions = {
   { "prev", "Previous step or slide" },
   { "first", "First slide, or slide [count]" },
   { "last", "Last slide, or slide [count]" },
+  { "next_block", "Next block on the slide" },
+  { "prev_block", "Previous block on the slide" },
   { "overview", "Pick a slide by its title" },
   { "notes", "Show or hide the speaker notes" },
   { "run", "Run the code block under the cursor" },
