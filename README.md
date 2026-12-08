@@ -2,6 +2,8 @@
 
 Present an Org file as slides, inside Neovim.
 
+![org-present.nvim: a deck with steps, notes, code that runs and the key list](docs/demo.gif)
+
 With one font size in a terminal, weight comes from color and shape: each slide's title sits on a
 band with a drop shadow, code sits on a panel with its language and runs in place, lists and
 checkboxes get symbols, quotes a bar, and emphasis loses its markers. Colors come from your color
