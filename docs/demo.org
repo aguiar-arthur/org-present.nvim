@@ -1,0 +1,33 @@
+#+TITLE: org-present.nvim
+#+AUTHOR: Slides from an Org file, inside Neovim
+
+* Every headline is a slide
+:NOTES:
+Press N to read these notes while presenting.
+:END:
+- [X] titles on a band with a shadow
+- [X] *emphasis* and =code= without markers
+#+PAUSE
+- [ ] steps with =#+PAUSE=
+  - one at a time
+
+* Code runs on the slide
+#+begin_src lua
+local words = { "slides", "in", "neovim" }
+print(table.concat(words, " "):upper())
+#+end_src
+
+#+begin_src bash
+echo "hello from $(basename "$SHELL")"
+#+end_src
+
+* Quotes and tables
+#+begin_quote
+With one font size, weight comes from /color/ and /shape/.
+#+end_quote
+
+| Key | Does            |
+|-----+-----------------|
+| n   | next step       |
+| r   | run the block   |
+| ?   | every key       |
