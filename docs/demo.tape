@@ -21,12 +21,15 @@ Sleep 1s
 Show
 
 Sleep 2.5s
-Type "n"
-Sleep 2.5s
+Screenshot docs/shots/cover.png
 Type "n"
 Sleep 2s
+Type "n"
+Sleep 1.5s
 Type "N"
-Sleep 2.5s
+Sleep 2s
+Screenshot docs/shots/notes.png
+Sleep 500ms
 Type "N"
 Type "n"
 Sleep 1.5s
@@ -37,12 +40,22 @@ Sleep 1.5s
 Tab
 Sleep 700ms
 Type "r"
-Sleep 2.5s
+Sleep 2s
+Screenshot docs/shots/code.png
+Sleep 500ms
 Type "n"
-Sleep 3s
+Sleep 2.5s
+Screenshot docs/shots/quote.png
 Type "?"
-Sleep 3s
+Sleep 2.5s
 Type "q"
+Sleep 500ms
+Type "3G"
 Sleep 1s
-Type "gg"
-Sleep 2s
+Tab
+Type "r"
+Sleep 500ms
+Type ":set background=light | colorscheme default" Enter
+Sleep 2.5s
+Screenshot docs/shots/light.png
+Sleep 1s
