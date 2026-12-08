@@ -1,65 +1,133 @@
 # org-present.nvim
 
-Present an Org file as slides, inside Neovim.
+[![CI](https://github.com/aguiar-arthur/org-present.nvim/actions/workflows/ci.yml/badge.svg)](https://github.com/aguiar-arthur/org-present.nvim/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/aguiar-arthur/org-present.nvim)](https://github.com/aguiar-arthur/org-present.nvim/releases)
+[![Neovim](https://img.shields.io/badge/Neovim-0.11%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
+[![License](https://img.shields.io/github/license/aguiar-arthur/org-present.nvim)](LICENSE)
 
-![org-present.nvim: a deck with steps, notes, code that runs and the key list](docs/demo.gif)
+**Your notes are already a talk.** Present an Org file as slides without leaving Neovim: code that
+runs on the slide, pictures, steps and speaker notes, in your own color scheme.
 
-With one font size in a terminal, weight comes from color and shape: each slide's title sits on a
-band with a drop shadow, code sits on a panel with its language and runs in place, lists and
-checkboxes get symbols, quotes a bar, and emphasis loses its markers. Colors come from your color
-scheme, and everything is Neovim's own text, so it looks right in any terminal and any theme.
+![A deck with steps, notes, code that runs on the slide and a switch to a light theme](docs/demo.gif)
 
-- Slides from headlines, a cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`
-- Steps inside a slide with `#+PAUSE`, speaker notes in a `:NOTES:` drawer
-- Runs a code block on the slide and draws its output in the panel: Lua inside Neovim, bash,
-  python, node, ruby, babashka, or a runner of your own
-- A footer with a timer, a progress bar, the steps and `3 / 12`
-- Jump to a slide by count or by title, rebuild on save, pictures where the terminal can show them
-- `User` events, a `current()` function and custom block drawing to extend it
+## Why
+
+- **Nothing to export.** The deck is the `.org` file you already keep in git; save it and the
+  open presentation rebuilds itself.
+- **Live code.** `Tab` to a block, `r` to run it: the output lands in the block's panel.
+- **Any terminal, any theme.** Everything is Neovim's own text, so it works over SSH and inside
+  tmux, and its colors come from your color scheme.
+- **Made for a single font size.** Titles sit on a band with a drop shadow, code on a panel,
+  lists and checkboxes get symbols, quotes a bar, and emphasis loses its markers.
+
+<table>
+  <tr>
+    <td><img src="docs/shots/cover.png" alt="The cover, from #+TITLE and #+AUTHOR"></td>
+    <td><img src="docs/shots/notes.png" alt="A slide revealed in steps, with its speaker notes open"></td>
+  </tr>
+  <tr>
+    <td align="center">A cover from <code>#+TITLE</code> and <code>#+AUTHOR</code></td>
+    <td align="center">Steps with <code>#+PAUSE</code>, notes with <code>N</code></td>
+  </tr>
+  <tr>
+    <td><img src="docs/shots/code.png" alt="Lua and bash blocks run on the slide, their output in the panel"></td>
+    <td><img src="docs/shots/quote.png" alt="A quote with a bar and a table with a colored header"></td>
+  </tr>
+  <tr>
+    <td align="center">Code that runs where it is</td>
+    <td align="center">Quotes and tables</td>
+  </tr>
+</table>
+
+The same slide in two color schemes: nothing to configure, the colors follow `:colorscheme`.
+
+<table>
+  <tr>
+    <td><img src="docs/shots/code.png" alt="A slide in Dracula"></td>
+    <td><img src="docs/shots/light.png" alt="The same slide in Neovim's default light theme"></td>
+  </tr>
+  <tr>
+    <td align="center">Dracula</td>
+    <td align="center">Neovim's default, light</td>
+  </tr>
+</table>
+
+## Quick start
+
+1. Install it with [lazy.nvim](https://github.com/folke/lazy.nvim):
+
+   ```lua
+   {
+     "aguiar-arthur/org-present.nvim",
+     ft = "org",
+     cmd = "OrgPresent",
+     opts = {},
+   }
+   ```
+
+2. Write a deck, `talk.org`:
+
+   ```org
+   #+TITLE: A talk
+   #+AUTHOR: Me
+
+   * Why
+   :NOTES:
+   Start with the story.
+   :END:
+   - one reason
+   #+PAUSE
+   - and *another*
+
+   * How
+   #+begin_src lua
+   print(vim.version())
+   #+end_src
+   ```
+
+3. `:OrgPresent`. `n` / `p` move, `?` lists every key, `q` ends it.
+
+## Features
+
+**Looks.** A title band with a drop shadow, code on a panel with its language, `◆` / `◇` for
+deeper headlines, `•` / `◦` bullets, `✔` / `☐` checkboxes, a bar for quotes, a colored table
+header, emphasis without its markers. Long text breaks between words; a code line too wide ends
+in `…`.
+
+**Presents.** A cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`; steps with `#+PAUSE`; speaker notes
+in a `:NOTES:` drawer; `COMMENT` and `:noexport:` headlines left out. A footer with a timer, a
+progress bar, the steps and `3 / 12`. `5G` jumps, `o` picks a slide by its title, `Tab` /
+`Shift-Tab` go from block to block, `e` leaves to edit the slide, saving rebuilds it in place.
+
+**Runs code.** `r` runs the block under the cursor and draws its output in the panel, errors in
+their own color: Lua inside Neovim, bash, sh, zsh, python, node, ruby, babashka, or a runner of
+your own. Output from another plugin, such as [sniprun](https://github.com/michaelb/sniprun), is
+drawn into the panel too.
+
+**Extends.** `User` events (`OrgPresentEnter`, `OrgPresentSlide`, `OrgPresentLeave`), a
+`current()` function for a statusline, custom drawing for a block kind or language, every key and
+color configurable.
+
+## Pictures
+
+A line holding only a link to a picture shows it on the slide:
+
+```org
+* Architecture
+[[file:images/flow.png]]
+```
+
+Pictures show in terminals that speak the kitty graphics protocol, such as
+[Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) and
+[WezTerm](https://wezterm.org), also inside tmux. They need
+[snacks.nvim](https://github.com/folke/snacks.nvim) and ImageMagick (`magick`). Anywhere else the
+slide shows a label with the picture's name, and the rest of the deck is unchanged.
 
 ## Requirements
 
 - Neovim 0.11 or newer
-- [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) for Org files' colors (optional)
-- [snacks.nvim](https://github.com/folke/snacks.nvim) to show pictures (optional)
-
-## Install
-
-With [lazy.nvim](https://github.com/folke/lazy.nvim):
-
-```lua
-{
-  "aguiar-arthur/org-present.nvim",
-  ft = "org",
-  cmd = "OrgPresent",
-  opts = {},
-}
-```
-
-## Use
-
-`:OrgPresent` in an Org file starts at the slide under the cursor. `n` / `p` move, `5G` jumps,
-`o` picks a slide by its title, `Tab` / `Shift-Tab` go from block to block, `r` runs the code
-block under the cursor, `N` shows the notes, `e` edits the slide, `?` lists every key and `q`
-ends it.
-
-```org
-#+TITLE: A talk
-#+AUTHOR: Me
-
-* Why
-:NOTES:
-Start with the story.
-:END:
-- one reason
-#+PAUSE
-- and *another*
-
-* How
-#+begin_src lua
-print(vim.version())
-#+end_src
-```
+- [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) to color the Org text (optional)
+- [snacks.nvim](https://github.com/folke/snacks.nvim) and ImageMagick for pictures (optional)
 
 ## Configure
 
@@ -74,9 +142,20 @@ require("org-present").setup({
 })
 ```
 
+## FAQ
+
+**Can the text be bigger?** A terminal has one font size, so make the font bigger for the talk
+(`Cmd +` in most terminals); the slide reflows to the new size.
+
+**Does it read Markdown?** No, only Org files.
+
+**Do I need nvim-orgmode?** No. Without it the slides still render; with it the Org text inside
+them is colored too.
+
 ## Tests
 
-`make test` runs the suite in a headless Neovim; `make lint` checks the style with StyLua.
+`make test` runs the suite in a headless Neovim; `make lint` checks the style with StyLua. The demo
+above is recorded by the Demo workflow from `docs/demo.tape`.
 
 ## License
 
