@@ -7,6 +7,7 @@ vim.o.termguicolors = true
 vim.o.laststatus = 3
 vim.o.showmode = false
 vim.o.swapfile = false
+vim.o.hlsearch = false
 vim.cmd.colorscheme("dracula")
 require("orgmode").setup({})
 require("org-present").setup({ width = 96 })
