@@ -117,6 +117,8 @@ A line holding only a link to a picture shows it on the slide:
 [[file:images/flow.png]]
 ```
 
+![A slide in Ghostty with a diagram shown in place of its link](docs/shots/pictures.png)
+
 Pictures show in terminals that speak the kitty graphics protocol, such as
 [Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) and
 [WezTerm](https://wezterm.org), also inside tmux. They need
