@@ -313,7 +313,7 @@ function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
       i, head = to, nil
     elseif image then
       hide(i, 0, #line)
-      images[#images + 1] = { row = i, path = image }
+      images[#images + 1] = { row = i, path = image, width = #line }
       stops[#stops + 1] = { row = i, last = i }
       head = nil
     else

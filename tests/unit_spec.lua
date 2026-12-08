@@ -288,7 +288,7 @@ T.case("slide blocks", function()
   T.eq("present: a picture's line is hidden and handed over", {
     rows[13].hidden,
     images,
-  }, { true, { { row = 13, path = "/deck/pic.png" } } })
+  }, { true, { { row = 13, path = "/deck/pic.png", width = 16 } } })
   T.eq("present: emphasis hides its markers and keeps its color", rows[14], {
     text = "",
     hidden = true,

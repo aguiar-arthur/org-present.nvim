@@ -98,6 +98,8 @@ local function show(buf, image, width, height)
   elseif config.images and ok and snacks.image and snacks.image.supports(image.path) then
     snacks.image.placement.new(buf, image.path, {
       pos = { image.row, 0 },
+      range = { image.row, 0, image.row, image.width },
+      conceal = true,
       inline = true,
       max_width = width,
       max_height = math.floor(height * 0.6),
