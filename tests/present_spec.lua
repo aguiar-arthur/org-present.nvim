@@ -1,0 +1,126 @@
+local T = require("helpers")
+
+local function press(keys)
+  vim.api.nvim_feedkeys(vim.keycode(keys), "x", false)
+end
+
+local function footer()
+  local chunks = vim.api.nvim_win_get_config(0).footer or {}
+  return table.concat(vim.tbl_map(function(chunk)
+    return chunk[1]
+  end, chunks))
+end
+
+local function count()
+  return footer():match("%d+ / %d+")
+end
+
+local function titled(title)
+  return #vim.tbl_filter(function(win)
+    return vim.inspect(vim.api.nvim_win_get_config(win).title or ""):find(title, 1, true) ~= nil
+  end, vim.api.nvim_list_wins())
+end
+
+local function output()
+  local ns = vim.api.nvim_create_namespace("org_present")
+  return vim.inspect(vim.tbl_map(function(mark)
+    return mark[4].virt_lines
+  end, vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })))
+end
+
+T.case("a presentation, from start to end", function()
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({
+    "#+TITLE: Deck",
+    "",
+    "* First",
+    ":NOTES:",
+    "hello",
+    ":END:",
+    "one",
+    "#+PAUSE",
+    "two",
+    "#+begin_src lua",
+    "print(6 * 7)",
+    "#+end_src",
+    "",
+    "* Second",
+    "end",
+  }, dir .. "/deck.org")
+  vim.cmd.edit(dir .. "/deck.org")
+  vim.bo.filetype = "org"
+  local laststatus = vim.o.laststatus
+  local seen = {}
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "OrgPresent*",
+    callback = function(ev)
+      seen[#seen + 1] = ev.match .. ev.data.index
+    end,
+  })
+  vim.api.nvim_win_set_cursor(0, { 3, 0 })
+  require("org-present").start()
+  T.eq("it starts at the slide under the cursor, counting the cover", count(), "2 / 3")
+  T.eq("it hides the statusline", vim.o.laststatus, 0)
+  T.eq("the first step of a paced slide", footer():match("●○") ~= nil, true)
+  T.eq("the notes are marked", footer():find("✎", 1, true) ~= nil, true)
+  press("n")
+  T.eq(
+    "n shows the next step first",
+    { count(), footer():match("●●") ~= nil },
+    { "2 / 3", true }
+  )
+  vim.fn.search("print")
+  press("r")
+  T.eq(
+    "r runs the block, its output in the panel",
+    output():find('"42", "OrgPresentOutput"', 1, true) ~= nil,
+    true
+  )
+  press("R")
+  T.eq("R clears it", output():find("42", 1, true), nil)
+  press("N")
+  T.eq("N shows the notes", titled("Notes"), 1)
+  press("N")
+  T.eq("and hides them", titled("Notes"), 0)
+  press("n")
+  T.eq("then n goes to the next slide", count(), "3 / 3")
+  press("p")
+  T.eq(
+    "p goes back with every step shown",
+    { count(), footer():match("●●") ~= nil },
+    { "2 / 3", true }
+  )
+  press("1G")
+  T.eq("a count before G jumps", count(), "1 / 3")
+  press("?")
+  T.eq("? lists the keys", titled("Keys"), 1)
+  press("q")
+  T.eq("q closes the list only", { titled("Keys"), vim.o.laststatus }, { 0, 0 })
+  press("q")
+  T.eq("q ends it and brings the statusline back", vim.o.laststatus, laststatus)
+  T.eq("events tell where it went", seen, {
+    "OrgPresentEnter2",
+    "OrgPresentSlide2",
+    "OrgPresentSlide3",
+    "OrgPresentSlide2",
+    "OrgPresentSlide1",
+    "OrgPresentLeave1",
+  })
+  T.eq("current() is nil once it ended", require("org-present").current(), nil)
+  vim.cmd("OrgPresent")
+  T.eq(":OrgPresent starts it", count(), "2 / 3")
+  T.eq("current() tells the slide", require("org-present").current().title, "First")
+  press("q")
+end)
+
+T.case("no slides", function()
+  local messages = {}
+  T.stub(vim, "notify", function(msg)
+    messages[#messages + 1] = msg
+  end)
+  vim.cmd.enew()
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "just text" })
+  require("org-present").start()
+  T.eq("a file with no headline says why", messages, { "No slides: a slide is a level-1 headline" })
+end)

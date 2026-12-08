@@ -1,0 +1,163 @@
+*org-present.txt*  Present an Org file as slides, inside Neovim
+
+==============================================================================
+CONTENTS                                                *org-present*
+
+  1. Usage ............................................ |org-present-usage|
+  2. Keys ............................................. |org-present-keys|
+  3. Writing slides ................................... |org-present-slides|
+  4. Running code ..................................... |org-present-run|
+  5. Setup ............................................ |org-present-setup|
+  6. Colors ........................................... |org-present-colors|
+  7. Extending ........................................ |org-present-extend|
+
+==============================================================================
+1. USAGE                                                *org-present-usage*
+
+                                                        *:OrgPresent*
+:OrgPresent             Present the current Org file, from the slide under the
+                        cursor. Same as `require("org-present").start()`.
+
+Each headline of the slide level (1 by default) is a slide. Everything is
+drawn with Neovim's own text, colors and virtual text, so it looks the same
+in any terminal. Requires Neovim 0.11 or newer. nvim-orgmode, when installed,
+colors the slides' Org text; snacks.nvim, when installed, shows pictures.
+
+==============================================================================
+2. KEYS                                                 *org-present-keys*
+
+  n l <Right> <Space>   next step, or the next slide
+  p h <Left> <BS>       previous step, or the previous slide, all shown
+  gg  [count]gg         first slide, or slide [count]
+  G   [count]G          last slide, or slide [count]
+  o                     pick a slide by its title (|vim.ui.select()|)
+  N                     show or hide the speaker notes
+  r                     run the code block under the cursor
+  R                     clear the slide's code output
+  e                     end and put the cursor on this slide in the file
+  ?                     list these keys
+  q <Esc>               end the presentation
+
+The footer shows the time since the start, a progress bar, `↓` / `↑` when the
+slide goes past the window, `✎` when it has notes, its steps as dots, and the
+slide count. Saving the file rebuilds the slides in place.
+
+==============================================================================
+3. WRITING SLIDES                                       *org-present-slides*
+
+`#+TITLE`, `#+AUTHOR` and `#+DATE` before the first headline make a cover.
+A headline marked `COMMENT` or tagged `:noexport:` is left out. A TODO
+keyword, priority, cookie (`[1/3]`) and emphasis markers are left out of a
+title.
+
+A line `#+PAUSE` splits a slide into steps: `n` shows the next part.
+A `:NOTES:` drawer holds the speaker notes; other drawers and `#+KEY:` lines
+are not shown.
+
+Inside a slide: deeper headlines get `◆` / `◇`, bullets `•` / `◦`,
+checkboxes `✔` / `☐`, a block sits on a panel with a shadow (a source block
+with its language; a line too long for it ends in `…`), a quote gets a bar,
+a table's header and rule are colored, and emphasis loses its markers. Long
+lines of text break between words. A line holding only a link to a picture
+(`[[file:a.png]]`, relative to the file) shows the picture where the terminal
+speaks the kitty graphics protocol, and a label with its name elsewhere.
+
+==============================================================================
+4. RUNNING CODE                                         *org-present-run*
+
+`r` runs the source block under the cursor with the runner of its language
+and draws the output in its panel, errors in their own color; the panel grows
+to fit it. Built in: `lua` (inside Neovim; `print` is the output), `bash`,
+`sh`, `zsh`, `python` (python3), `javascript` / `js` (node), `ruby`,
+`clojure` (babashka). A command runs in the file's folder with the code as
+its last argument and a 30 second limit.
+
+Output another plugin draws as virtual lines under a block (sniprun's
+VirtualLine display, for one) is drawn into the panel too, when its
+namespace is in `output.namespaces`.
+
+==============================================================================
+5. SETUP                                                *org-present-setup*
+
+Calling `setup` is optional.
+>lua
+  require("org-present").setup({
+    width = 100,      -- columns of the slide window
+    level = 1,        -- stars of a slide's headline
+    keys = { run = { "r", "<CR>" } },  -- per action, replaces its keys
+    highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },
+    runners = {
+      go = function(code) return vim.system({ "go", "run", "-" }, { stdin = code }):wait() end,
+      python = { "uv", "run", "python", "-c" },
+      bash = false,   -- no runner for bash
+    },
+    output = { namespaces = { "sniprun" } },
+    blocks = {},      -- see |org-present-extend|
+    images = true,
+  })
+<
+Actions: `next`, `prev`, `first`, `last`, `overview`, `notes`, `run`,
+`clear`, `edit`, `help`, `quit`. An unknown option or action is an error
+that names it.
+
+A runner is a command list, run as `{ ..., code }`, or a function
+`fun(code, { dir, lang })` that returns `{ code, stdout?, stderr? }` (the
+result of |vim.system()| works as is).
+
+==============================================================================
+6. COLORS                                               *org-present-colors*
+
+The colors come from your color scheme: the slide is `Normal`, the title band
+`Title`, labels and bars `Special`, faded parts `Comment`, a block's panel
+and every shadow are `Normal`'s background made darker. They are set as
+`default`, so a color scheme or your own `:highlight` wins, and they follow
+`:colorscheme`. `highlights` in |org-present-setup| sets them by short name
+(`title`, `quote_text`) or group name:
+
+  OrgPresentNormal, OrgPresentBorder, OrgPresentBackdrop   the window
+  OrgPresentTitle, OrgPresentShadow    the title band and every shadow
+  OrgPresentMeta                       author and date on the cover
+  OrgPresentCode, OrgPresentLabel      a block's panel and its language
+  OrgPresentOutput, OrgPresentError    code output
+  OrgPresentQuote, OrgPresentQuoteText a quote's bar and text
+  OrgPresentBullet, OrgPresentNumber   list markers
+  OrgPresentCheck, OrgPresentUncheck   checkboxes
+  OrgPresentTableHead, OrgPresentTableRule
+  OrgPresentDone, OrgPresentLeft       the progress bar
+  OrgPresentCount, OrgPresentDeck      the slide count and the deck's name
+  OrgPresentTime, OrgPresentMore, OrgPresentStep
+
+==============================================================================
+7. EXTENDING                                            *org-present-extend*
+
+Events ~
+`User` autocommands with `data = { index, total, step, steps, title }`:
+`OrgPresentEnter`, `OrgPresentSlide` (each move), `OrgPresentLeave`.
+>lua
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "OrgPresentSlide",
+    callback = function(ev) print(ev.data.index .. "/" .. ev.data.total) end,
+  })
+<
+Functions ~
+`require("org-present").current()` returns `{ index, total, step, title }`
+while presenting, nil otherwise. `require("org-present").run()` runs the
+block under the cursor.
+
+Blocks ~
+`blocks` draws a block kind (`example`, `quote`, …) or a source language
+(`mermaid`, …) your way. The function gets `{ buf, ns, from, to, lines,
+width, kind, lang }` (rows are 1-based, `from` and `to` the `#+begin` and
+`#+end` lines) and returns true when it drew the block; otherwise the
+default drawing applies.
+>lua
+  blocks = {
+    mermaid = function(block)
+      vim.api.nvim_buf_set_extmark(block.buf, block.ns, block.from - 1, 0, {
+        virt_text = { { "diagram", "OrgPresentLabel" } },
+      })
+      return true
+    end,
+  }
+<
+ vim:tw=78:ts=8:ft=help:norl:

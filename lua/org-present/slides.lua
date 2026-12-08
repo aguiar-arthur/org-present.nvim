@@ -1,0 +1,145 @@
+local markup = require("org-present.markup")
+
+local M = {}
+
+local todo = {
+  TODO = true,
+  DONE = true,
+  NEXT = true,
+  WAITING = true,
+  HOLD = true,
+  CANCELLED = true,
+  CANCELED = true,
+}
+
+local function keyword(line)
+  local key, value = line:match("^%s*#%+([%w_]+):%s*(.-)%s*$")
+  return key and key:lower(), value
+end
+
+local function headline(line)
+  local stars, text = line:match("^(%*+)%s+(.-)%s*$")
+  if not stars then
+    return nil
+  end
+  local title, tags = text:match("^(.-)%s+(:[%w_@#%%:]+:)$")
+  return #stars, title or text, tags or ""
+end
+
+local function without_todo(text)
+  local word, rest = text:match("^(%u+)%s+(.*)$")
+  return word and todo[word] and rest or text
+end
+
+function M.title(text)
+  text = without_todo(text)
+    :gsub("%[#%w%]%s*", "")
+    :gsub("%s*%[%d*/%d*%]", "")
+    :gsub("%s*%[%d*%%%]", "")
+    :gsub("%[%[[^%]]+%]%[([^%]]+)%]%]", "%1")
+    :gsub("%[%[([^%]]+)%]%]", "%1")
+  return vim.trim(markup.plain(text))
+end
+
+local function drawer(lines, from, to)
+  local name = lines[from]:match("^%s*:([%w_-]+):%s*$")
+  if not name then
+    return nil
+  end
+  for i = from + 1, to do
+    if lines[i]:match("^%s*:END:%s*$") then
+      return i, name:upper()
+    end
+  end
+end
+
+local function trim(rows)
+  while rows[1] and rows[1]:match("^%s*$") do
+    table.remove(rows, 1)
+  end
+  while rows[#rows] and rows[#rows]:match("^%s*$") do
+    table.remove(rows)
+  end
+  return rows
+end
+
+local function body(lines, from, to)
+  local out, notes, i = {}, {}, from
+  while i <= to do
+    local last, name = drawer(lines, i, to)
+    if last then
+      if name == "NOTES" then
+        vim.list_extend(notes, vim.list_slice(lines, i + 1, last - 1))
+      end
+      i = last
+    elseif not keyword(lines[i]) then
+      out[#out + 1] = lines[i]
+    end
+    i = i + 1
+  end
+  return trim(out), trim(vim.tbl_map(vim.trim, notes))
+end
+
+function M.steps(rows)
+  local steps, current = {}, {}
+  for _, row in ipairs(rows) do
+    if row:lower():match("^%s*#%+pause%s*$") then
+      steps[#steps + 1] = trim(vim.deepcopy(current))
+    else
+      current[#current + 1] = row
+    end
+  end
+  steps[#steps + 1] = trim(current)
+  return steps
+end
+
+function M.parse(lines, level)
+  level = level or 1
+  local first = #lines + 1
+  for i, line in ipairs(lines) do
+    if headline(line) then
+      first = i
+      break
+    end
+  end
+  local meta = {}
+  for i = 1, first - 1 do
+    local key, value = keyword(lines[i])
+    if key == "title" or key == "author" or key == "date" then
+      meta[key] = value
+    end
+  end
+  local slides = {}
+  if meta.title then
+    slides[1] = {
+      cover = true,
+      title = M.title(meta.title),
+      meta = { meta.author, meta.date },
+      steps = { {} },
+      notes = {},
+      row = 1,
+    }
+  end
+  local i = first
+  while i <= #lines do
+    local depth, title, tags = headline(lines[i])
+    local j = i + 1
+    while j <= #lines do
+      local next_depth = headline(lines[j])
+      if next_depth and next_depth <= level then
+        break
+      end
+      j = j + 1
+    end
+    local commented = without_todo(title):match("^COMMENT%f[%W]")
+    if depth == level and not commented and not tags:find(":noexport:", 1, true) then
+      local rows, notes = body(lines, i + 1, j - 1)
+      slides[#slides + 1] =
+        { title = M.title(title), steps = M.steps(rows), notes = notes, row = i }
+    end
+    i = j
+  end
+  return slides, meta.title and M.title(meta.title)
+end
+
+return M

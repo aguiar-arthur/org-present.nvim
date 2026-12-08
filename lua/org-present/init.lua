@@ -1,0 +1,554 @@
+local colors = require("org-present.colors")
+local configure = require("org-present.config")
+local draw = require("org-present.draw")
+local run = require("org-present.run")
+local slides = require("org-present.slides")
+local window = require("org-present.window")
+
+local M = {}
+
+local config = configure.merge()
+local ns = vim.api.nvim_create_namespace("org_present")
+
+---@class OrgPresentState
+---@field slides table[]
+---@field index integer
+---@field step integer
+---@field dir string
+---@field started integer
+---@field panels table[]
+---@field styled table<string, boolean>
+---@field outputs table<integer, table<integer, [string, string][]>>
+---@field win OrgPresentWindow
+---@field notes? OrgPresentWindow
+---@field timer uv.uv_timer_t
+local active
+
+local function emit(name, state)
+  local slide = state.slides[state.index]
+  vim.api.nvim_exec_autocmds("User", {
+    pattern = name,
+    data = {
+      index = state.index,
+      total = #state.slides,
+      step = state.step,
+      steps = #slide.steps,
+      title = slide.title,
+    },
+  })
+end
+
+local function namespaces()
+  return vim.tbl_map(vim.api.nvim_create_namespace, config.output.namespaces)
+end
+
+local function panel_at(state, row)
+  return vim.iter(state.panels):find(function(p)
+    return p.from <= row and row <= p.to
+  end)
+end
+
+local function restyle(state)
+  local buf = state.win.buf
+  if not vim.api.nvim_buf_is_valid(buf) then
+    return
+  end
+  for _, id in ipairs(namespaces()) do
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, id, 0, -1, { details = true })) do
+      local key, details = id .. ":" .. mark[1], mark[4]
+      local panel = panel_at(state, mark[2] + 1)
+      if panel and details.virt_lines and not state.styled[key] then
+        state.styled[key] = true
+        vim.api.nvim_buf_set_extmark(buf, id, mark[2], mark[3], {
+          id = mark[1],
+          priority = details.priority,
+          virt_lines = draw.output(details.virt_lines, panel.w),
+        })
+      end
+    end
+  end
+end
+
+local function watch_output()
+  vim.api.nvim_set_decoration_provider(ns, {
+    on_win = function(_, _, buf)
+      local state = active
+      if not (state and buf == state.win.buf) then
+        return
+      end
+      for _, id in ipairs(namespaces()) do
+        for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, id, 0, -1, {})) do
+          if not state.styled[id .. ":" .. mark[1]] then
+            vim.schedule(function()
+              restyle(state)
+            end)
+            return
+          end
+        end
+      end
+    end,
+  })
+end
+
+local function show(buf, image, width, height)
+  local name = vim.fn.fnamemodify(image.path, ":t")
+  local ok, snacks = pcall(require, "snacks")
+  if not vim.uv.fs_stat(image.path) then
+    name = name .. " (not found)"
+  elseif config.images and ok and snacks.image and snacks.image.supports(image.path) then
+    snacks.image.placement.new(buf, image.path, {
+      pos = { image.row, 0 },
+      inline = true,
+      max_width = width,
+      max_height = math.floor(height * 0.6),
+    })
+    return
+  end
+  vim.api.nvim_buf_set_extmark(buf, ns, image.row - 1, 0, {
+    virt_text = { { " ▣ " .. name .. " ", "OrgPresentLabel" } },
+    virt_text_pos = "inline",
+    priority = 150,
+  })
+end
+
+local function footer(state)
+  if not state.win:valid() then
+    return
+  end
+  local win = state.win.win
+  local slide = state.slides[state.index]
+  local top = vim.api.nvim_win_call(win, function()
+    return vim.fn.line("w0")
+  end)
+  local below = vim.api.nvim_win_text_height(win, { start_row = top - 1 }).all
+    > vim.api.nvim_win_get_height(win)
+  local above = top > 1
+  state.win:footer(draw.footer({
+    index = state.index,
+    total = #state.slides,
+    step = state.step,
+    steps = #slide.steps,
+    elapsed = math.floor((vim.uv.hrtime() - state.started) / 1e9),
+    notes = #slide.notes > 0,
+    more = below and above and "↕" or below and "↓" or above and "↑" or nil,
+    width = vim.api.nvim_win_get_width(win),
+  }))
+end
+
+local function notes_lines(slide)
+  return #slide.notes > 0 and slide.notes or { "No notes on this slide." }
+end
+
+local function clean(buf)
+  local ok, snacks = pcall(require, "snacks")
+  if ok and snacks.image then
+    snacks.image.placement.clean(buf)
+  end
+  vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  for _, id in ipairs(namespaces()) do
+    vim.api.nvim_buf_clear_namespace(buf, id, 0, -1)
+  end
+end
+
+local function render(state, keep)
+  local slide = state.slides[state.index]
+  local win = state.win.win
+  local view = keep and vim.api.nvim_win_call(win, vim.fn.winsaveview)
+  local width = vim.api.nvim_win_get_width(win) - 4
+  local title = draw.heading(slide.title, width)
+  local decor, lines = {}, {}
+  local function add(chunks)
+    lines[#lines + 1] = ""
+    decor[#lines] = chunks
+  end
+  if slide.cover then
+    local meta = vim.tbl_filter(function(m)
+      return m ~= ""
+    end, slide.meta)
+    local height = #title + (#meta > 0 and #meta + 1 or 0)
+    for _ = 1, math.max(0, math.floor((vim.api.nvim_win_get_height(win) - height) / 2)) do
+      add()
+    end
+    for _, row in ipairs(title) do
+      add(row)
+    end
+    if #meta > 0 then
+      add()
+    end
+    for _, m in ipairs(meta) do
+      add({ { draw.centered(m, width), "OrgPresentMeta" } })
+    end
+  else
+    add()
+    for _, row in ipairs(title) do
+      add(row)
+    end
+    add()
+    vim.list_extend(lines, draw.reflow(slide.steps[state.step], width - 2))
+  end
+  local first = slide.cover and 1 or #title + 3
+  local buf = state.win.buf
+  state.panels, state.styled = {}, {}
+  clean(buf)
+  state.win:set_lines(lines)
+  for row, chunks in pairs(decor) do
+    vim.api.nvim_buf_set_extmark(
+      buf,
+      ns,
+      row - 1,
+      0,
+      { virt_text = chunks, virt_text_pos = "inline" }
+    )
+  end
+  if not slide.cover then
+    local images
+    local widths = {}
+    for from, rows in pairs(state.outputs[state.index] or {}) do
+      for _, row in ipairs(rows) do
+        widths[from] = math.max(widths[from] or 0, vim.fn.strdisplaywidth(row[1]) + 4)
+      end
+    end
+    images, state.panels =
+      draw.decorate(buf, ns, lines, first, width, state.dir, config.blocks, widths)
+    for _, image in ipairs(images) do
+      show(buf, image, width, vim.api.nvim_win_get_height(win))
+    end
+    for _, panel in ipairs(state.panels) do
+      local rows = (state.outputs[state.index] or {})[panel.from]
+      if rows and panel.to - panel.from > 1 then
+        vim.api.nvim_buf_set_extmark(buf, ns, panel.to - 2, 0, {
+          virt_lines = draw.output(
+            vim.tbl_map(function(row)
+              return { row }
+            end, rows),
+            panel.w
+          ),
+          priority = 150,
+        })
+      end
+    end
+  end
+  vim.wo[win].foldenable = false
+  if view then
+    vim.api.nvim_win_call(win, function()
+      vim.fn.winrestview(view)
+    end)
+  else
+    vim.api.nvim_win_set_cursor(win, { math.min(#lines, first), 0 })
+    vim.api.nvim_win_call(win, function()
+      vim.fn.winrestview({ topline = 1 })
+    end)
+  end
+  if state.notes and state.notes:valid() then
+    state.notes:set_lines(notes_lines(slide))
+  end
+  footer(state)
+end
+
+local function hide_ui()
+  local saved = {}
+  for _, name in ipairs({ "laststatus", "showtabline", "cmdheight" }) do
+    saved[name] = vim.o[name]
+    vim.o[name] = 0
+  end
+  return function()
+    for name, value in pairs(saved) do
+      vim.o[name] = value
+    end
+  end
+end
+
+local function close_keys(close)
+  local keys = {}
+  for _, lhs in ipairs({ "q", "<Esc>", "?" }) do
+    keys[lhs] = { close, desc = "Close" }
+  end
+  return keys
+end
+
+local function help(state)
+  local rows = {}
+  for _, action in ipairs(configure.actions) do
+    rows[#rows + 1] = ("  %-24s %s"):format(table.concat(config.keys[action[1]], " "), action[2])
+  end
+  local width = 0
+  for _, row in ipairs(rows) do
+    width = math.max(width, vim.fn.strdisplaywidth(row) + 2)
+  end
+  window.open({
+    width = width,
+    height = #rows,
+    title = " Keys ",
+    zindex = (state.win.opts.zindex or 50) + 10,
+    lines = rows,
+    bo = { modifiable = false },
+    keys = close_keys(function(win)
+      win:close()
+    end),
+  })
+end
+
+local function toggle_notes(state)
+  if state.notes and state.notes:valid() then
+    state.notes:close()
+    state.notes = nil
+    return
+  end
+  state.notes = window.open({
+    width = vim.api.nvim_win_get_width(state.win.win) - 4,
+    height = 6,
+    row = vim.o.lines - 10,
+    title = " Notes ",
+    zindex = (state.win.opts.zindex or 50) + 5,
+    enter = false,
+    lines = notes_lines(state.slides[state.index]),
+    bo = { modifiable = false },
+    wo = { wrap = true },
+  })
+end
+
+local function run_block(state)
+  local row = vim.api.nvim_win_get_cursor(state.win.win)[1]
+  local panel = panel_at(state, row)
+  if not panel then
+    vim.notify("No code block under the cursor", vim.log.levels.WARN)
+    return
+  end
+  local index, key = state.index, panel.from
+  local code =
+    table.concat(vim.api.nvim_buf_get_lines(state.win.buf, panel.from, panel.to - 1, false), "\n")
+  local runner = run.runners(config.runners)[panel.lang]
+  local function show_rows(rows)
+    state.outputs[index] = state.outputs[index] or {}
+    state.outputs[index][key] = rows
+    if active == state and state.index == index then
+      render(state, true)
+    end
+  end
+  if not runner then
+    show_rows({ { ("No runner for %q"):format(panel.lang), "OrgPresentError" } })
+    return
+  end
+  show_rows({ { "…", "OrgPresentTime" } })
+  run.exec(runner, code, { dir = state.dir, lang = panel.lang }, function(result)
+    show_rows(run.lines(result))
+  end)
+end
+
+---@param opts? OrgPresentConfig
+function M.setup(opts)
+  config = configure.merge(opts)
+  colors.apply(config.highlights)
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("org_present", { clear = true }),
+    callback = function()
+      colors.apply(config.highlights)
+    end,
+  })
+end
+
+---@return { index: integer, total: integer, step: integer, title: string }?
+function M.current()
+  local state = active
+  if not state then
+    return nil
+  end
+  return {
+    index = state.index,
+    total = #state.slides,
+    step = state.step,
+    title = state.slides[state.index].title,
+  }
+end
+
+function M.run()
+  if active then
+    run_block(active)
+  end
+end
+
+function M.start()
+  colors.apply(config.highlights)
+  local source = vim.api.nvim_get_current_win()
+  local source_buf = vim.api.nvim_get_current_buf()
+  local name = vim.api.nvim_buf_get_name(0)
+  local parsed, deck = slides.parse(vim.api.nvim_buf_get_lines(0, 0, -1, false), config.level)
+  if #parsed == 0 then
+    vim.notify(
+      ("No slides: a slide is a level-%d headline"):format(config.level),
+      vim.log.levels.WARN
+    )
+    return
+  end
+  if active then
+    active.win:close()
+  end
+  local row = vim.api.nvim_win_get_cursor(0)[1]
+  local state = {
+    slides = parsed,
+    index = 1,
+    step = 1,
+    dir = vim.fn.fnamemodify(name, ":p:h"),
+    started = vim.uv.hrtime(),
+    panels = {},
+    styled = {},
+    outputs = {},
+  }
+  for i, slide in ipairs(parsed) do
+    if slide.row <= row then
+      state.index = i
+    end
+  end
+
+  local function go(index, step)
+    state.index = math.max(1, math.min(#state.slides, index))
+    local steps = #state.slides[state.index].steps
+    state.step = math.max(1, math.min(steps, step == "last" and steps or step or 1))
+    render(state)
+    emit("OrgPresentSlide", state)
+  end
+  local actions = {
+    next = function()
+      if state.step < #state.slides[state.index].steps then
+        go(state.index, state.step + 1)
+      elseif state.index < #state.slides then
+        go(state.index + 1)
+      end
+    end,
+    prev = function()
+      if state.step > 1 then
+        go(state.index, state.step - 1)
+      elseif state.index > 1 then
+        go(state.index - 1, "last")
+      end
+    end,
+    first = function()
+      go(vim.v.count > 0 and vim.v.count or 1)
+    end,
+    last = function()
+      go(vim.v.count > 0 and vim.v.count or #state.slides)
+    end,
+    overview = function()
+      vim.ui.select(state.slides, {
+        prompt = "Slides",
+        format_item = function(slide)
+          return slide.title
+        end,
+      }, function(_, index)
+        if index then
+          go(index)
+        end
+      end)
+    end,
+    notes = function()
+      toggle_notes(state)
+    end,
+    run = function()
+      run_block(state)
+    end,
+    clear = function()
+      state.outputs[state.index] = nil
+      render(state, true)
+    end,
+    edit = function(win)
+      local slide = state.slides[state.index]
+      win:close()
+      vim.api.nvim_set_current_win(source)
+      vim.api.nvim_win_set_cursor(source, { slide.row, 0 })
+      vim.cmd("normal! zvzz")
+    end,
+    help = function()
+      help(state)
+    end,
+    quit = function(win)
+      win:close()
+    end,
+  }
+  local keys = {}
+  for _, action in ipairs(configure.actions) do
+    for _, lhs in ipairs(config.keys[action[1]]) do
+      keys[lhs] = { actions[action[1]], desc = action[2] }
+    end
+  end
+
+  local group = vim.api.nvim_create_augroup("org_present_session", { clear = true })
+  local restore = hide_ui()
+  state.win = window.open({
+    width = function()
+      return math.min(config.width, vim.o.columns - 4)
+    end,
+    height = function()
+      return vim.o.lines - 2
+    end,
+    backdrop = 15,
+    title = { { " " .. (deck or vim.fn.fnamemodify(name, ":t:r")) .. " ", "OrgPresentDeck" } },
+    bo = { filetype = "org", buftype = "nofile", modifiable = false },
+    wo = {
+      signcolumn = "yes:1",
+      wrap = false,
+      scrolloff = 0,
+      cursorline = false,
+      foldenable = false,
+      conceallevel = 2,
+      concealcursor = "nvic",
+    },
+    keys = keys,
+    on_resize = function()
+      render(state)
+    end,
+    on_close = function()
+      state.timer:stop()
+      state.timer:close()
+      if state.notes and state.notes:valid() then
+        state.notes:close()
+      end
+      vim.api.nvim_del_augroup_by_id(group)
+      if active == state then
+        active = nil
+      end
+      restore()
+      emit("OrgPresentLeave", state)
+    end,
+  })
+  active = state
+  watch_output()
+  vim.api.nvim_create_autocmd("WinScrolled", {
+    group = group,
+    pattern = tostring(state.win.win),
+    callback = function()
+      footer(state)
+    end,
+  })
+  vim.api.nvim_create_autocmd("BufWritePost", {
+    group = group,
+    buffer = source_buf,
+    callback = function()
+      local title = state.slides[state.index].title
+      state.slides =
+        slides.parse(vim.api.nvim_buf_get_lines(source_buf, 0, -1, false), config.level)
+      if #state.slides == 0 then
+        state.win:close()
+        return
+      end
+      for i, slide in ipairs(state.slides) do
+        if slide.title == title then
+          state.index = i
+        end
+      end
+      state.outputs = {}
+      go(state.index, state.step)
+    end,
+  })
+  state.timer = vim.uv.new_timer()
+  state.timer:start(
+    1000,
+    1000,
+    vim.schedule_wrap(function()
+      footer(state)
+    end)
+  )
+  render(state)
+  emit("OrgPresentEnter", state)
+end
+
+return M
