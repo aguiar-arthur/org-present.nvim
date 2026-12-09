@@ -99,11 +99,24 @@ Calling `setup` is optional.
     output = { namespaces = { "sniprun" } },
     blocks = {},      -- see |org-present-extend|
     images = true,
+    title_font = "",  -- a font file: large titles, see below
   })
 <
 Actions: `next`, `prev`, `first`, `last`, `next_block`, `prev_block`,
 `overview`, `notes`, `run`, `clear`, `edit`, `help`, `quit`. An unknown option or action is an error
 that names it.
+
+Large titles ~
+A terminal draws every character at one size. With `title_font` set to a
+font file (for example your terminal's,
+`"~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf"`), a slide's title is drawn
+three rows tall and each headline one level below it two rows tall, as
+pictures made by ImageMagick (`magick`) and shown by snacks.nvim. They need
+what pictures need (|org-present-slides|); anywhere else, and until a
+picture is made, the title stays a band of text. Pictures are kept in
+`stdpath("cache")/org-present` and made for every slide when the
+presentation starts. A title breaks into lines as if the font were
+monospace.
 
 A runner is a command list, run as `{ ..., code }`, or a function
 `fun(code, { dir, lang })` that returns `{ code, stdout?, stderr? }` (the
@@ -121,6 +134,8 @@ and every shadow are `Normal`'s background made darker. They are set as
 
   OrgPresentNormal, OrgPresentBorder, OrgPresentBackdrop   the window
   OrgPresentTitle, OrgPresentShadow    the title band and every shadow
+  OrgPresentBigTitle                   a large title (the band's color unless set)
+  OrgPresentBigHeading                 a large headline (`Special`)
   OrgPresentMeta                       author and date on the cover
   OrgPresentCode, OrgPresentLabel      a block's panel and its language
   OrgPresentOutput, OrgPresentError    code output

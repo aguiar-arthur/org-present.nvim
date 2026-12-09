@@ -236,3 +236,82 @@ T.case("pictures in the middle of the slide", function()
   )
   press("q")
 end)
+
+T.case("large titles and headings", function()
+  local placed, pending = {}, {}
+  T.stub(package.loaded, "snacks", {
+    image = {
+      supports = function()
+        return true
+      end,
+      placement = {
+        new = function(_, file, opts)
+          placed[#placed + 1] = { file = file, row = opts.pos[1], rows = opts.max_height }
+        end,
+        clean = function() end,
+      },
+      util = {
+        fit = function()
+          return { width = 10, height = 3 }
+        end,
+      },
+    },
+  })
+  local lettering = require("org-present.lettering")
+  T.stub(lettering, "ready", function()
+    return true
+  end)
+  T.stub(lettering, "cell", function()
+    return { width = 16, height = 36, scale = 2 }
+  end)
+  local made = {}
+  T.stub(lettering, "get", function(spec, done)
+    if made[spec.text] then
+      return "/big/" .. spec.text
+    end
+    pending[#pending + 1] = function()
+      made[spec.text] = true
+      if done then
+        done("/big/" .. spec.text)
+      end
+    end
+  end)
+  require("org-present").setup({ title_font = "/fonts/Mono.ttf" })
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, {
+    "* Why",
+    "** The fix",
+    "text",
+    "#+begin_src bash",
+    "** not a heading",
+    "#+end_src",
+  })
+  require("org-present").start()
+  local ns = vim.api.nvim_create_namespace("org_present")
+  local function band()
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })) do
+      for _, chunk in ipairs(mark[4].virt_text or {}) do
+        if chunk[2] == "OrgPresentTitle" then
+          return true
+        end
+      end
+    end
+    return false
+  end
+  T.eq("a title not made yet shows as text", { band(), #placed }, { true, 0 })
+  while #pending > 0 do
+    table.remove(pending, 1)()
+  end
+  local seen = {}
+  for _, p in ipairs(placed) do
+    seen[p.file] = p.rows
+  end
+  T.eq("once made, the slide shows the title and its heading large", seen, {
+    ["/big/Why"] = 3,
+    ["/big/The fix"] = 2,
+  })
+  T.eq("and no band", band(), false)
+  press("q")
+  require("org-present").setup({})
+end)

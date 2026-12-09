@@ -26,6 +26,7 @@
 ---@field output? { namespaces?: string[] } other plugins' namespaces whose output is drawn in a panel
 ---@field blocks? table<string, fun(block: OrgPresentBlock): boolean?> draw a block kind or src language yourself; return true when drawn
 ---@field images? boolean show pictures with snacks.nvim's image module when the terminal can (default true)
+---@field title_font? string font file for large titles and headings, drawn as pictures (default "": text)
 
 local M = {}
 
@@ -53,6 +54,7 @@ M.defaults = {
   output = { namespaces = { "sniprun" } },
   blocks = {},
   images = true,
+  title_font = "",
 }
 
 M.actions = {
@@ -96,6 +98,7 @@ function M.merge(opts)
   vim.validate("output", opts.output, "table", true)
   vim.validate("blocks", opts.blocks, "table", true)
   vim.validate("images", opts.images, "boolean", true)
+  vim.validate("title_font", opts.title_font, "string", true)
   for action, keys in pairs(opts.keys or {}) do
     if not M.defaults.keys[action] then
       error(("org-present: unknown action %q in keys"):format(action), 0)

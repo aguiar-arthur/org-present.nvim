@@ -1,6 +1,7 @@
 local colors = require("org-present.colors")
 local configure = require("org-present.config")
 local draw = require("org-present.draw")
+local lettering = require("org-present.lettering")
 local run = require("org-present.run")
 local slides = require("org-present.slides")
 local window = require("org-present.window")
@@ -97,7 +98,7 @@ end
 -- the picture, followed by one cell for snacks to hide. A picture alone on
 -- its slide also gets blank rows above it, to sit in the middle of the room
 -- below the title.
-local function center(buf, row, width, win, alone)
+local function center(buf, row, width, win, alone, left)
   return function(placement)
     local snacks = require("snacks")
     local ok, size = pcall(snacks.image.util.fit, placement.img.file, {
@@ -107,7 +108,7 @@ local function center(buf, row, width, win, alone)
     if not ok or not vim.api.nvim_buf_is_valid(buf) then
       return
     end
-    local col = draw.indent(size.width, width)
+    local col = left and 0 or draw.indent(size.width, width)
     local line = string.rep(" ", col + 1)
     if vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1] ~= line then
       vim.bo[buf].modifiable = true
@@ -162,6 +163,50 @@ local function show(buf, image, width, win, alone)
   })
 end
 
+-- Rows of the terminal a title and a heading are tall, drawn large.
+local TITLE_ROWS, HEADING_ROWS = 3, 2
+
+local function letters(text, rows, group, cell)
+  local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+  local normal = vim.api.nvim_get_hl(0, { name = "OrgPresentNormal", link = false })
+  return {
+    text = text,
+    font = config.title_font,
+    fg = hl.fg or normal.fg or 0xffffff,
+    bg = hl.bg or normal.bg or 0,
+    rows = rows,
+    cell = cell,
+  }
+end
+
+local function large()
+  return config.images and lettering.ready(config.title_font) and lettering.cell() or nil
+end
+
+-- The title's lines as pictures, or nil while one is not made yet (it is
+-- being made, and redraw runs once it is) or cannot be.
+local function title_pictures(title, width, cell, redraw)
+  local per = math.max(1, math.floor(width / lettering.columns(TITLE_ROWS, cell)))
+  local files, missing = {}, 0
+  for i, text in ipairs(draw.wrap(title, per)) do
+    files[i] = lettering.get(letters(text, TITLE_ROWS, "OrgPresentBigTitle", cell), redraw)
+    missing = missing + (files[i] and 0 or 1)
+  end
+  return missing == 0 and files or nil
+end
+
+local function letter(buf, row, path, width, win, rows, left)
+  require("snacks").image.placement.new(buf, path, {
+    pos = { row, 0 },
+    range = { row, 0, row, #(vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or "") },
+    conceal = true,
+    inline = true,
+    max_width = width,
+    max_height = rows,
+    on_update_pre = center(buf, row, width, win, false, left),
+  })
+end
+
 local function footer(state)
   if not state.win:valid() then
     return
@@ -207,7 +252,16 @@ local function render(state, keep)
   local win = state.win.win
   local view = keep and vim.api.nvim_win_call(win, vim.fn.winsaveview)
   local width = vim.api.nvim_win_get_width(win) - 4
+  local index = state.index
+  local function redraw(path)
+    if path and active == state and state.index == index then
+      render(state, true)
+    end
+  end
+  local cell = large()
+  local pictures = cell and title_pictures(slide.title, width, cell, redraw)
   local title = draw.heading(slide.title, width)
+  local lettered = {}
   local decor, lines = {}, {}
   local function add(chunks)
     lines[#lines + 1] = ""
@@ -217,12 +271,20 @@ local function render(state, keep)
     local meta = vim.tbl_filter(function(m)
       return m ~= ""
     end, slide.meta)
-    local height = #title + (#meta > 0 and #meta + 1 or 0)
+    local tall = pictures and #pictures * TITLE_ROWS or #title
+    local height = tall + (#meta > 0 and #meta + 1 or 0)
     for _ = 1, math.max(0, math.floor((vim.api.nvim_win_get_height(win) - height) / 2)) do
       add()
     end
-    for _, row in ipairs(title) do
-      add(row)
+    if pictures then
+      for _, path in ipairs(pictures) do
+        add()
+        lettered[#lettered + 1] = { row = #lines, path = path, rows = TITLE_ROWS }
+      end
+    else
+      for _, row in ipairs(title) do
+        add(row)
+      end
     end
     if #meta > 0 then
       add()
@@ -232,13 +294,22 @@ local function render(state, keep)
     end
   else
     add()
-    for _, row in ipairs(title) do
-      add(row)
+    if pictures then
+      for _, path in ipairs(pictures) do
+        add()
+        lettered[#lettered + 1] = { row = #lines, path = path, rows = TITLE_ROWS }
+      end
+    else
+      for _, row in ipairs(title) do
+        add(row)
+      end
     end
     add()
+  end
+  local first = slide.cover and 1 or #lines + 1
+  if not slide.cover then
     vim.list_extend(lines, draw.reflow(slide.steps[state.step], width - 2))
   end
-  local first = slide.cover and 1 or #title + 3
   local buf = state.win.buf
   state.panels, state.styled, state.stops = {}, {}, {}
   clean(buf)
@@ -262,6 +333,25 @@ local function render(state, keep)
     end
     images, state.panels, state.stops =
       draw.decorate(buf, ns, lines, first, width, state.dir, config.blocks, widths)
+    local in_block = {}
+    for _, panel in ipairs(state.panels) do
+      for row = panel.from, panel.to do
+        in_block[row] = true
+      end
+    end
+    for row = first, cell and #lines or 0 do
+      local depth, text
+      if not in_block[row] then
+        depth, text = slides.heading(lines[row])
+      end
+      local path = depth == config.level + 1
+        and text ~= ""
+        and lettering.get(letters(text, HEADING_ROWS, "OrgPresentBigHeading", cell), redraw)
+      if path then
+        vim.api.nvim_buf_clear_namespace(buf, ns, row - 1, row)
+        lettered[#lettered + 1] = { row = row, path = path, rows = HEADING_ROWS, left = true }
+      end
+    end
     local alone = #images == 1
     for row = first, #lines do
       alone = alone and (row == images[1].row or lines[row]:match("^%s*$") ~= nil)
@@ -283,6 +373,9 @@ local function render(state, keep)
         })
       end
     end
+  end
+  for _, big in ipairs(lettered) do
+    letter(buf, big.row, big.path, width, win, big.rows, big.left)
   end
   vim.wo[win].foldenable = false
   if view then
@@ -444,6 +537,25 @@ end
 function M.run()
   if active then
     run_block(active)
+  end
+end
+
+-- Make every slide's large title and headings now, one after another, so
+-- that moving to a slide finds them made.
+local function prefetch(state)
+  local cell = large()
+  if not cell then
+    return
+  end
+  local width = vim.api.nvim_win_get_width(state.win.win) - 4
+  for _, slide in ipairs(state.slides) do
+    title_pictures(slide.title, width, cell)
+    for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
+      local depth, text = slides.heading(line)
+      if depth == config.level + 1 and text ~= "" then
+        lettering.get(letters(text, HEADING_ROWS, "OrgPresentBigHeading", cell))
+      end
+    end
   end
 end
 
@@ -634,6 +746,7 @@ function M.start()
     end)
   )
   render(state)
+  prefetch(state)
   emit("OrgPresentEnter", state)
 end
 

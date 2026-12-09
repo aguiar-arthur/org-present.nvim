@@ -333,6 +333,122 @@ T.case("present options", function()
   T.eq("present: a wrong type is refused", failure({ width = "wide" }) ~= nil, true)
 end)
 
+T.case("large titles", function()
+  local lettering = require("org-present.lettering")
+  local cell = { width = 16, height = 36, scale = 2 }
+  local spec = {
+    text = "How it works",
+    font = "/fonts/Mono.ttf",
+    fg = 0xff79c6,
+    bg = 0x282a36,
+    rows = 3,
+    cell = cell,
+  }
+  local args = lettering.args(spec, "/out.png")
+  T.eq("present: the picture is the text, in its colors and font", {
+    args[1],
+    args[3],
+    args[5],
+    args[7],
+    args[10],
+  }, { "magick", "#282a36", "#ff79c6", "/fonts/Mono.ttf", "label:How it works" })
+  T.eq("present: its font fills about 60% of the rows' height", args[9], "66")
+  T.eq(
+    "present: it is a whole number of cells wide and exactly the rows tall",
+    args[14],
+    "%[fx:ceil(w/16)*16]x108"
+  )
+  T.eq("present: and written where asked", args[#args], "/out.png")
+  T.eq(
+    "present: a monospace character takes about 2.5 cells at 3 rows",
+    lettering.columns(3, cell),
+    66 * 0.6 / 16
+  )
+  local path = lettering.path(spec)
+  T.eq(
+    "present: a picture is kept in Neovim's cache",
+    vim.startswith(path, vim.fn.stdpath("cache")),
+    true
+  )
+  T.eq(
+    "present: by what it shows",
+    path == lettering.path(vim.tbl_extend("force", spec, { text = "Other" })),
+    false
+  )
+  T.eq("present: no font, no large titles", lettering.ready(""), false)
+  T.eq("present: nor with a font that is not there", lettering.ready("/no/such/font.ttf"), false)
+  T.eq(
+    "present: title_font is an option",
+    require("org-present.config").merge({ title_font = "/f.ttf" }).title_font,
+    "/f.ttf"
+  )
+  T.eq(
+    "present: a heading's text, without stars, keyword and tags",
+    { require("org-present.slides").heading("** TODO The *fix* :work:") },
+    { 2, "The fix" }
+  )
+  T.eq("present: a line that is no heading", require("org-present.slides").heading("text"), nil)
+
+  local made, calls = {}, 0
+  T.stub(vim, "system", function(cmd, _, done)
+    calls = calls + 1
+    local fail = cmd[10] == "label:Broken"
+    if not fail then
+      vim.fn.writefile({ "png" }, cmd[#cmd])
+    end
+    done({ code = fail and 1 or 0 })
+    return {}
+  end)
+  local dir = vim.fn.tempname()
+  T.stub(vim.fn, "stdpath", function()
+    return dir
+  end)
+  local fresh = vim.tbl_extend("force", spec, { text = "Fresh" })
+  T.eq(
+    "present: a picture not made yet is not there at once",
+    lettering.get(fresh, function(p)
+      made[#made + 1] = p
+    end),
+    nil
+  )
+  vim.wait(1000, function()
+    return #made > 0
+  end)
+  T.eq("present: once made, the caller is told where", made[1], lettering.path(fresh))
+  T.eq(
+    "present: and it is found at once next time, made only once",
+    { lettering.get(fresh), calls },
+    { made[1], 1 }
+  )
+  local broken = vim.tbl_extend("force", spec, { text = "Broken" })
+  lettering.get(broken, function(p)
+    made[#made + 1] = p or "failed"
+  end)
+  vim.wait(1000, function()
+    return #made > 1
+  end)
+  T.eq("present: a picture that cannot be made is reported", made[2], "failed")
+  lettering.get(broken)
+  T.eq("present: and not tried again", calls, 2)
+end)
+
+T.case("large title colors", function()
+  local colors = require("org-present.colors")
+  vim.api.nvim_set_hl(0, "OrgPresentTitle", { fg = 0x000000, bg = 0xff79c6 })
+  colors.apply({})
+  T.eq(
+    "present: a large title takes the band's color",
+    vim.api.nvim_get_hl(0, { name = "OrgPresentBigTitle" }).fg,
+    0xff79c6
+  )
+  colors.apply({ big_title = { fg = 0x50fa7b } })
+  T.eq(
+    "present: unless set itself",
+    vim.api.nvim_get_hl(0, { name = "OrgPresentBigTitle" }).fg,
+    0x50fa7b
+  )
+end)
+
 T.case("present colors from the theme", function()
   local colors = require("org-present.colors")
   T.eq("present: mixing halfway", colors.mix(0x000000, 0xffffff, 0.5), 0x808080)

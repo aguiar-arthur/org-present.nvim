@@ -148,7 +148,9 @@ require("org-present").setup({
 ## FAQ
 
 **Can the text be bigger?** A terminal has one font size, so make the font bigger for the talk
-(`Cmd +` in most terminals); the slide reflows to the new size.
+(`Cmd +` in most terminals); the slide reflows to the new size. Titles and headings can be drawn
+larger as pictures, where pictures show: set `title_font` to a font file, such as your terminal's
+(`title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf"`).
 
 **Does it read Markdown?** No, only Org files.
 

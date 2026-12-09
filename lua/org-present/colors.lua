@@ -47,6 +47,8 @@ function M.palette()
     OrgPresentBorder = { fg = special, bg = bg },
     OrgPresentBackdrop = { bg = M.mix(bg, 0, 0.6) },
     OrgPresentTitle = { fg = bg, bg = accent, bold = true },
+    OrgPresentBigTitle = { fg = accent, bg = bg },
+    OrgPresentBigHeading = { fg = special, bg = bg },
     OrgPresentShadow = { fg = shadow },
     OrgPresentMeta = { fg = special, italic = true },
     OrgPresentCode = { bg = panel },
@@ -85,8 +87,16 @@ function M.apply(overrides)
   for group, spec in pairs(M.palette()) do
     vim.api.nvim_set_hl(0, group, vim.tbl_extend("force", spec, { default = true }))
   end
+  local named = {}
   for name, spec in pairs(overrides or {}) do
+    named[M.group(name)] = true
     vim.api.nvim_set_hl(0, M.group(name), spec)
+  end
+  -- A large title takes the band's color, whoever set it.
+  if not named.OrgPresentBigTitle then
+    local band = vim.api.nvim_get_hl(0, { name = "OrgPresentTitle", link = false })
+    local normal = vim.api.nvim_get_hl(0, { name = "OrgPresentNormal", link = false })
+    vim.api.nvim_set_hl(0, "OrgPresentBigTitle", { fg = band.bg, bg = normal.bg })
   end
 end
 

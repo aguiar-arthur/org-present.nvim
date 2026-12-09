@@ -32,6 +32,7 @@ lua/org-present/draw.lua    pure layout: wrap, bands, footer, blocks, tables, de
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …)
 lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
 lua/org-present/colors.lua  highlight groups derived from the color scheme
+lua/org-present/lettering.lua  large titles: text drawn by magick into a cached picture
 lua/org-present/window.lua  floating window with backdrop, resize and close handling
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
@@ -115,6 +116,20 @@ Semver tags with GitHub releases (`vX.Y.Z`); users may pin a tag.
   One concern per commit. Do not commit until the checks above pass.
 - **Language**: code, comments, docs and commit messages in English.
 - **Comments** say why, not what.
+
+## Trying a change in a real terminal
+
+Pictures and large titles only show in a terminal with the kitty graphics protocol, so tests
+cannot see them. lazy.nvim loads modules through its own loader, which ignores a runtime path
+added with `--cmd 'set rtp^=…'`: load the working copy through `package.preload` instead.
+
+```lua
+local dev = vim.fn.expand("~/dev/org-present.nvim/lua/org-present/")
+for _, file in ipairs(vim.fn.readdir(dev)) do
+  local name = file:gsub("%.lua$", "")
+  package.preload[name == "init" and "org-present" or "org-present." .. name] = loadfile(dev .. file)
+end
+```
 
 ## Pitfalls that already bit this project
 

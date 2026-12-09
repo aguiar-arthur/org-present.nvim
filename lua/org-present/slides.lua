@@ -41,6 +41,13 @@ function M.title(text)
   return vim.trim(markup.plain(text))
 end
 
+---@param line string
+---@return integer? stars, string? title without keywords, tags or markup
+function M.heading(line)
+  local depth, title = headline(line)
+  return depth, depth and M.title(title) or nil
+end
+
 local function drawer(lines, from, to)
   local name = lines[from]:match("^%s*:([%w_-]+):%s*$")
   if not name then
