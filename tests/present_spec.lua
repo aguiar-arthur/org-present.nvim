@@ -187,6 +187,9 @@ T.case("pictures in the middle of the slide", function()
   vim.api.nvim_buf_set_lines(0, 0, -1, false, {
     "* Picture",
     "[[file:" .. dir .. "/pic.png]]",
+    "* With text",
+    "Before",
+    "[[file:" .. dir .. "/pic.png]]",
     "* Missing",
     "[[file:" .. dir .. "/gone.png]]",
   })
@@ -201,6 +204,21 @@ T.case("pictures in the middle of the slide", function()
     placed.range,
     vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1],
   }, { { row, col }, { row, col, row, col + 1 }, string.rep(" ", col + 1) })
+  local lift = vim.api.nvim_create_namespace("org_present_picture")
+  local function lifted()
+    local marks = vim.api.nvim_buf_get_extmarks(buf, lift, 0, -1, { details = true })
+    return marks[1] and #marks[1][4].virt_lines or 0
+  end
+  local above = vim.api.nvim_win_text_height(0, { end_row = row - 2 }).all
+  T.eq(
+    "a picture alone on its slide sits in the middle of the room below the title",
+    lifted(),
+    math.floor((vim.api.nvim_win_get_height(0) - above - 4) / 2)
+  )
+
+  press("n")
+  placed.on_update_pre({ img = { file = dir .. "/pic.png" }, opts = placed })
+  T.eq("a picture with text around it stays where it is", lifted(), 0)
 
   press("n")
   local ns = vim.api.nvim_create_namespace("org_present")

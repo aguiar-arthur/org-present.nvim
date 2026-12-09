@@ -110,7 +110,8 @@ color configurable.
 
 ## Pictures
 
-A line holding only a link to a picture shows it on the slide, centered:
+A line holding only a link to a picture shows it on the slide, centered (and, alone on its slide,
+in the middle of the room below the title):
 
 ```org
 * Architecture
