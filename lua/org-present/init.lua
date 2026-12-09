@@ -9,6 +9,7 @@ local M = {}
 
 local config = configure.merge()
 local ns = vim.api.nvim_create_namespace("org_present")
+local lift = vim.api.nvim_create_namespace("org_present_picture")
 
 ---@class OrgPresentState
 ---@field slides table[]
@@ -93,8 +94,10 @@ end
 -- snacks.nvim draws a picture from the column its link starts at, and knows
 -- the picture's size only once it has loaded it. Just before it lays the
 -- picture out, the link's line becomes blank up to the column that centers
--- the picture, followed by one cell for snacks to hide.
-local function center(buf, row, width)
+-- the picture, followed by one cell for snacks to hide. A picture alone on
+-- its slide also gets blank rows above it, to sit in the middle of the room
+-- below the title.
+local function center(buf, row, width, win, alone)
   return function(placement)
     local snacks = require("snacks")
     local ok, size = pcall(snacks.image.util.fit, placement.img.file, {
@@ -113,10 +116,25 @@ local function center(buf, row, width)
     end
     placement.opts.pos = { row, col }
     placement.opts.range = { row, col, row, col + 1 }
+    vim.api.nvim_buf_clear_namespace(buf, lift, 0, -1)
+    if alone and row > 1 and vim.api.nvim_win_is_valid(win) then
+      local above = vim.api.nvim_win_text_height(win, { end_row = row - 2 }).all
+      local rows = draw.indent(size.height, vim.api.nvim_win_get_height(win) - above)
+      if rows > 0 then
+        local blank = {}
+        for i = 1, rows do
+          blank[i] = { { "" } }
+        end
+        vim.api.nvim_buf_set_extmark(buf, lift, row - 1, 0, {
+          virt_lines = blank,
+          virt_lines_above = true,
+        })
+      end
+    end
   end
 end
 
-local function show(buf, image, width, height)
+local function show(buf, image, width, win, alone)
   local name = vim.fn.fnamemodify(image.path, ":t")
   local ok, snacks = pcall(require, "snacks")
   if not vim.uv.fs_stat(image.path) then
@@ -128,8 +146,8 @@ local function show(buf, image, width, height)
       conceal = true,
       inline = true,
       max_width = width,
-      max_height = math.floor(height * 0.6),
-      on_update_pre = center(buf, image.row, width),
+      max_height = math.floor(vim.api.nvim_win_get_height(win) * 0.6),
+      on_update_pre = center(buf, image.row, width, win, alone),
     })
     return
   end
@@ -178,6 +196,7 @@ local function clean(buf)
     snacks.image.placement.clean(buf)
   end
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  vim.api.nvim_buf_clear_namespace(buf, lift, 0, -1)
   for _, id in ipairs(namespaces()) do
     vim.api.nvim_buf_clear_namespace(buf, id, 0, -1)
   end
@@ -243,8 +262,12 @@ local function render(state, keep)
     end
     images, state.panels, state.stops =
       draw.decorate(buf, ns, lines, first, width, state.dir, config.blocks, widths)
+    local alone = #images == 1
+    for row = first, #lines do
+      alone = alone and (row == images[1].row or lines[row]:match("^%s*$") ~= nil)
+    end
     for _, image in ipairs(images) do
-      show(buf, image, width, vim.api.nvim_win_get_height(win))
+      show(buf, image, width, win, alone)
     end
     for _, panel in ipairs(state.panels) do
       local rows = (state.outputs[state.index] or {})[panel.from]

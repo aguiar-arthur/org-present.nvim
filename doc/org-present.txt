@@ -64,7 +64,8 @@ a table's header and rule are colored, and emphasis loses its markers. Long
 lines of text break between words. A line holding only a link to a picture
 (`[[file:a.png]]`, relative to the file) shows the picture, centered, where
 the terminal speaks the kitty graphics protocol, and a label with its name,
-centered too, elsewhere.
+centered too, elsewhere. A picture alone on its slide also sits in the
+middle of the room below the title.
 
 ==============================================================================
 4. RUNNING CODE                                         *org-present-run*
