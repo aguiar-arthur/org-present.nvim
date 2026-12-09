@@ -140,3 +140,6 @@ end
   show pictures or large titles. `docs/shots/pictures.png` and `docs/shots/large-*.png` come
   from a real terminal (Ghostty) with `title_font` set, on `docs/demo.org`'s slides (see
   "Trying a change in a real terminal").
+- magick reads `label:<text>` as a format string: a title with `%w` was drawn as `0`, and one
+  starting with `@` drew the file it named. The text goes to magick on its input
+  (`label:@-`), never in the command.

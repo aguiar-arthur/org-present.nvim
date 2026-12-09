@@ -46,9 +46,11 @@ function M.columns(rows, cell)
   return math.floor(cell.height * rows * M.size) * M.advance / cell.width
 end
 
+-- The text goes to magick on its input, never in the command: there `%w`
+-- would be a format escape and a leading `@` a file to read and draw.
 ---@param spec OrgPresentLettering
 ---@param out string
----@return string[] the magick command
+---@return string[] the magick command; spec.text is its input
 function M.args(spec, out)
   local height = spec.cell.height * spec.rows
   return {
@@ -61,7 +63,7 @@ function M.args(spec, out)
     vim.fs.normalize(spec.font),
     "-pointsize",
     tostring(math.floor(height * M.size)),
-    "label:" .. spec.text,
+    "label:@-",
     "-gravity",
     "center",
     "-extent",
@@ -77,7 +79,7 @@ end
 ---@param spec OrgPresentLettering
 ---@return string where the picture is kept
 function M.path(spec)
-  local key = vim.fn.sha256(table.concat(M.args(spec, ""), "\n"))
+  local key = vim.fn.sha256(table.concat(M.args(spec, ""), "\n") .. "\n" .. spec.text)
   return vim.fs.joinpath(vim.fn.stdpath("cache"), "org-present", key:sub(1, 32) .. ".png")
 end
 
@@ -92,7 +94,7 @@ local function next_job()
   busy = true
   local tmp = job.path .. ".tmp.png"
   vim.fn.mkdir(vim.fs.dirname(job.path), "p")
-  vim.system(M.args(job.spec, tmp), {}, function(result)
+  vim.system(M.args(job.spec, tmp), { stdin = job.spec.text }, function(result)
     local ok = result.code == 0 and vim.uv.fs_rename(tmp, job.path)
     vim.schedule(function()
       failed[job.path] = not ok or nil

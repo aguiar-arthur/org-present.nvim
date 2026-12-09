@@ -351,7 +351,20 @@ T.case("large titles", function()
     args[5],
     args[7],
     args[10],
-  }, { "magick", "#282a36", "#ff79c6", "/fonts/Mono.ttf", "label:How it works" })
+  }, { "magick", "#282a36", "#ff79c6", "/fonts/Mono.ttf", "label:@-" })
+  for _, title in ipairs({ "Uso %w e %h", "@/etc/hosts" }) do
+    T.eq(
+      ("present: %q reaches magick as text, not as escapes or a file to read"):format(title),
+      vim.tbl_contains(
+        lettering.args(vim.tbl_extend("force", spec, { text = title }), "/o.png"),
+        function(arg)
+          return arg:find(title, 1, true) ~= nil
+        end,
+        { predicate = true }
+      ),
+      false
+    )
+  end
   T.eq("present: its font fills about 60% of the rows' height", args[9], "66")
   T.eq(
     "present: it is a whole number of cells wide and exactly the rows tall",
@@ -389,10 +402,11 @@ T.case("large titles", function()
   )
   T.eq("present: a line that is no heading", require("org-present.slides").heading("text"), nil)
 
-  local made, calls = {}, 0
-  T.stub(vim, "system", function(cmd, _, done)
+  local made, calls, stdin = {}, 0, {}
+  T.stub(vim, "system", function(cmd, opts, done)
     calls = calls + 1
-    local fail = cmd[10] == "label:Broken"
+    stdin[#stdin + 1] = opts.stdin
+    local fail = opts.stdin == "Broken"
     if not fail then
       vim.fn.writefile({ "png" }, cmd[#cmd])
     end
@@ -415,6 +429,7 @@ T.case("large titles", function()
     return #made > 0
   end)
   T.eq("present: once made, the caller is told where", made[1], lettering.path(fresh))
+  T.eq("present: the text goes to magick on its input", stdin[1], "Fresh")
   T.eq(
     "present: and it is found at once next time, made only once",
     { lettering.get(fresh), calls },
