@@ -303,6 +303,15 @@ T.case("large titles and headings", function()
   while #pending > 0 do
     table.remove(pending, 1)()
   end
+  vim.wait(1000, function()
+    return #placed > 0
+  end)
+  T.eq("pictures made together redraw the slide once", #placed, 2)
+  T.eq(
+    "and a cursor that had not moved is back where the slide starts",
+    { vim.trim(vim.fn.getline(".")), vim.fn.winsaveview().topline },
+    { "** The fix", 1 }
+  )
   local seen = {}
   for _, p in ipairs(placed) do
     seen[p.file] = p.rows

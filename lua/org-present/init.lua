@@ -253,10 +253,22 @@ local function render(state, keep)
   local view = keep and vim.api.nvim_win_call(win, vim.fn.winsaveview)
   local width = vim.api.nvim_win_get_width(win) - 4
   local index = state.index
+  -- Pictures that become ready together redraw the slide once. The slide
+  -- had other rows before them (the title band), so a cursor that has not
+  -- moved goes back to where the slide starts, not to the same row number.
   local function redraw(path)
-    if path and active == state and state.index == index then
-      render(state, true)
+    if not path or state.redraw then
+      return
     end
+    state.redraw = true
+    vim.defer_fn(function()
+      state.redraw = nil
+      if active ~= state or state.index ~= index or not state.win:valid() then
+        return
+      end
+      local view = vim.api.nvim_win_call(state.win.win, vim.fn.winsaveview)
+      render(state, not (view.lnum == state.first and view.topline == 1))
+    end, 20)
   end
   local cell = large()
   local pictures = cell and title_pictures(slide.title, width, cell, redraw)
@@ -310,6 +322,7 @@ local function render(state, keep)
   if not slide.cover then
     vim.list_extend(lines, draw.reflow(slide.steps[state.step], width - 2))
   end
+  state.first = math.min(#lines, first)
   local buf = state.win.buf
   state.panels, state.styled, state.stops = {}, {}, {}
   clean(buf)
