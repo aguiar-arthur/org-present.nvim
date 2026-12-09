@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/github/license/aguiar-arthur/org-present.nvim)](LICENSE)
 
 **Your notes are already a talk.** Present an Org file as slides without leaving Neovim: code that
-runs on the slide, pictures, steps and speaker notes, in your own color scheme.
+runs on the slide, pictures, large titles, steps and speaker notes, in your own color scheme.
 
 ![A deck with steps, notes, code that runs on the slide and a switch to a light theme](docs/demo.gif)
 
@@ -17,8 +17,9 @@ runs on the slide, pictures, steps and speaker notes, in your own color scheme.
 - **Live code.** `Tab` to a block, `r` to run it: the output lands in the block's panel.
 - **Any terminal, any theme.** Everything is Neovim's own text, so it works over SSH and inside
   tmux, and its colors come from your color scheme.
-- **Made for a single font size.** Titles sit on a band with a drop shadow, code on a panel,
-  lists and checkboxes get symbols, quotes a bar, and emphasis loses its markers.
+- **Made for a terminal.** Titles sit on a band with a drop shadow, code on a panel, lists and
+  checkboxes get symbols, quotes a bar, and emphasis loses its markers. Where the terminal shows
+  pictures, titles and headings can be [large](#large-titles).
 
 <table>
   <tr>
@@ -31,11 +32,19 @@ runs on the slide, pictures, steps and speaker notes, in your own color scheme.
   </tr>
   <tr>
     <td><img src="docs/shots/code.png" alt="Lua and bash blocks run on the slide, their output in the panel"></td>
-    <td><img src="docs/shots/quote.png" alt="A quote with a bar and a table with a colored header"></td>
+    <td><img src="docs/shots/lists.png" alt="Headings, a checklist with nested items and a table with a colored header"></td>
   </tr>
   <tr>
     <td align="center">Code that runs where it is</td>
-    <td align="center">Quotes and tables</td>
+    <td align="center">Headings, lists and tables</td>
+  </tr>
+  <tr>
+    <td><img src="docs/shots/quote.png" alt="A quote with a bar, and a numbered list revealed step by step"></td>
+    <td><img src="docs/shots/keys.png" alt="The list of keys, opened with ?"></td>
+  </tr>
+  <tr>
+    <td align="center">Quotes and steps</td>
+    <td align="center">Every key, with <code>?</code></td>
   </tr>
 </table>
 
@@ -87,12 +96,15 @@ The same slide in two color schemes: nothing to configure, the colors follow `:c
 
 3. `:OrgPresent`. `n` / `p` move, `?` lists every key, `q` ends it.
 
+To see every feature in one deck, present [`docs/demo.org`](docs/demo.org): it is the deck in the
+demo above.
+
 ## Features
 
 **Looks.** A title band with a drop shadow, code on a panel with its language, `◆` / `◇` for
 deeper headlines, `•` / `◦` bullets, `✔` / `☐` checkboxes, a bar for quotes, a colored table
 header, emphasis without its markers. Long text breaks between words; a code line too wide ends
-in `…`.
+in `…`. Pictures sit centered on the slide, and titles can be [large](#large-titles).
 
 **Presents.** A cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`; steps with `#+PAUSE`; speaker notes
 in a `:NOTES:` drawer; `COMMENT` and `:noexport:` headlines left out. A footer with a timer, a
@@ -126,11 +138,39 @@ Pictures show in terminals that speak the kitty graphics protocol, such as
 [snacks.nvim](https://github.com/folke/snacks.nvim) and ImageMagick (`magick`). Anywhere else the
 slide shows a label with the picture's name in its place, and the rest of the deck is unchanged.
 
+## Large titles
+
+A terminal draws every character at one size. Give the plugin a font file and, where pictures show,
+it draws a slide's title three rows tall, each headline one level below it two rows tall, and the
+cover's title four rows tall with its author and date two:
+
+```lua
+require("org-present").setup({ title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf" })
+```
+
+<table>
+  <tr>
+    <td><img src="docs/shots/large-cover.png" alt="The cover with a large title, author and date"></td>
+    <td><img src="docs/shots/large-headings.png" alt="A slide with a large title and large headings above a checklist and a table"></td>
+  </tr>
+  <tr>
+    <td align="center">The cover</td>
+    <td align="center">A title and its headings</td>
+  </tr>
+</table>
+
+ImageMagick draws the text into pictures in your theme's colors (the title takes the band's), kept
+in Neovim's cache and made for every slide when the presentation starts; snacks.nvim shows them like
+any other picture. Anywhere pictures do not show, and until they are made, titles stay text. Your
+terminal's font keeps the slide looking like one piece; a title breaks into lines as if the font
+were monospace.
+
 ## Requirements
 
 - Neovim 0.11 or newer
 - [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) to color the Org text (optional)
-- [snacks.nvim](https://github.com/folke/snacks.nvim) and ImageMagick for pictures (optional)
+- [snacks.nvim](https://github.com/folke/snacks.nvim) and ImageMagick for pictures and large titles
+  (optional)
 
 ## Configure
 
@@ -142,15 +182,15 @@ require("org-present").setup({
   keys = { run = { "r", "<CR>" } },
   highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },
   runners = { python = { "uv", "run", "python", "-c" } },
+  title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf",
 })
 ```
 
 ## FAQ
 
 **Can the text be bigger?** A terminal has one font size, so make the font bigger for the talk
-(`Cmd +` in most terminals); the slide reflows to the new size. Titles and headings can be drawn
-larger as pictures, where pictures show: set `title_font` to a font file, such as your terminal's
-(`title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf"`).
+(`Cmd +` in most terminals); the slide reflows to the new size. Titles and headings can be
+[larger](#large-titles), as pictures.
 
 **Does it read Markdown?** No, only Org files.
 
@@ -160,7 +200,7 @@ them is colored too.
 ## Tests
 
 `make test` runs the suite in a headless Neovim; `make lint` checks the style with StyLua. The demo
-above is recorded by the Demo workflow from `docs/demo.tape`.
+above is recorded by the Demo workflow from `docs/demo.tape` and `docs/demo.org`.
 
 ## License
 
