@@ -40,7 +40,8 @@ tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
 tests/unit_spec.lua         pure functions: parse, wrap, markup, colors, runners
 tests/present_spec.lua      a real deck opened in headless Neovim
 docs/                       demo.org, the deck that shows every feature; demo.tape/demo.lua
-                            record demo.gif from it; shots/ are stills
+                            record demo.gif from it; shots/ are stills; record-ghostty.sh
+                            records demo-ghostty.gif, the README's demo, in Ghostty
 .github/workflows/          ci.yml (stylua, tests on Neovim v0.11.0, stable, nightly), demo.yml
 ```
 
@@ -83,7 +84,8 @@ docs/                       demo.org, the deck that shows every feature; demo.ta
 - [ ] After pushing, CI is green on Neovim v0.11.0, stable and nightly. A failure only on
       nightly may be upstream: check before bending the code around it.
 - [ ] Visible change: Demo workflow run (`gh workflow run demo.yml`), artifact downloaded,
-      `docs/demo.gif` and `docs/shots/` updated if they changed.
+      `docs/demo.gif` and `docs/shots/` updated if they changed; `docs/record-ghostty.sh`
+      re-run for `docs/demo-ghostty.gif`.
 - [ ] Docs updated (below).
 
 ## Keep the docs true
@@ -139,7 +141,10 @@ end
 - vhs records in a browser terminal without the kitty graphics protocol: the demo GIF cannot
   show pictures or large titles. `docs/shots/pictures.png` and `docs/shots/large-*.png` come
   from a real terminal (Ghostty) with `title_font` set, on `docs/demo.org`'s slides (see
-  "Trying a change in a real terminal").
+  "Trying a change in a real terminal"). So does `docs/demo-ghostty.gif`, the README's demo:
+  `docs/record-ghostty.sh` records it (macOS, Ghostty, Screen Recording permission), one still per
+  key. Re-run it when `docs/demo.org` or anything it shows changes. It puts the stills together
+  with one palette for every frame: a palette per frame mixed colors between frames.
 - magick reads `label:<text>` as a format string: a title with `%w` was drawn as `0`, and one
   starting with `@` drew the file it named. The text goes to magick on its input
   (`label:@-`), never in the command.

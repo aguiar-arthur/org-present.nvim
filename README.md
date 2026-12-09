@@ -5,61 +5,22 @@
 [![Neovim](https://img.shields.io/badge/Neovim-0.11%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
 [![License](https://img.shields.io/github/license/aguiar-arthur/org-present.nvim)](LICENSE)
 
-**Your notes are already a talk.** Present an Org file as slides without leaving Neovim: code that
-runs on the slide, pictures, large titles, steps and speaker notes, in your own color scheme.
+**Your notes are already a talk.** Present an Org file as slides without leaving Neovim, with
+titles drawn large in a terminal that has only one font size, code that runs on the slide,
+pictures, steps and speaker notes, in your own color scheme.
 
-![A deck with steps, notes, code that runs on the slide and a switch to a light theme](docs/demo.gif)
+![A talk in Ghostty: large titles, steps, notes, code run on the slide, T switching titles to text and back, and a switch to a light theme](docs/demo-ghostty.gif)
 
 ## Why
 
-- **Nothing to export.** The deck is the `.org` file you already keep in git; save it and the
-  open presentation rebuilds itself.
+- **Titles that read from the back of the room.** A terminal draws every character at one size;
+  org-present draws titles and headings as pictures, in your terminal's font and your theme's
+  colors, so they stand out like a slide's should. See [Large titles](#large-titles).
+- **Nothing to export.** The deck is the `.org` file you already keep in git; save it and the open
+  presentation rebuilds itself.
 - **Live code.** `Tab` to a block, `r` to run it: the output lands in the block's panel.
-- **Any terminal, any theme.** Everything is Neovim's own text, so it works over SSH and inside
-  tmux, and its colors come from your color scheme.
-- **Made for a terminal.** Titles sit on a band with a drop shadow, code on a panel, lists and
-  checkboxes get symbols, quotes a bar, and emphasis loses its markers. Where the terminal shows
-  pictures, titles and headings can be [large](#large-titles).
-
-<table>
-  <tr>
-    <td><img src="docs/shots/cover.png" alt="The cover, from #+TITLE and #+AUTHOR"></td>
-    <td><img src="docs/shots/notes.png" alt="A slide revealed in steps, with its speaker notes open"></td>
-  </tr>
-  <tr>
-    <td align="center">A cover from <code>#+TITLE</code> and <code>#+AUTHOR</code></td>
-    <td align="center">Steps with <code>#+PAUSE</code>, notes with <code>N</code></td>
-  </tr>
-  <tr>
-    <td><img src="docs/shots/code.png" alt="Lua and bash blocks run on the slide, their output in the panel"></td>
-    <td><img src="docs/shots/lists.png" alt="Headings, a checklist with nested items and a table with a colored header"></td>
-  </tr>
-  <tr>
-    <td align="center">Code that runs where it is</td>
-    <td align="center">Headings, lists and tables</td>
-  </tr>
-  <tr>
-    <td><img src="docs/shots/quote.png" alt="A quote with a bar, and a numbered list revealed step by step"></td>
-    <td><img src="docs/shots/keys.png" alt="The list of keys, opened with ?"></td>
-  </tr>
-  <tr>
-    <td align="center">Quotes and steps</td>
-    <td align="center">Every key, with <code>?</code></td>
-  </tr>
-</table>
-
-The same slide in two color schemes: nothing to configure, the colors follow `:colorscheme`.
-
-<table>
-  <tr>
-    <td><img src="docs/shots/code.png" alt="A slide in Dracula"></td>
-    <td><img src="docs/shots/light.png" alt="The same slide in Neovim's default light theme"></td>
-  </tr>
-  <tr>
-    <td align="center">Dracula</td>
-    <td align="center">Neovim's default, light</td>
-  </tr>
-</table>
+- **Works anywhere.** Where a terminal cannot show pictures (over SSH, in a plain terminal), titles
+  fall back to text on a colored band and the rest of the deck is unchanged.
 
 ## Quick start
 
@@ -69,14 +30,19 @@ The same slide in two color schemes: nothing to configure, the colors follow `:c
    {
      "aguiar-arthur/org-present.nvim",
      version = "*", -- the latest release; leave it out to follow main
+     dependencies = { "folke/snacks.nvim" }, -- shows large titles and pictures
      ft = "org",
      cmd = "OrgPresent",
      opts = {
-       -- a font file, for large titles where pictures show (see Large titles)
-       -- title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf",
+       -- your terminal's font; `fc-list : family` lists the names
+       -- title_font = "JetBrains Mono:bold",
      },
    }
    ```
+
+   For large titles, also install ImageMagick (`brew install imagemagick`) and use a terminal that
+   shows pictures: [Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) or
+   [WezTerm](https://wezterm.org), also inside tmux.
 
 2. Write a deck, `talk.org`:
 
@@ -98,23 +64,101 @@ The same slide in two color schemes: nothing to configure, the colors follow `:c
    #+end_src
    ```
 
-3. `:OrgPresent`. `n` / `p` move, `?` lists every key, `q` ends it.
+3. `:OrgPresent`. `n` / `p` move, `T` switches titles between large and text, `?` lists every key,
+   `q` ends it.
 
-To see every feature in one deck, present [`docs/demo.org`](docs/demo.org): it is the deck in the
-demo above.
+To see every feature in one deck, present [`docs/demo.org`](docs/demo.org).
+
+## Large titles
+
+Titles are large by default. A slide's title is three rows tall, each headline one level below it
+two rows tall, and the cover's title four rows tall with its author and date two. ImageMagick draws
+the text into pictures in your theme's colors (the title takes the band's color) and snacks.nvim
+shows them like any other picture.
+
+<table>
+  <tr>
+    <td><img src="docs/shots/large-cover.png" alt="The cover, its title four rows tall and its author and date two"></td>
+    <td><img src="docs/shots/large-headings.png" alt="A slide with a large title and large headings above a checklist and a table"></td>
+  </tr>
+  <tr>
+    <td align="center">A cover from <code>#+TITLE</code>, <code>#+AUTHOR</code> and <code>#+DATE</code></td>
+    <td align="center">A title three rows tall, its headings two</td>
+  </tr>
+</table>
+
+**The font.** Give `title_font` your terminal's font so the slide looks like one piece, as a name
+fontconfig knows (`fc-list : family` lists them) or a file:
+
+```lua
+require("org-present").setup({ title_font = "JetBrains Mono:bold" })
+-- or: title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf"
+```
+
+Without one it uses fontconfig's `monospace:bold`. A name fontconfig does not have leaves the titles
+as text rather than drawing them in another font. A title breaks into lines as if the font were
+monospace.
+
+**Titles as text.** Where pictures do not show, without ImageMagick or a font, and for the moment a
+picture is being made, a title is text on a colored band with a drop shadow. To choose text anyway:
+
+| | |
+|---|---|
+| always | `setup({ titles = "text" })` |
+| for one presentation | `:OrgPresent text` (or `:OrgPresent large` over `titles = "text"`) |
+| while presenting | `T` switches between the two |
+
+**The cache.** The pictures are made for every slide when the presentation starts and kept in
+Neovim's cache, `~/.cache/nvim/org-present`: one small PNG per title, color, font and size, so the
+next presentation finds them made. A new color scheme or font makes new ones and the old ones stay.
+Neovim also remembers, until it quits, which file each font name gave and which pictures failed.
+`:OrgPresentClearCache` removes the pictures and forgets both, so a font or ImageMagick installed
+since is tried again.
+
+## A tour
+
+These pictures are taken by the Demo workflow in a terminal that cannot show pictures, so their
+titles are the text fallback.
+
+<table>
+  <tr>
+    <td><img src="docs/shots/notes.png" alt="A slide revealed in steps, with its speaker notes open"></td>
+    <td><img src="docs/shots/code.png" alt="Lua and bash blocks run on the slide, their output in the panel"></td>
+  </tr>
+  <tr>
+    <td align="center">Steps with <code>#+PAUSE</code>, notes with <code>N</code></td>
+    <td align="center">Code that runs where it is</td>
+  </tr>
+  <tr>
+    <td><img src="docs/shots/quote.png" alt="A quote with a bar, and a numbered list revealed step by step"></td>
+    <td><img src="docs/shots/keys.png" alt="The list of keys, opened with ?"></td>
+  </tr>
+  <tr>
+    <td align="center">Quotes and steps</td>
+    <td align="center">Every key, with <code>?</code></td>
+  </tr>
+  <tr>
+    <td><img src="docs/shots/code.png" alt="A slide in Dracula"></td>
+    <td><img src="docs/shots/light.png" alt="The same slide in Neovim's default light theme"></td>
+  </tr>
+  <tr>
+    <td align="center">Dracula</td>
+    <td align="center">Neovim's default, light: the colors follow <code>:colorscheme</code></td>
+  </tr>
+</table>
 
 ## Features
 
-**Looks.** A title band with a drop shadow, code on a panel with its language, `◆` / `◇` for
-deeper headlines, `•` / `◦` bullets, `✔` / `☐` checkboxes, a bar for quotes, a colored table
-header, emphasis without its markers. Long text breaks between words; a code line too wide ends
-in `…`. Pictures sit centered on the slide, and titles can be [large](#large-titles).
+**Looks.** Large titles and headings, code on a panel with its language, `◆` / `◇` for deeper
+headlines, `•` / `◦` bullets, `✔` / `☐` checkboxes, a bar for quotes, a colored table header,
+emphasis without its markers. Long text breaks between words; a code line too wide ends in `…`.
+Pictures sit centered on the slide.
 
-**Presents.** A cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`, larger still with large titles; steps
-with `#+PAUSE`; speaker notes
+**Presents.** A cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`; steps with `#+PAUSE`; speaker notes
 in a `:NOTES:` drawer; `COMMENT` and `:noexport:` headlines left out. A footer with a timer, a
 progress bar, the steps and `3 / 12`. `5G` jumps, `o` picks a slide by its title, `Tab` /
-`Shift-Tab` go from block to block, `e` leaves to edit the slide, saving rebuilds it in place.
+`Shift-Tab` go from block to block, `T` switches titles between large and text, `e` leaves to edit
+the slide, saving rebuilds it in place.
 
 **Runs code.** `r` runs the block under the cursor and draws its output in the panel, errors in
 their own color: Lua inside Neovim, bash, sh, zsh, python, node, ruby, babashka, or a runner of
@@ -137,45 +181,16 @@ in the middle of the room below the title):
 
 ![A slide in Ghostty with a diagram shown in place of its link](docs/shots/pictures.png)
 
-Pictures show in terminals that speak the kitty graphics protocol, such as
-[Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) and
-[WezTerm](https://wezterm.org), also inside tmux. They need
-[snacks.nvim](https://github.com/folke/snacks.nvim) and ImageMagick (`magick`). Anywhere else the
-slide shows a label with the picture's name in its place, and the rest of the deck is unchanged.
-
-## Large titles
-
-A terminal draws every character at one size. Give the plugin a font file and, where pictures show,
-it draws a slide's title three rows tall, each headline one level below it two rows tall, and the
-cover's title four rows tall with its author and date two:
-
-```lua
-require("org-present").setup({ title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf" })
-```
-
-<table>
-  <tr>
-    <td><img src="docs/shots/large-cover.png" alt="The cover with a large title, author and date"></td>
-    <td><img src="docs/shots/large-headings.png" alt="A slide with a large title and large headings above a checklist and a table"></td>
-  </tr>
-  <tr>
-    <td align="center">The cover</td>
-    <td align="center">A title and its headings</td>
-  </tr>
-</table>
-
-ImageMagick draws the text into pictures in your theme's colors (the title takes the band's), kept
-in Neovim's cache and made for every slide when the presentation starts; snacks.nvim shows them like
-any other picture. Anywhere pictures do not show, and until they are made, titles stay text. Your
-terminal's font keeps the slide looking like one piece; a title breaks into lines as if the font
-were monospace.
+Pictures need the same as large titles: snacks.nvim, ImageMagick and a terminal that shows
+pictures. Anywhere else the slide shows a label with the picture's name in its place.
 
 ## Requirements
 
 - Neovim 0.11 or newer
+- For large titles and pictures: [snacks.nvim](https://github.com/folke/snacks.nvim), ImageMagick
+  (`magick`), a terminal that speaks the kitty graphics protocol, and fontconfig (`fc-match`) to
+  find the titles' font by name. Without them the slides still work, with titles as text.
 - [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) to color the Org text (optional)
-- [snacks.nvim](https://github.com/folke/snacks.nvim) and ImageMagick for pictures and large titles
-  (optional)
 
 ## Configure
 
@@ -183,19 +198,23 @@ were monospace.
 
 ```lua
 require("org-present").setup({
+  titles = "large", -- or "text"
+  title_font = "JetBrains Mono:bold",
   width = 100,
   keys = { run = { "r", "<CR>" } },
   highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },
   runners = { python = { "uv", "run", "python", "-c" } },
-  title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf",
 })
 ```
 
 ## FAQ
 
-**Can the text be bigger?** A terminal has one font size, so make the font bigger for the talk
-(`Cmd +` in most terminals); the slide reflows to the new size. Titles and headings can be
-[larger](#large-titles), as pictures.
+**Why are my titles text?** Large titles need snacks.nvim, ImageMagick, a font and a terminal that
+shows pictures; `T` warns when they are not all there. Check `title_font` against `fc-list : family`,
+then run `:OrgPresentClearCache` so a font or ImageMagick installed since is tried again.
+
+**Can the rest of the text be bigger?** A terminal has one font size, so make the font bigger for
+the talk (`Cmd +` in most terminals); the slide reflows to the new size.
 
 **Does it read Markdown?** No, only Org files.
 
@@ -205,7 +224,8 @@ them is colored too.
 ## Tests
 
 `make test` runs the suite in a headless Neovim; `make lint` checks the style with StyLua. The demo
-above is recorded by the Demo workflow from `docs/demo.tape` and `docs/demo.org`.
+at the top is recorded in Ghostty from `docs/demo.org` by `docs/record-ghostty.sh`; the tour's
+pictures are taken by the Demo workflow from `docs/demo.tape`.
 
 ## License
 
