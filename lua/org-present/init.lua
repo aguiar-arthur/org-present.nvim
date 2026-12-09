@@ -24,6 +24,7 @@ local lift = vim.api.nvim_create_namespace("org_present_picture")
 ---@field win OrgPresentWindow
 ---@field notes? OrgPresentWindow
 ---@field timer uv.uv_timer_t
+---@field titles "large"|"text"
 local active
 
 local function emit(name, state)
@@ -168,41 +169,52 @@ local TITLE_ROWS, HEADING_ROWS = 3, 2
 -- The cover has the room: its title is taller, and author and date are large too.
 local COVER_ROWS, META_ROWS = 4, 2
 
-local function letters(text, rows, group, cell)
+---@class OrgPresentPen
+---@field cell { width: integer, height: integer, scale: number }
+---@field font string
+
+local function letters(text, rows, group, pen)
   local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
   local normal = vim.api.nvim_get_hl(0, { name = "OrgPresentNormal", link = false })
   return {
     text = text,
-    font = config.title_font,
+    font = pen.font,
     fg = hl.fg or normal.fg or 0xffffff,
     bg = hl.bg or normal.bg or 0,
     rows = rows,
-    cell = cell,
+    cell = pen.cell,
   }
 end
 
-local function large()
-  return config.images and lettering.ready(config.title_font) and lettering.cell() or nil
+-- What large titles are drawn with, or nil when titles are text: asked
+-- for, or the only way here (no pictures, ImageMagick or font).
+---@return OrgPresentPen?
+local function large(state)
+  if not (config.images and state.titles == "large" and lettering.ready()) then
+    return nil
+  end
+  local font = lettering.font(config.title_font)
+  return font and { cell = lettering.cell(), font = font } or nil
 end
 
 -- The title's lines as pictures, or nil while one is not made yet (it is
 -- being made, and redraw runs once it is) or cannot be.
-local function title_pictures(title, width, cell, redraw, rows)
+local function title_pictures(title, width, pen, redraw, rows)
   rows = rows or TITLE_ROWS
-  local per = math.max(1, math.floor(width / lettering.columns(rows, cell)))
+  local per = math.max(1, math.floor(width / lettering.columns(rows, pen.cell)))
   local files, missing = {}, 0
   for i, text in ipairs(draw.wrap(title, per)) do
-    files[i] = lettering.get(letters(text, rows, "OrgPresentBigTitle", cell), redraw)
+    files[i] = lettering.get(letters(text, rows, "OrgPresentBigTitle", pen), redraw)
     missing = missing + (files[i] and 0 or 1)
   end
   return missing == 0 and files or nil
 end
 
 -- The cover's author and date as pictures, or nil as for the title.
-local function meta_pictures(meta, cell, redraw)
+local function meta_pictures(meta, pen, redraw)
   local files, missing = {}, 0
   for i, text in ipairs(meta) do
-    files[i] = lettering.get(letters(text, META_ROWS, "OrgPresentMeta", cell), redraw)
+    files[i] = lettering.get(letters(text, META_ROWS, "OrgPresentMeta", pen), redraw)
     missing = missing + (files[i] and 0 or 1)
   end
   return missing == 0 and files or nil
@@ -283,9 +295,9 @@ local function render(state, keep)
       render(state, not (view.lnum == state.first and view.topline == 1))
     end, 20)
   end
-  local cell = large()
+  local pen = large(state)
   local rows = slide.cover and COVER_ROWS or TITLE_ROWS
-  local pictures = cell and title_pictures(slide.title, width, cell, redraw, rows)
+  local pictures = pen and title_pictures(slide.title, width, pen, redraw, rows)
   local title = draw.heading(slide.title, width)
   local lettered = {}
   local decor, lines = {}, {}
@@ -297,7 +309,7 @@ local function render(state, keep)
     local meta = vim.tbl_filter(function(m)
       return m ~= ""
     end, slide.meta)
-    local metas = pictures and #meta > 0 and meta_pictures(meta, cell, redraw) or nil
+    local metas = pictures and #meta > 0 and meta_pictures(meta, pen, redraw) or nil
     local tall = pictures and #pictures * rows or #title
     local height = tall + (#meta > 0 and 1 + (metas and #metas * META_ROWS or #meta) or 0)
     for _ = 1, math.max(0, math.floor((vim.api.nvim_win_get_height(win) - height) / 2)) do
@@ -372,14 +384,14 @@ local function render(state, keep)
         in_block[row] = true
       end
     end
-    for row = first, cell and #lines or 0 do
+    for row = first, pen and #lines or 0 do
       local depth, text
       if not in_block[row] then
         depth, text = slides.heading(lines[row])
       end
       local path = depth == config.level + 1
         and text ~= ""
-        and lettering.get(letters(text, HEADING_ROWS, "OrgPresentBigHeading", cell), redraw)
+        and lettering.get(letters(text, HEADING_ROWS, "OrgPresentBigHeading", pen), redraw)
       if path then
         vim.api.nvim_buf_clear_namespace(buf, ns, row - 1, row)
         lettered[#lettered + 1] = { row = row, path = path, rows = HEADING_ROWS, left = true }
@@ -576,33 +588,55 @@ end
 -- Make every slide's large title and headings now, one after another, so
 -- that moving to a slide finds them made.
 local function prefetch(state)
-  local cell = large()
-  if not cell then
+  local pen = large(state)
+  if not pen then
     return
   end
   local width = vim.api.nvim_win_get_width(state.win.win) - 4
   for _, slide in ipairs(state.slides) do
     if slide.cover then
-      title_pictures(slide.title, width, cell, nil, COVER_ROWS)
+      title_pictures(slide.title, width, pen, nil, COVER_ROWS)
       meta_pictures(
         vim.tbl_filter(function(m)
           return m ~= ""
         end, slide.meta or {}),
-        cell
+        pen
       )
     else
-      title_pictures(slide.title, width, cell)
+      title_pictures(slide.title, width, pen)
     end
     for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
       local depth, text = slides.heading(line)
       if depth == config.level + 1 and text ~= "" then
-        lettering.get(letters(text, HEADING_ROWS, "OrgPresentBigHeading", cell))
+        lettering.get(letters(text, HEADING_ROWS, "OrgPresentBigHeading", pen))
       end
     end
   end
 end
 
-function M.start()
+---@param opts? { titles?: "large"|"text" } for this presentation only
+-- Removes the pictures of large titles; a presentation going on makes its
+-- own again.
+---@return integer pictures removed
+function M.clear_cache()
+  local count = lettering.clear()
+  vim.notify(("org-present: removed %d cached picture%s"):format(count, count == 1 and "" or "s"))
+  if active and active.win:valid() then
+    render(active)
+    prefetch(active)
+  end
+  return count
+end
+
+function M.start(opts)
+  opts = opts or {}
+  if opts.titles ~= nil and opts.titles ~= "large" and opts.titles ~= "text" then
+    vim.notify(
+      ('org-present: titles must be "large" or "text", not %q'):format(tostring(opts.titles)),
+      vim.log.levels.ERROR
+    )
+    return
+  end
   colors.apply(config.highlights)
   local source = vim.api.nvim_get_current_win()
   local source_buf = vim.api.nvim_get_current_buf()
@@ -628,6 +662,7 @@ function M.start()
     panels = {},
     styled = {},
     outputs = {},
+    titles = opts.titles or config.titles,
   }
   for i, slide in ipairs(parsed) do
     if slide.row <= row then
@@ -683,6 +718,19 @@ function M.start()
     end,
     notes = function()
       toggle_notes(state)
+    end,
+    titles = function()
+      state.titles = state.titles == "large" and "text" or "large"
+      if state.titles == "large" and not large(state) then
+        state.titles = "text"
+        vim.notify(
+          "Large titles need snacks.nvim, ImageMagick, a font and a terminal that shows pictures",
+          vim.log.levels.WARN
+        )
+        return
+      end
+      render(state)
+      prefetch(state)
     end,
     run = function()
       run_block(state)

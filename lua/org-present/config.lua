@@ -1,4 +1,4 @@
----@alias OrgPresentAction "next"|"prev"|"first"|"last"|"next_block"|"prev_block"|"overview"|"notes"|"run"|"clear"|"edit"|"help"|"quit"
+---@alias OrgPresentAction "next"|"prev"|"first"|"last"|"next_block"|"prev_block"|"overview"|"notes"|"titles"|"run"|"clear"|"edit"|"help"|"quit"
 
 ---@class OrgPresentResult
 ---@field code integer exit code, 0 for success
@@ -26,7 +26,8 @@
 ---@field output? { namespaces?: string[] } other plugins' namespaces whose output is drawn in a panel
 ---@field blocks? table<string, fun(block: OrgPresentBlock): boolean?> draw a block kind or src language yourself; return true when drawn
 ---@field images? boolean show pictures with snacks.nvim's image module when the terminal can (default true)
----@field title_font? string font file for large titles and headings, drawn as pictures (default "": text)
+---@field titles? "large"|"text" titles and headings drawn large as pictures where they show, or as text (default "large")
+---@field title_font? string font file or fontconfig name for large titles (default "": fontconfig's monospace bold)
 
 local M = {}
 
@@ -43,6 +44,7 @@ M.defaults = {
     prev_block = { "<S-Tab>" },
     overview = { "o" },
     notes = { "N" },
+    titles = { "T" },
     run = { "r" },
     clear = { "R" },
     edit = { "e" },
@@ -54,6 +56,7 @@ M.defaults = {
   output = { namespaces = { "sniprun" } },
   blocks = {},
   images = true,
+  titles = "large",
   title_font = "",
 }
 
@@ -66,6 +69,7 @@ M.actions = {
   { "prev_block", "Previous block on the slide" },
   { "overview", "Pick a slide by its title" },
   { "notes", "Show or hide the speaker notes" },
+  { "titles", "Large titles or text" },
   { "run", "Run the code block under the cursor" },
   { "clear", "Clear the slide's code output" },
   { "edit", "Edit this slide" },
@@ -99,6 +103,12 @@ function M.merge(opts)
   vim.validate("blocks", opts.blocks, "table", true)
   vim.validate("images", opts.images, "boolean", true)
   vim.validate("title_font", opts.title_font, "string", true)
+  if opts.titles ~= nil and opts.titles ~= "large" and opts.titles ~= "text" then
+    error(
+      ('org-present: titles must be "large" or "text", not %q'):format(tostring(opts.titles)),
+      0
+    )
+  end
   for action, keys in pairs(opts.keys or {}) do
     if not M.defaults.keys[action] then
       error(("org-present: unknown action %q in keys"):format(action), 0)

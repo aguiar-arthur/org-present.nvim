@@ -388,8 +388,7 @@ T.case("large titles", function()
     path == lettering.path(vim.tbl_extend("force", spec, { text = "Other" })),
     false
   )
-  T.eq("present: no font, no large titles", lettering.ready(""), false)
-  T.eq("present: nor with a font that is not there", lettering.ready("/no/such/font.ttf"), false)
+  T.eq("present: no snacks.nvim, no large titles", lettering.ready(), false)
   T.eq(
     "present: title_font is an option",
     require("org-present.config").merge({ title_font = "/f.ttf" }).title_font,
@@ -445,6 +444,68 @@ T.case("large titles", function()
   T.eq("present: a picture that cannot be made is reported", made[2], "failed")
   lettering.get(broken)
   T.eq("present: and not tried again", calls, 2)
+  T.eq("present: clearing the cache removes its pictures", lettering.clear(), 1)
+  T.eq("present: and the folder", vim.uv.fs_stat(lettering.dir()), nil)
+  lettering.get(broken)
+  T.eq("present: and forgets what failed, to try it again", calls, 3)
+end)
+
+T.case("the font for large titles", function()
+  local lettering = require("org-present.lettering")
+  local file = vim.fn.tempname() .. ".ttf"
+  vim.fn.writefile({ "font" }, file)
+  local asked = {}
+  T.stub(vim.fn, "executable", function()
+    return 1
+  end)
+  T.stub(vim, "system", function(cmd)
+    asked[#asked + 1] = cmd[#cmd]
+    return {
+      wait = function()
+        return { code = 0, stdout = "Test Mono,Test Mono NF\n" .. file }
+      end,
+    }
+  end)
+  T.eq("present: a font file is used as it is", lettering.font(file), file)
+  T.eq("present: a file that is not there is no font", lettering.font("/no/such/font.ttf"), nil)
+  T.eq("present: and is not looked up by name", asked, {})
+  T.eq("present: no font set asks fontconfig for monospace bold", lettering.font(""), file)
+  T.eq("present: a name is asked of fontconfig", lettering.font("Test Mono:bold"), file)
+  T.eq("present: by any of the names fontconfig gives it", lettering.font("testmono nf"), file)
+  T.eq(
+    "present: a font fontconfig does not have is no font, not the one it offers instead",
+    lettering.font("Other Mono:bold"),
+    nil
+  )
+  lettering.font("")
+  T.eq(
+    "present: once each",
+    asked,
+    { "monospace:bold", "Test Mono:bold", "testmono nf", "Other Mono:bold" }
+  )
+  local cache = vim.fn.tempname()
+  T.stub(vim.fn, "stdpath", function()
+    return cache
+  end)
+  lettering.clear()
+  lettering.font("")
+  T.eq("present: until the cache is cleared", asked[#asked], "monospace:bold")
+  T.eq("present: which :OrgPresentClearCache does", vim.fn.exists(":OrgPresentClearCache"), 2)
+  T.stub(package.loaded, "snacks", { image = {} })
+  T.eq(
+    "present: a snacks.nvim that cannot tell the terminal, no large titles",
+    lettering.ready(),
+    false
+  )
+
+  local configure = require("org-present.config")
+  T.eq("present: titles are large unless asked", configure.merge().titles, "large")
+  T.eq("present: or text", configure.merge({ titles = "text" }).titles, "text")
+  local ok, err = pcall(configure.merge, { titles = "huge" })
+  T.eq("present: and nothing else", { ok, err }, {
+    false,
+    'org-present: titles must be "large" or "text", not "huge"',
+  })
 end)
 
 T.case("large title colors", function()

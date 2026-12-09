@@ -264,6 +264,9 @@ T.case("large titles and headings", function()
   T.stub(lettering, "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
+  T.stub(lettering, "font", function()
+    return "/fonts/Mono.ttf"
+  end)
   local made = {}
   T.stub(lettering, "get", function(spec, done)
     if made[spec.text] then
@@ -276,7 +279,7 @@ T.case("large titles and headings", function()
       end
     end
   end)
-  require("org-present").setup({ title_font = "/fonts/Mono.ttf" })
+  require("org-present").setup({})
   vim.cmd.enew()
   vim.bo.filetype = "org"
   vim.api.nvim_buf_set_lines(0, 0, -1, false, {
@@ -352,6 +355,9 @@ T.case("a large cover", function()
   T.stub(lettering, "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
+  T.stub(lettering, "font", function()
+    return "/fonts/Mono.ttf"
+  end)
   T.stub(lettering, "get", function(spec, done)
     local key = spec.text .. "@" .. spec.rows
     if made[key] then
@@ -364,7 +370,7 @@ T.case("a large cover", function()
       end
     end
   end)
-  require("org-present").setup({ title_font = "/fonts/Mono.ttf" })
+  require("org-present").setup({})
   vim.cmd.enew()
   vim.bo.filetype = "org"
   vim.api.nvim_buf_set_lines(0, 0, -1, false, {
@@ -401,4 +407,63 @@ T.case("a large cover", function()
   )
   press("q")
   require("org-present").setup({})
+end)
+
+T.case("titles as text, and back", function()
+  local placed, notified = {}, {}
+  T.stub(package.loaded, "snacks", {
+    image = {
+      supports = function()
+        return true
+      end,
+      placement = {
+        new = function(_, file)
+          placed[#placed + 1] = file
+        end,
+        clean = function() end,
+      },
+      util = {
+        fit = function()
+          return { width = 10, height = 3 }
+        end,
+      },
+    },
+  })
+  local lettering = require("org-present.lettering")
+  local ready = true
+  T.stub(lettering, "ready", function()
+    return ready
+  end)
+  T.stub(lettering, "cell", function()
+    return { width = 16, height = 36, scale = 2 }
+  end)
+  T.stub(lettering, "font", function()
+    return "/fonts/Mono.ttf"
+  end)
+  T.stub(lettering, "get", function(spec)
+    return "/big/" .. spec.text
+  end)
+  T.stub(vim, "notify", function(msg)
+    notified[#notified + 1] = msg
+  end)
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Why", "text" })
+  vim.cmd("OrgPresent text")
+  T.eq(":OrgPresent text draws the title as text", #placed, 0)
+  press("T")
+  T.eq("T draws it large", placed, { "/big/Why" })
+  placed = {}
+  press("T")
+  T.eq("and T again, as text", #placed, 0)
+  ready = false
+  press("T")
+  T.eq("large titles that cannot show stay text, and say why", { #placed, #notified }, { 0, 1 })
+  press("q")
+  T.eq(
+    "a mode that does not exist is refused",
+    vim.api.nvim_cmd({ cmd = "OrgPresent", args = { "huge" } }, { output = true }) == ""
+      and notified[2],
+    'org-present: titles must be "large" or "text", not "huge"'
+  )
 end)

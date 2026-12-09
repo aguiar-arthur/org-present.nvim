@@ -20,17 +20,63 @@ M.size = 0.62
 -- font: where a title breaks into lines.
 M.advance = 0.6
 
----@param font? string
----@return boolean
-function M.ready(font)
-  if type(font) ~= "string" or font == "" or vim.fn.executable("magick") ~= 1 then
+-- The font asked of fontconfig when none is set.
+M.default_font = "monospace:bold"
+
+---@return boolean whether pictures of text can be made and shown here
+function M.ready()
+  if vim.fn.executable("magick") ~= 1 then
     return false
   end
   local ok, snacks = pcall(require, "snacks")
   return ok
-    and snacks.image ~= nil
+    and type(snacks.image) == "table"
+    and type(snacks.image.supports_terminal) == "function"
     and snacks.image.supports_terminal()
-    and vim.uv.fs_stat(vim.fs.normalize(font)) ~= nil
+end
+
+local function find(name)
+  local file = vim.fs.normalize(name)
+  if name ~= "" and vim.uv.fs_stat(file) then
+    return file
+  end
+  -- A path that is not there is a mistake, not a name for fontconfig to
+  -- replace with some other font.
+  if name:find("/", 1, true) or vim.fn.executable("fc-match") ~= 1 then
+    return nil
+  end
+  local pattern = name ~= "" and name or M.default_font
+  local result = vim.system({ "fc-match", "-f", "%{family}\n%{file}", pattern }):wait()
+  local families, found = (result.stdout or ""):match("^(.-)\n(.*)$")
+  if result.code ~= 0 or not found or found == "" or not vim.uv.fs_stat(found) then
+    return nil
+  end
+  -- fontconfig answers every name with some font; one of another family
+  -- than the one asked for would draw the titles in the wrong font.
+  local function bare(family)
+    return family:lower():gsub("%s", "")
+  end
+  local wanted = bare(pattern:match("^[^:]*"))
+  if name == "" or wanted == "" then
+    return found
+  end
+  for family in vim.gsplit(families, ",", { plain = true }) do
+    if bare(family) == wanted then
+      return found
+    end
+  end
+  return nil
+end
+
+local fonts = {}
+
+---@param name string a font file, or a fontconfig name such as "JetBrains Mono:bold"; "" for monospace bold
+---@return string? the font file, or nil when there is none
+function M.font(name)
+  if fonts[name] == nil then
+    fonts[name] = find(name) or false
+  end
+  return fonts[name] or nil
 end
 
 ---@return { width: integer, height: integer, scale: number }
@@ -80,10 +126,26 @@ end
 ---@return string where the picture is kept
 function M.path(spec)
   local key = vim.fn.sha256(table.concat(M.args(spec, ""), "\n") .. "\n" .. spec.text)
-  return vim.fs.joinpath(vim.fn.stdpath("cache"), "org-present", key:sub(1, 32) .. ".png")
+  return vim.fs.joinpath(M.dir(), key:sub(1, 32) .. ".png")
+end
+
+---@return string the folder pictures are kept in
+function M.dir()
+  return vim.fs.joinpath(vim.fn.stdpath("cache"), "org-present")
 end
 
 local queue, busy, waiting, failed = {}, false, {}, {}
+
+-- Forgets every picture, and what was learned about fonts and failures,
+-- so that a new font or ImageMagick is tried again.
+---@return integer pictures removed
+function M.clear()
+  local dir = M.dir()
+  local count = #vim.fn.glob(vim.fs.joinpath(dir, "*.png"), false, true)
+  vim.fn.delete(dir, "rf")
+  fonts, failed = {}, {}
+  return count
+end
 
 local function next_job()
   local job = table.remove(queue, 1)

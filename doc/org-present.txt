@@ -15,8 +15,18 @@ CONTENTS                                                *org-present*
 1. USAGE                                                *org-present-usage*
 
                                                         *:OrgPresent*
-:OrgPresent             Present the current Org file, from the slide under the
+:OrgPresent [large|text]
+                        Present the current Org file, from the slide under the
                         cursor. Same as `require("org-present").start()`.
+                        `text` draws titles as text and `large` as pictures,
+                        for this presentation only, over the `titles` option
+                        (|org-present-large|). Same as
+                        `require("org-present").start({ titles = "text" })`.
+
+                                                        *:OrgPresentClearCache*
+:OrgPresentClearCache   Remove the cached pictures of large titles
+                        (|org-present-cache|). Same as
+                        `require("org-present").clear_cache()`.
 
 Each headline of the slide level (1 by default) is a slide. Everything is
 drawn with Neovim's own text, colors and virtual text, so it looks the same
@@ -35,6 +45,7 @@ colors the slides' Org text; snacks.nvim, when installed, shows pictures.
                         inside it, so `r` runs it
   o                     pick a slide by its title (|vim.ui.select()|)
   N                     show or hide the speaker notes
+  T                     large titles or text (|org-present-large|)
   r                     run the code block under the cursor
   R                     clear the slide's code output
   e                     end and put the cursor on this slide in the file
@@ -99,25 +110,43 @@ Calling `setup` is optional.
     output = { namespaces = { "sniprun" } },
     blocks = {},      -- see |org-present-extend|
     images = true,
-    title_font = "",  -- a font file: large titles, see below
+    titles = "large", -- or "text", see below
+    title_font = "",  -- a font file or name, see below
   })
 <
 Actions: `next`, `prev`, `first`, `last`, `next_block`, `prev_block`,
-`overview`, `notes`, `run`, `clear`, `edit`, `help`, `quit`. An unknown option or action is an error
-that names it.
+`overview`, `notes`, `titles`, `run`, `clear`, `edit`, `help`, `quit`. An unknown option or
+action is an error that names it.
 
 Large titles ~
-A terminal draws every character at one size. With `title_font` set to a
-font file (for example your terminal's,
-`"~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf"`), a slide's title is drawn
-three rows tall (the cover's four, with its author and date two) and each
-headline one level below it two rows tall, as
-pictures made by ImageMagick (`magick`) and shown by snacks.nvim. They need
-what pictures need (|org-present-slides|); anywhere else, and until a
-picture is made, the title stays a band of text. Pictures are kept in
-`stdpath("cache")/org-present` and made for every slide when the
-presentation starts. A title breaks into lines as if the font were
-monospace.
+                                                        *org-present-large*
+A terminal draws every character at one size, so titles are drawn as
+pictures: a slide's title three rows tall (the cover's four, with its author
+and date two) and each headline one level below it two rows tall. The
+pictures are made by ImageMagick (`magick`) and shown by snacks.nvim, so they
+need what pictures need (|org-present-slides|). Anywhere else, and until a
+picture is made, the title is a band of text.
+
+`titles = "text"` keeps titles as text always. `:OrgPresent text` does it
+for one presentation, and `T` switches between the two while presenting.
+
+`title_font` is a font file (`"~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf"`)
+or a name fontconfig knows (`"JetBrains Mono:bold"`; `fc-list : family` lists
+them). Left empty, fontconfig's `monospace:bold` is used; your terminal's
+font keeps the slide looking like one piece. A font file that is not there,
+a name fontconfig does not have (it would offer another font), or no
+fontconfig to ask, leaves the titles as text. A title breaks into lines as
+if the font were monospace.
+
+                                                        *org-present-cache*
+The pictures of titles are made for every slide when the presentation
+starts and kept in `stdpath("cache")/org-present`
+(`~/.cache/nvim/org-present`), one small PNG per title, color, font and
+size, so the next presentation finds them made. A new color scheme or font
+makes new ones; the old ones stay until removed. Neovim also remembers,
+until it quits, which file each font name gave and which pictures could not
+be made. |:OrgPresentClearCache| removes the pictures and forgets both, so a
+font or ImageMagick installed since is tried again.
 
 A runner is a command list, run as `{ ..., code }`, or a function
 `fun(code, { dir, lang })` that returns `{ code, stdout?, stderr? }` (the
