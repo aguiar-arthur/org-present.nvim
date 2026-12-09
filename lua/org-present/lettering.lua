@@ -77,7 +77,7 @@ end
 ---@param spec OrgPresentLettering
 ---@return string where the picture is kept
 function M.path(spec)
-  local key = vim.fn.sha256(table.concat(M.args(spec, ""), "\0"))
+  local key = vim.fn.sha256(table.concat(M.args(spec, ""), "\n"))
   return vim.fs.joinpath(vim.fn.stdpath("cache"), "org-present", key:sub(1, 32) .. ".png")
 end
 
