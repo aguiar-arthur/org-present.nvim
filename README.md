@@ -68,9 +68,13 @@ The same slide in two color schemes: nothing to configure, the colors follow `:c
    ```lua
    {
      "aguiar-arthur/org-present.nvim",
+     version = "*", -- the latest release; leave it out to follow main
      ft = "org",
      cmd = "OrgPresent",
-     opts = {},
+     opts = {
+       -- a font file, for large titles where pictures show (see Large titles)
+       -- title_font = "~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf",
+     },
    }
    ```
 
@@ -106,7 +110,8 @@ deeper headlines, `•` / `◦` bullets, `✔` / `☐` checkboxes, a bar for quo
 header, emphasis without its markers. Long text breaks between words; a code line too wide ends
 in `…`. Pictures sit centered on the slide, and titles can be [large](#large-titles).
 
-**Presents.** A cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`; steps with `#+PAUSE`; speaker notes
+**Presents.** A cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`, larger still with large titles; steps
+with `#+PAUSE`; speaker notes
 in a `:NOTES:` drawer; `COMMENT` and `:noexport:` headlines left out. A footer with a timer, a
 progress bar, the steps and `3 / 12`. `5G` jumps, `o` picks a slide by its title, `Tab` /
 `Shift-Tab` go from block to block, `e` leaves to edit the slide, saving rebuilds it in place.
