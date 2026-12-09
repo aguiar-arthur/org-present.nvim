@@ -69,8 +69,15 @@ function M.reflow(rows, width)
   return out
 end
 
+---@param wide integer columns of what is centered
+---@param width integer columns it is centered in
+---@return integer columns to its left
+function M.indent(wide, width)
+  return math.max(0, math.floor((width - wide) / 2))
+end
+
 function M.centered(text, width)
-  return pad(math.floor((width - cells(text)) / 2)) .. text
+  return pad(M.indent(cells(text), width)) .. text
 end
 
 function M.band(rows, hl, width)

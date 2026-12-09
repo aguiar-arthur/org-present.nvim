@@ -110,7 +110,7 @@ color configurable.
 
 ## Pictures
 
-A line holding only a link to a picture shows it on the slide:
+A line holding only a link to a picture shows it on the slide, centered:
 
 ```org
 * Architecture
@@ -123,7 +123,7 @@ Pictures show in terminals that speak the kitty graphics protocol, such as
 [Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) and
 [WezTerm](https://wezterm.org), also inside tmux. They need
 [snacks.nvim](https://github.com/folke/snacks.nvim) and ImageMagick (`magick`). Anywhere else the
-slide shows a label with the picture's name, and the rest of the deck is unchanged.
+slide shows a label with the picture's name in its place, and the rest of the deck is unchanged.
 
 ## Requirements
 
