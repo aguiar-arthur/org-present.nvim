@@ -801,6 +801,18 @@ function M.start(opts)
   })
   active = state
   watch_output()
+  -- Large titles are pictures, their colors drawn into them: a new color
+  -- scheme needs new ones.
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = group,
+    callback = function()
+      colors.apply(config.highlights)
+      if state.win:valid() then
+        render(state, true)
+        prefetch(state)
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("WinScrolled", {
     group = group,
     pattern = tostring(state.win.win),

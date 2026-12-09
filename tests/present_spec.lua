@@ -467,3 +467,44 @@ T.case("titles as text, and back", function()
     'org-present: titles must be "large" or "text", not "huge"'
   )
 end)
+
+T.case("large titles follow the color scheme", function()
+  local asked = {}
+  T.stub(package.loaded, "snacks", {
+    image = {
+      supports = function()
+        return true
+      end,
+      placement = { new = function() end, clean = function() end },
+      util = {
+        fit = function()
+          return { width = 10, height = 3 }
+        end,
+      },
+    },
+  })
+  local lettering = require("org-present.lettering")
+  T.stub(lettering, "ready", function()
+    return true
+  end)
+  T.stub(lettering, "cell", function()
+    return { width = 16, height = 36, scale = 2 }
+  end)
+  T.stub(lettering, "font", function()
+    return "/fonts/Mono.ttf"
+  end)
+  T.stub(lettering, "get", function(spec)
+    asked[#asked + 1] = spec.text == "Why" and spec.fg or nil
+    return "/big/" .. spec.text
+  end)
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Why", "text" })
+  require("org-present").start()
+  vim.api.nvim_set_hl(0, "OrgPresentTitle", { bg = 0x222222 })
+  vim.api.nvim_exec_autocmds("ColorScheme", {})
+  T.eq("a new color scheme draws the title again, in its colors", asked[#asked], 0x222222)
+  press("q")
+  vim.api.nvim_set_hl(0, "OrgPresentTitle", {})
+  require("org-present.colors").apply({})
+end)
