@@ -199,7 +199,10 @@ T.case("code output on a slide", function()
 end)
 
 T.case("slide images", function()
-  local image = require("org-present.draw").image
+  local draw = require("org-present.draw")
+  T.eq("present: what is centered gets half the room left over", draw.indent(10, 41), 15)
+  T.eq("present: what is wider than the room starts at the edge", draw.indent(50, 40), 0)
+  local image = draw.image
   T.eq(
     "present: a file link to a picture, beside the deck",
     image("[[file:a.png]]", "/d"),

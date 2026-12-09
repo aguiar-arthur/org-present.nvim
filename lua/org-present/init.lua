@@ -90,6 +90,32 @@ local function watch_output()
   })
 end
 
+-- snacks.nvim draws a picture from the column its link starts at, and knows
+-- the picture's size only once it has loaded it. Just before it lays the
+-- picture out, the link's line becomes blank up to the column that centers
+-- the picture, followed by one cell for snacks to hide.
+local function center(buf, row, width)
+  return function(placement)
+    local snacks = require("snacks")
+    local ok, size = pcall(snacks.image.util.fit, placement.img.file, {
+      width = placement.opts.max_width,
+      height = placement.opts.max_height,
+    }, { info = placement.img.info })
+    if not ok or not vim.api.nvim_buf_is_valid(buf) then
+      return
+    end
+    local col = draw.indent(size.width, width)
+    local line = string.rep(" ", col + 1)
+    if vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1] ~= line then
+      vim.bo[buf].modifiable = true
+      vim.api.nvim_buf_set_lines(buf, row - 1, row, false, { line })
+      vim.bo[buf].modifiable = false
+    end
+    placement.opts.pos = { row, col }
+    placement.opts.range = { row, col, row, col + 1 }
+  end
+end
+
 local function show(buf, image, width, height)
   local name = vim.fn.fnamemodify(image.path, ":t")
   local ok, snacks = pcall(require, "snacks")
@@ -103,11 +129,16 @@ local function show(buf, image, width, height)
       inline = true,
       max_width = width,
       max_height = math.floor(height * 0.6),
+      on_update_pre = center(buf, image.row, width),
     })
     return
   end
+  local label = " ▣ " .. name .. " "
   vim.api.nvim_buf_set_extmark(buf, ns, image.row - 1, 0, {
-    virt_text = { { " ▣ " .. name .. " ", "OrgPresentLabel" } },
+    virt_text = {
+      { string.rep(" ", draw.indent(vim.fn.strdisplaywidth(label), width)) },
+      { label, "OrgPresentLabel" },
+    },
     virt_text_pos = "inline",
     priority = 150,
   })
