@@ -110,7 +110,8 @@ Large titles ~
 A terminal draws every character at one size. With `title_font` set to a
 font file (for example your terminal's,
 `"~/Library/Fonts/JetBrainsMonoNerdFont-Bold.ttf"`), a slide's title is drawn
-three rows tall and each headline one level below it two rows tall, as
+three rows tall (the cover's four, with its author and date two) and each
+headline one level below it two rows tall, as
 pictures made by ImageMagick (`magick`) and shown by snacks.nvim. They need
 what pictures need (|org-present-slides|); anywhere else, and until a
 picture is made, the title stays a band of text. Pictures are kept in

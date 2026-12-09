@@ -324,3 +324,81 @@ T.case("large titles and headings", function()
   press("q")
   require("org-present").setup({})
 end)
+
+T.case("a large cover", function()
+  local placed, pending, made = {}, {}, {}
+  T.stub(package.loaded, "snacks", {
+    image = {
+      supports = function()
+        return true
+      end,
+      placement = {
+        new = function(_, file, opts)
+          placed[file] = opts.max_height
+        end,
+        clean = function() end,
+      },
+      util = {
+        fit = function()
+          return { width = 10, height = 2 }
+        end,
+      },
+    },
+  })
+  local lettering = require("org-present.lettering")
+  T.stub(lettering, "ready", function()
+    return true
+  end)
+  T.stub(lettering, "cell", function()
+    return { width = 16, height = 36, scale = 2 }
+  end)
+  T.stub(lettering, "get", function(spec, done)
+    local key = spec.text .. "@" .. spec.rows
+    if made[key] then
+      return "/big/" .. key
+    end
+    pending[#pending + 1] = function()
+      made[key] = true
+      if done then
+        done("/big/" .. key)
+      end
+    end
+  end)
+  require("org-present").setup({ title_font = "/fonts/Mono.ttf" })
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, {
+    "#+TITLE: Deck",
+    "#+AUTHOR: Me",
+    "#+DATE: today",
+    "* First",
+    "one",
+  })
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  require("org-present").start()
+  while #pending > 0 do
+    table.remove(pending, 1)()
+  end
+  vim.wait(1000, function()
+    return next(placed) ~= nil
+  end)
+  T.eq("the cover's title is four rows tall, author and date two", placed, {
+    ["/big/Deck@4"] = 4,
+    ["/big/Me@2"] = 2,
+    ["/big/today@2"] = 2,
+  })
+  local text = {}
+  for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+    for _, chunk in ipairs(mark[4].virt_text or {}) do
+      text[#text + 1] = chunk[1]
+    end
+  end
+  T.eq(
+    "and none of them is left as text",
+    table.concat(text):find("Me", 1, true) == nil
+      and table.concat(text):find("Deck", 1, true) == nil,
+    true
+  )
+  press("q")
+  require("org-present").setup({})
+end)

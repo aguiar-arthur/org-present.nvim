@@ -165,6 +165,8 @@ end
 
 -- Rows of the terminal a title and a heading are tall, drawn large.
 local TITLE_ROWS, HEADING_ROWS = 3, 2
+-- The cover has the room: its title is taller, and author and date are large too.
+local COVER_ROWS, META_ROWS = 4, 2
 
 local function letters(text, rows, group, cell)
   local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
@@ -185,11 +187,22 @@ end
 
 -- The title's lines as pictures, or nil while one is not made yet (it is
 -- being made, and redraw runs once it is) or cannot be.
-local function title_pictures(title, width, cell, redraw)
-  local per = math.max(1, math.floor(width / lettering.columns(TITLE_ROWS, cell)))
+local function title_pictures(title, width, cell, redraw, rows)
+  rows = rows or TITLE_ROWS
+  local per = math.max(1, math.floor(width / lettering.columns(rows, cell)))
   local files, missing = {}, 0
   for i, text in ipairs(draw.wrap(title, per)) do
-    files[i] = lettering.get(letters(text, TITLE_ROWS, "OrgPresentBigTitle", cell), redraw)
+    files[i] = lettering.get(letters(text, rows, "OrgPresentBigTitle", cell), redraw)
+    missing = missing + (files[i] and 0 or 1)
+  end
+  return missing == 0 and files or nil
+end
+
+-- The cover's author and date as pictures, or nil as for the title.
+local function meta_pictures(meta, cell, redraw)
+  local files, missing = {}, 0
+  for i, text in ipairs(meta) do
+    files[i] = lettering.get(letters(text, META_ROWS, "OrgPresentMeta", cell), redraw)
     missing = missing + (files[i] and 0 or 1)
   end
   return missing == 0 and files or nil
@@ -271,7 +284,8 @@ local function render(state, keep)
     end, 20)
   end
   local cell = large()
-  local pictures = cell and title_pictures(slide.title, width, cell, redraw)
+  local rows = slide.cover and COVER_ROWS or TITLE_ROWS
+  local pictures = cell and title_pictures(slide.title, width, cell, redraw, rows)
   local title = draw.heading(slide.title, width)
   local lettered = {}
   local decor, lines = {}, {}
@@ -283,15 +297,16 @@ local function render(state, keep)
     local meta = vim.tbl_filter(function(m)
       return m ~= ""
     end, slide.meta)
-    local tall = pictures and #pictures * TITLE_ROWS or #title
-    local height = tall + (#meta > 0 and #meta + 1 or 0)
+    local metas = pictures and #meta > 0 and meta_pictures(meta, cell, redraw) or nil
+    local tall = pictures and #pictures * rows or #title
+    local height = tall + (#meta > 0 and 1 + (metas and #metas * META_ROWS or #meta) or 0)
     for _ = 1, math.max(0, math.floor((vim.api.nvim_win_get_height(win) - height) / 2)) do
       add()
     end
     if pictures then
       for _, path in ipairs(pictures) do
         add()
-        lettered[#lettered + 1] = { row = #lines, path = path, rows = TITLE_ROWS }
+        lettered[#lettered + 1] = { row = #lines, path = path, rows = rows }
       end
     else
       for _, row in ipairs(title) do
@@ -301,15 +316,20 @@ local function render(state, keep)
     if #meta > 0 then
       add()
     end
-    for _, m in ipairs(meta) do
-      add({ { draw.centered(m, width), "OrgPresentMeta" } })
+    for i, m in ipairs(meta) do
+      if metas then
+        add()
+        lettered[#lettered + 1] = { row = #lines, path = metas[i], rows = META_ROWS }
+      else
+        add({ { draw.centered(m, width), "OrgPresentMeta" } })
+      end
     end
   else
     add()
     if pictures then
       for _, path in ipairs(pictures) do
         add()
-        lettered[#lettered + 1] = { row = #lines, path = path, rows = TITLE_ROWS }
+        lettered[#lettered + 1] = { row = #lines, path = path, rows = rows }
       end
     else
       for _, row in ipairs(title) do
@@ -562,7 +582,17 @@ local function prefetch(state)
   end
   local width = vim.api.nvim_win_get_width(state.win.win) - 4
   for _, slide in ipairs(state.slides) do
-    title_pictures(slide.title, width, cell)
+    if slide.cover then
+      title_pictures(slide.title, width, cell, nil, COVER_ROWS)
+      meta_pictures(
+        vim.tbl_filter(function(m)
+          return m ~= ""
+        end, slide.meta or {}),
+        cell
+      )
+    else
+      title_pictures(slide.title, width, cell)
+    end
     for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
       local depth, text = slides.heading(line)
       if depth == config.level + 1 and text ~= "" then
