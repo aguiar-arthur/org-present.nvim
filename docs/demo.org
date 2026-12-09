@@ -1,17 +1,24 @@
 #+TITLE: org-present.nvim
-#+AUTHOR: Slides from an Org file, inside Neovim
+#+AUTHOR: Your notes are already a talk
+#+DATE: Slides from an Org file, inside Neovim
+
+Text before the first headline is not shown: #+TITLE, #+AUTHOR and #+DATE
+make the cover.
 
 * Every headline is a slide
 :NOTES:
-Press N to read these notes while presenting.
+These are speaker notes: N shows and hides them, the audience never sees
+them on the slide.
 :END:
-- [X] titles on a band with a shadow
-- [X] *emphasis* and =code= without markers
+- =n= / =p= move a step or a slide, =gg= / =G= go to the first or last
+- =5G= jumps to slide 5, =o= picks a slide by its title
+- =N= opens these notes, =?= lists every key, =q= ends it
 #+PAUSE
-- [ ] steps with =#+PAUSE=
-  - one at a time
+- =#+PAUSE= reveals a slide in steps, like this one
 
 * Code runs on the slide
+=Tab= goes to a block, =r= runs it, and the output lands in its panel.
+
 #+begin_src lua
 local words = { "slides", "in", "neovim" }
 print(table.concat(words, " "):upper())
@@ -21,13 +28,56 @@ print(table.concat(words, " "):upper())
 echo "hello from $(basename "$SHELL")"
 #+end_src
 
-* Quotes and tables
-#+begin_quote
-With one font size, weight comes from /color/ and /shape/.
-#+end_quote
+#+begin_src python
+print(sum(range(1, 11)))
+#+end_src
 
+* Headings, lists and tables
+A slide is a level-1 headline; deeper ones live inside it.
+
+** What works
+- [X] your color scheme, dark or light
+- [X] *emphasis*, /italics/ and =code= without their markers
+- [ ] nested items
+  - get a hollow bullet
+
+** A table
 | Key | Does            |
 |-----+-----------------|
 | n   | next step       |
 | r   | run the block   |
 | ?   | every key       |
+
+* Quotes and steps
+#+begin_quote
+Plain text in git is the talk; there is nothing to export.
+#+end_quote
+
+1. A title band with a shadow, or a large title
+#+PAUSE
+2. A panel for code, with its language
+#+PAUSE
+3. Symbols for lists and checkboxes
+
+* A picture
+[[file:images/flow.png]]
+
+In a terminal with the kitty graphics protocol (Ghostty, Kitty, WezTerm) the
+picture shows here, centered; elsewhere, a label with its name.
+
+* A very long title that does not fit on one line of the slide, so it breaks between words
+The title breaks between words and stays centered.
+
+* COMMENT A hidden draft
+A headline that starts with COMMENT is left out of the deck.
+
+* Notes only for me :noexport:
+A headline tagged =:noexport:= is left out too.
+
+* Edit from here
+Press =e= on this slide: the presentation closes and the cursor lands on
+this headline in the file, ready to edit. Save, run =:OrgPresent= again, and
+the deck starts from this slide.
+
+* The end
+=G= comes straight here, =gg= goes back to the cover, =q= ends it.

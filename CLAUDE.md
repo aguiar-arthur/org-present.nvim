@@ -39,7 +39,8 @@ tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
 tests/unit_spec.lua         pure functions: parse, wrap, markup, colors, runners
 tests/present_spec.lua      a real deck opened in headless Neovim
-docs/                       demo.tape/demo.lua/demo.org record demo.gif; shots/ are stills
+docs/                       demo.org, the deck that shows every feature; demo.tape/demo.lua
+                            record demo.gif from it; shots/ are stills
 .github/workflows/          ci.yml (stylua, tests on Neovim v0.11.0, stable, nightly), demo.yml
 ```
 
@@ -136,5 +137,6 @@ end
 - snacks.nvim given only a position for a picture saw the link's text after it, drew an anchor
   icon and put the picture one row below. Pass the link's range so the picture takes its place.
 - vhs records in a browser terminal without the kitty graphics protocol: the demo GIF cannot
-  show pictures. Screenshots of pictures come from a real terminal (Ghostty), using
-  `docs/images.org`.
+  show pictures or large titles. `docs/shots/pictures.png` and `docs/shots/large-*.png` come
+  from a real terminal (Ghostty) with `title_font` set, on `docs/demo.org`'s slides (see
+  "Trying a change in a real terminal").

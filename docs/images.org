@@ -1,5 +1,0 @@
-* Pictures on the slide
-[[file:images/flow.png]]
-
-A line holding only a link to a picture shows it, in terminals that speak the
-kitty graphics protocol (Ghostty, Kitty, WezTerm); elsewhere, a label.
