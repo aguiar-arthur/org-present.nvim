@@ -44,7 +44,8 @@ tests/unit_spec.lua         pure functions: parse, wrap, markup, colors, runners
 tests/present_spec.lua      a real deck opened in headless Neovim
 docs/                       demo.org, the deck that shows every feature; demo.tape/demo.lua
                             record demo.gif from it; shots/ are stills; record-ghostty.sh
-                            records demo-ghostty.gif, the README's demo, in Ghostty
+                            records demo-ghostty.gif and shots/slide-*, what the README
+                            shows, in Ghostty
 .github/workflows/          ci.yml (stylua, tests on Neovim v0.11.0, stable, nightly), demo.yml
 ```
 
@@ -141,13 +142,13 @@ end
 
 - snacks.nvim given only a position for a picture saw the link's text after it, drew an anchor
   icon and put the picture one row below. Pass the link's range so the picture takes its place.
-- vhs records in a browser terminal without the kitty graphics protocol: the demo GIF cannot
-  show pictures or large titles. `docs/shots/pictures.png` and `docs/shots/large-*.png` come
-  from a real terminal (Ghostty) with `title_font` set, on `docs/demo.org`'s slides (see
-  "Trying a change in a real terminal"). So does `docs/demo-ghostty.gif`, the README's demo:
-  `docs/record-ghostty.sh` records it (macOS, Ghostty, Screen Recording permission), one still per
-  key. Re-run it when `docs/demo.org` or anything it shows changes. It puts the stills together
-  with one palette for every frame: a palette per frame mixed colors between frames.
+- vhs records in a browser terminal without the kitty graphics protocol: its GIF and stills cannot
+  show pictures or large titles. The README's demo (`docs/demo-ghostty.gif`) and stills
+  (`docs/shots/slide-*.png`, frames of that GIF) come from `docs/record-ghostty.sh` (macOS, Ghostty,
+  Screen Recording permission), one still per key. Re-run it when `docs/demo.org` or anything it
+  shows changes; adding or removing a shot moves the frame numbers of the README's stills. It puts
+  the stills together with one palette for every frame: a palette per frame mixed colors between
+  frames.
 - snacks.nvim lays a picture in a line of text over the cells it fits in plus one on each side,
   and adds a taller picture's rows below its line by itself. A formula's stand-in in the text is
   as wide as snacks will draw it (`max_width` two cells less), and a display formula is one row.

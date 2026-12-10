@@ -65,6 +65,7 @@ EOF
 chmod +x "$tmp/nvim.sh"
 
 open -na Ghostty --args \
+  --window-save-state=never --auto-update=off \
   --title="$title" --window-width=110 --window-height=34 \
   --window-position-x=60 --window-position-y=60 -e "$tmp/nvim.sh"
 
@@ -145,4 +146,9 @@ done <"$frames/list"
 magick "$tmp"/small/*.png -append -dither None -colors 256 -unique-colors "$tmp/palette.png"
 magick "${args[@]}" -dither None -remap "$tmp/palette.png" -loop 0 \
   -layers OptimizeTransparency "$out"
+# The README's stills are frames of the GIF: number from 0, then name.
+magick "$out" -coalesce "$tmp/still-%d.png"
+for still in 0:cover 3:notes 6:code 7:lists 12:picture 13:math 18:light; do
+  magick "$tmp/still-${still%:*}.png" "docs/shots/slide-${still#*:}.png"
+done
 echo "record-ghostty: $n frames in $out"

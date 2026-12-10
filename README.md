@@ -1,91 +1,130 @@
+<div align="center">
+
 # org-present.nvim
+
+**Your notes are already a talk.**
+
+Present an Org file as slides without leaving Neovim:<br>
+big titles, code that runs on the slide, math and pictures, in your own color scheme.
 
 [![CI](https://github.com/aguiar-arthur/org-present.nvim/actions/workflows/ci.yml/badge.svg)](https://github.com/aguiar-arthur/org-present.nvim/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/aguiar-arthur/org-present.nvim)](https://github.com/aguiar-arthur/org-present.nvim/releases)
 [![Neovim](https://img.shields.io/badge/Neovim-0.11%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
 [![License](https://img.shields.io/github/license/aguiar-arthur/org-present.nvim)](LICENSE)
 
-**Your notes are already a talk.** Present an Org file as slides without leaving Neovim, with
-titles drawn large in a terminal that has only one font size, code that runs on the slide,
-pictures, steps and speaker notes, in your own color scheme.
+![A talk in Ghostty: large titles, steps, speaker notes, code run on the slide, pictures, LaTeX math, and a switch to a light theme](docs/demo-ghostty.gif)
 
-![A talk in Ghostty: large titles, steps, notes, code run on the slide, LaTeX math, T switching titles to text and back, and a switch to a light theme](docs/demo-ghostty.gif)
+[Quick start](#quick-start) · [What you get](#what-you-get) · [Keys](#keys) ·
+[What it needs](#what-it-needs) · [Configure](#configure) · [FAQ](#faq)
 
-## Why
+</div>
 
-- **Titles that read from the back of the room.** A terminal draws every character at one size;
-  org-present draws titles and headings as pictures, in your terminal's font and your theme's
-  colors, so they stand out like a slide's should. See [Large titles](#large-titles).
-- **Nothing to export.** The deck is the `.org` file you already keep in git; save it and the open
+## Why present from your editor?
+
+You already wrote the notes in Org, and the code already runs on your machine. So why copy both
+into a slide app, screenshot the code and hope the demo still works? Type `:OrgPresent` and the
+file *is* the talk.
+
+- **Nothing to export.** The deck is the `.org` file you keep in git. Save it and the open
   presentation rebuilds itself.
-- **Live code.** `Tab` to a block, `r` to run it: the output lands in the block's panel.
-- **Works anywhere.** Where a terminal cannot show pictures (over SSH, in a plain terminal), titles
-  fall back to text on a colored band and the rest of the deck is unchanged.
+- **Demos that are real.** Press `r` on a code block and its output appears right under it, on the
+  slide.
+- **Titles the back row can read.** A terminal has one font size; org-present draws titles and
+  headings large anyway.
+- **It looks like your setup.** Every color comes from your color scheme, dark or light.
+- **It still works over SSH.** Where pictures cannot show, titles become colored bands and the talk
+  goes on.
+
+## Write this, present this
+
+```org
+* Code runs on the slide
+=Tab= goes to a block, =r= runs it, and the output lands in its panel.
+
+#+begin_src lua
+local words = { "slides", "in", "neovim" }
+print(table.concat(words, " "):upper())
+#+end_src
+
+#+begin_src bash
+echo "hello from $(basename "$SHELL")"
+#+end_src
+
+#+begin_src python
+print(sum(range(1, 11)))
+#+end_src
+```
+
+![That Org text as a slide: a large title, three code panels, and the output of the Lua and bash blocks under their code](docs/shots/slide-code.png)
+
+That is the whole slide: no front matter, no layout, no theme file.
 
 ## Quick start
 
-1. Install it with [lazy.nvim](https://github.com/folke/lazy.nvim):
+**1. Install** with [lazy.nvim](https://github.com/folke/lazy.nvim):
 
-   ```lua
-   {
-     "aguiar-arthur/org-present.nvim",
-     version = "*", -- the latest release; leave it out to follow main
-     dependencies = { "folke/snacks.nvim" }, -- shows large titles and pictures
-     ft = "org",
-     cmd = "OrgPresent",
-     opts = {
-       -- your terminal's font; `fc-list : family` lists the names
-       -- title_font = "JetBrains Mono:bold",
-     },
-   }
-   ```
+```lua
+{
+  "aguiar-arthur/org-present.nvim",
+  version = "*", -- the latest release; leave it out to follow main
+  dependencies = { "folke/snacks.nvim" }, -- shows large titles, pictures and math
+  ft = "org",
+  cmd = "OrgPresent",
+  opts = {
+    -- your terminal's font, for the large titles; `fc-list : family` lists the names
+    -- title_font = "JetBrains Mono:bold",
+  },
+}
+```
 
-   For large titles, also install ImageMagick (`brew install imagemagick`) and use a terminal that
-   shows pictures: [Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) or
-   [WezTerm](https://wezterm.org), also inside tmux.
+For large titles, also install ImageMagick (`brew install imagemagick`) and use
+[Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) or
+[WezTerm](https://wezterm.org), also inside tmux. See [What it needs](#what-it-needs).
 
-2. Write a deck, `talk.org`:
+**2. Write a deck**, `talk.org`:
 
-   ```org
-   #+TITLE: A talk
-   #+AUTHOR: Me
+```org
+#+TITLE: A talk
+#+AUTHOR: Me
 
-   * Why
-   :NOTES:
-   Start with the story.
-   :END:
-   - one reason
-   #+PAUSE
-   - and *another*
+* Why
+:NOTES:
+Start with the story.
+:END:
+- one reason
+#+PAUSE
+- and *another*
 
-   * How
-   #+begin_src lua
-   print(vim.version())
-   #+end_src
-   ```
+* How
+#+begin_src lua
+print(vim.version())
+#+end_src
+```
 
-3. `:OrgPresent`. `n` / `p` move, `T` switches titles between large and text, `?` lists every key,
-   `q` ends it.
+**3. Present it:** `:OrgPresent`. `n` / `p` move, `r` runs code, `?` lists every key, `q` ends.
 
-To see every feature in one deck, present [`docs/demo.org`](docs/demo.org).
+Want to see everything first? Present [`docs/demo.org`](docs/demo.org).
 
-## Large titles
+## What you get
 
-Titles are large by default. A slide's title is three rows tall, each headline one level below it
-two rows tall, and the cover's title four rows tall with its author and date two. ImageMagick draws
-the text into pictures in your theme's colors (the title takes the band's color) and snacks.nvim
-shows them like any other picture.
+### Large titles and headings
 
 <table>
   <tr>
-    <td><img src="docs/shots/large-cover.png" alt="The cover, its title four rows tall and its author and date two"></td>
-    <td><img src="docs/shots/large-headings.png" alt="A slide with a large title and large headings above a checklist and a table"></td>
+    <td><img src="docs/shots/slide-cover.png" alt="A cover with its title in very large letters, then the author and date"></td>
+    <td><img src="docs/shots/slide-lists.png" alt="A slide with a large title, large headings, a checklist and a table"></td>
   </tr>
   <tr>
     <td align="center">A cover from <code>#+TITLE</code>, <code>#+AUTHOR</code> and <code>#+DATE</code></td>
-    <td align="center">A title three rows tall, its headings two</td>
+    <td align="center">Large headings, checkboxes and tables</td>
   </tr>
 </table>
+
+A slide's title is three rows tall, the headlines one level below it two, and the cover's title
+four. Long titles break between words. `T` switches between large and text while you present.
+
+<details>
+<summary><b>Choosing the font, text titles and the cache</b></summary>
 
 **The font.** Give `title_font` your terminal's font so the slide looks like one piece, as a name
 fontconfig knows (`fc-list : family` lists them) or a file:
@@ -99,159 +138,162 @@ Without one it uses fontconfig's `monospace:bold`. A name fontconfig does not ha
 as text rather than drawing them in another font. A title breaks into lines as if the font were
 monospace.
 
-**Titles as text.** Where pictures do not show, without ImageMagick or a font, and for the moment a
-picture is being made, a title is text on a colored band with a drop shadow. To choose text anyway:
+**Text titles.** Where pictures cannot show, and for the moment a picture is being made, a title is
+text on a colored band with a drop shadow. To choose that anyway:
 
-| | |
+| When | How |
 |---|---|
 | always | `setup({ titles = "text" })` |
 | for one presentation | `:OrgPresent text` (or `:OrgPresent large` over `titles = "text"`) |
-| while presenting | `T` switches between the two |
+| while presenting | `T` |
 
-**The cache.** The pictures are made for every slide when the presentation starts and kept in
-Neovim's cache, `~/.cache/nvim/org-present`: one small PNG per title, color, font and size, so the
-next presentation finds them made. A new color scheme or font makes new ones and the old ones stay.
-Neovim also remembers, until it quits, which file each font name gave and which pictures failed.
-`:OrgPresentClearCache` removes the pictures and forgets both, so a font or ImageMagick installed
-since is tried again.
+**The cache.** Titles are drawn when the presentation starts and kept in
+`~/.cache/nvim/org-present`, one small PNG per title, color, font and size. A new color scheme or
+font makes new ones. `:OrgPresentClearCache` removes them, and also retries a font or ImageMagick
+installed since.
 
-## A tour
+</details>
 
-These pictures are taken by the Demo workflow in a terminal that cannot show pictures, so their
-titles are the text fallback.
+### Code that runs on the slide
+
+`Tab` goes to a block and `r` runs it; the output lands in the block's panel, errors in their own
+color, and `R` clears it. Built in: **Lua** (inside Neovim), **bash**, **sh**, **zsh**,
+**Python**, **JavaScript** (Node), **Ruby** and **Clojure** (babashka). Commands run in the deck's
+folder with a 30 second limit. [Add your own](#configure) for any other language. Output drawn by
+another plugin, such as [sniprun](https://github.com/michaelb/sniprun), shows in the panel too.
+
+### Speaker notes and steps
+
+![A slide with its speaker notes open in a box at the bottom, above the footer's timer, progress bar and slide count](docs/shots/slide-notes.png)
+
+`#+PAUSE` reveals a slide in steps. A `:NOTES:` drawer holds what you want to remember and `N`
+shows it. The footer keeps the time, the progress, the step and the slide count.
+
+### Math and pictures
 
 <table>
   <tr>
-    <td><img src="docs/shots/notes.png" alt="A slide revealed in steps, with its speaker notes open"></td>
-    <td><img src="docs/shots/code.png" alt="Lua and bash blocks run on the slide, their output in the panel"></td>
+    <td><img src="docs/shots/slide-math.png" alt="A formula inside a line of text and others on rows of their own"></td>
+    <td><img src="docs/shots/slide-picture.png" alt="A diagram shown in place of its Org link"></td>
   </tr>
   <tr>
-    <td align="center">Steps with <code>#+PAUSE</code>, notes with <code>N</code></td>
-    <td align="center">Code that runs where it is</td>
-  </tr>
-  <tr>
-    <td><img src="docs/shots/quote.png" alt="A quote with a bar, and a numbered list revealed step by step"></td>
-    <td><img src="docs/shots/keys.png" alt="The list of keys, opened with ?"></td>
-  </tr>
-  <tr>
-    <td align="center">Quotes and steps</td>
-    <td align="center">Every key, with <code>?</code></td>
-  </tr>
-  <tr>
-    <td><img src="docs/shots/code.png" alt="A slide in Dracula"></td>
-    <td><img src="docs/shots/light.png" alt="The same slide in Neovim's default light theme"></td>
-  </tr>
-  <tr>
-    <td align="center">Dracula</td>
-    <td align="center">Neovim's default, light: the colors follow <code>:colorscheme</code></td>
+    <td align="center">LaTeX, drawn as it prints</td>
+    <td align="center">A link on its own line shows the picture</td>
   </tr>
 </table>
-
-## Features
-
-**Looks.** Large titles and headings, code on a panel with its language, `◆` / `◇` for deeper
-headlines, `•` / `◦` bullets, `✔` / `☐` checkboxes, a bar for quotes, a colored table header,
-emphasis without its markers. Long text breaks between words; a code line too wide ends in `…`.
-Pictures sit centered on the slide, and LaTeX math is drawn as it prints.
-
-**Presents.** A cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`; steps with `#+PAUSE`; speaker notes
-in a `:NOTES:` drawer; `COMMENT` and `:noexport:` headlines left out. A footer with a timer, a
-progress bar, the steps and `3 / 12`. `5G` jumps, `o` picks a slide by its title, `Tab` /
-`Shift-Tab` go from block to block, `T` switches titles between large and text, `e` leaves to edit
-the slide, saving rebuilds it in place.
-
-**Runs code.** `r` runs the block under the cursor and draws its output in the panel, errors in
-their own color: Lua inside Neovim, bash, sh, zsh, python, node, ruby, babashka, or a runner of
-your own. Output from another plugin, such as [sniprun](https://github.com/michaelb/sniprun), is
-drawn into the panel too.
-
-**Extends.** `User` events (`OrgPresentEnter`, `OrgPresentSlide`, `OrgPresentLeave`), a
-`current()` function for a statusline, custom drawing for a block kind or language, every key and
-color configurable.
-
-## Pictures
-
-A line holding only a link to a picture shows it on the slide, centered (and, alone on its slide,
-in the middle of the room below the title):
-
-```org
-* Architecture
-[[file:images/flow.png]]
-```
-
-![A slide in Ghostty with a diagram shown in place of its link](docs/shots/pictures.png)
-
-Pictures need the same as large titles: snacks.nvim, ImageMagick and a terminal that shows
-pictures. Anywhere else the slide shows a label with the picture's name in its place.
-
-## Math
-
-LaTeX in the deck is drawn as it prints, as in Org mode's LaTeX preview: `$…$` and `\(…\)` in a
-line of text, one row tall, and `\[…\]`, `$$…$$` or a math environment (`equation`, `align`,
-`gather`, …) on rows of their own, centered.
 
 ```org
 * Math as it prints
 Euler's identity, $e^{i\pi} + 1 = 0$, sits in a line of text.
 
 \[ \int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2} \]
+
+* Architecture
+[[file:images/flow.png]]
 ```
 
-![A slide with a formula in a line of text and two on their own rows](docs/shots/math.png)
+<details>
+<summary><b>How math is drawn</b></summary>
 
-Formulas need what pictures need and LaTeX (`pdflatex`, from TeX Live or MacTeX, or `tectonic`).
-They are made when the presentation starts and kept in the same cache as the titles. Without them,
-a formula in a line is text with Unicode where it has a character (`$\alpha^2 \le \frac{a}{b}$`
-reads `α² ≤ a/b`) and one on its own rows shows its LaTeX on a panel. `math = false`, or
-`#+STARTUP: nolatexpreview` in the file, keeps them as text. Keep formulas in a line short: they are
-one row tall, so a fraction there comes out small.
+`$…$` and `\(…\)` sit in a line of text, one row tall. `\[…\]`, `$$…$$` and math environments
+(`equation`, `align`, `gather`, `multline`) get rows of their own, centered. Formulas are made when
+the presentation starts, with `pdflatex` or `tectonic`, and share the titles' cache.
 
-## Requirements
+Without LaTeX or pictures, a formula in a line is text with Unicode where it has a character
+(`$\alpha^2 \le \frac{a}{b}$` reads `α² ≤ a/b`) and one on its own rows shows its LaTeX on a panel.
+`math = false`, or `#+STARTUP: nolatexpreview` in the file, keeps them as text. Keep formulas in a
+line short: a fraction there comes out small.
 
-- Neovim 0.11 or newer
-- For large titles and pictures: [snacks.nvim](https://github.com/folke/snacks.nvim), ImageMagick
-  (`magick`), a terminal that speaks the kitty graphics protocol, and fontconfig (`fc-match`) to
-  find the titles' font by name. Without them the slides still work, with titles as text.
-- For math: the above and LaTeX (`pdflatex` or `tectonic`). Without it formulas are text.
-- [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) to color the Org text (optional)
+</details>
+
+### Your color scheme
+
+![The code slide in a light theme: the title, panels and footer follow the new colors](docs/shots/slide-light.png)
+
+The same code slide after `:set background=light | colorscheme default`. Titles are redrawn in the
+new colors, and `highlights` overrides any of them.
+
+### And the small things
+
+- `o` picks a slide by its title, `5G` jumps to slide 5, `e` leaves to edit the slide you are on.
+- The cursor stays out of sight until you move it.
+- Quotes get a bar, lists get bullets, and `*emphasis*` shows without its markers.
+- `COMMENT` and `:noexport:` headlines stay out of the deck.
+- Your file is never modified: the slides are drawn in buffers of their own.
+- `User` events and a `current()` function, for your statusline or your own automation.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| `n` `l` `Space` `→` | next step or slide |
+| `p` `h` `Backspace` `←` | previous step or slide |
+| `gg` / `G` | first / last slide; with a count, that slide |
+| `o` | pick a slide by its title |
+| `Tab` / `Shift-Tab` | next / previous block |
+| `r` / `R` | run the code block / clear the output |
+| `N` | speaker notes |
+| `T` | large titles or text |
+| `e` | edit this slide |
+| `?` | list every key |
+| `q` `Esc` | end |
+
+Every one of them can be [changed](#configure).
+
+## What it needs
+
+Only Neovim 0.11 or newer. The rest adds to it, and each part has a fallback:
+
+| For | Install | Without it |
+|---|---|---|
+| Large titles | [snacks.nvim](https://github.com/folke/snacks.nvim), ImageMagick, fontconfig and a terminal with the kitty graphics protocol | titles are text on a colored band |
+| Pictures | snacks.nvim, ImageMagick and such a terminal | a label with the picture's name |
+| Math | what pictures need, and `pdflatex` or `tectonic` | formulas are text |
+| Running a language | its program (`python3`, `node`, `ruby`, `bb`, a shell); Lua needs none | the panel says it is not installed |
+| Org colors inside slides | [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) | plainer text |
 
 ## Configure
 
-`setup` is optional; every option, runner, color and event is in `:help org-present`.
+`setup` is optional.
 
 ```lua
 require("org-present").setup({
+  width = 100, -- columns of the slide window
+  margin = 2, -- rows left free above and below it
   titles = "large", -- or "text"
   title_font = "JetBrains Mono:bold",
   math = true, -- LaTeX as pictures, or false for text
-  width = 100,
-  margin = 2, -- rows left free above and below the slide
   keys = { run = { "r", "<CR>" } },
   highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },
   runners = { python = { "uv", "run", "python", "-c" } },
 })
 ```
 
+`:help org-present` has every option, color, event and runner, and how to draw a block your own way.
+
 ## FAQ
 
-**Why are my titles text?** Large titles need snacks.nvim, ImageMagick, a font and a terminal that
-shows pictures; `T` warns when they are not all there. Check `title_font` against `fc-list : family`,
-then run `:OrgPresentClearCache` so a font or ImageMagick installed since is tried again.
+**Why are my titles text?** Large titles need everything in the first row of
+[What it needs](#what-it-needs); `T` warns when something is missing. Check `title_font` against
+`fc-list : family`, then run `:OrgPresentClearCache` so what you installed since is tried again.
 
-**Can the rest of the text be bigger?** A terminal has one font size, so make the font bigger for
-the talk (`Cmd +` in most terminals); the slide reflows to the new size.
+**Can the rest of the text be bigger?** A terminal has one font size, so make it bigger for the
+talk (`Cmd +` in most terminals); the slide reflows.
+
+**Can I export to PDF or HTML?** No, it presents the file where it is. The file stays plain Org, so
+your usual export still works for handouts.
 
 **Does it read Markdown?** No, only Org files.
 
-**Do I need nvim-orgmode?** No. Without it the slides still render; with it the Org text inside
-them is colored too.
+**Do I need nvim-orgmode?** No. With it, the Org text inside the slides is colored too.
 
-## Tests
+**Does it run code on its own?** No, only when you press `r`.
 
-`make test` runs the suite in a headless Neovim; `make lint` checks the style with StyLua. The demo
-at the top is recorded in Ghostty from `docs/demo.org` by `docs/record-ghostty.sh`; the tour's
-pictures are taken by the Demo workflow from `docs/demo.tape`.
+## Contributing
+
+`make test` runs the suite in a headless Neovim and `make lint` checks the style with StyLua. The
+demo and the stills come from `docs/demo.org`, recorded in Ghostty by `docs/record-ghostty.sh`.
 
 ## License
 
-MIT
+[MIT](LICENSE)
