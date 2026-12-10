@@ -108,7 +108,7 @@ shot() {
 }
 
 send ':OrgPresent<CR>'
-sleep 4 # every slide's large titles are made now
+sleep 6 # every slide's large titles and formulas are made now
 shot 0.5 250                          # the cover
 send 'n'; shot 1.2 200                # every headline is a slide
 send 'n'; shot 0.8 150                # its next step
@@ -123,6 +123,7 @@ send 'n'; shot 1.2 120                # quotes and steps
 send 'n'; shot 0.8 120
 send 'n'; shot 0.8 200
 send 'n'; shot 1.5 250                # a picture
+send 'n'; shot 2 300                  # math, in a line and on its own rows
 send 'n'; shot 1.2 250                # a long title, broken into lines
 send 'T'; shot 1.2 200                # titles as text
 send 'T'; shot 1.5 150                # and large again

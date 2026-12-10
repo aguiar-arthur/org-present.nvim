@@ -65,6 +65,17 @@ Plain text in git is the talk; there is nothing to export.
 In a terminal with the kitty graphics protocol (Ghostty, Kitty, WezTerm) the
 picture shows here, centered; elsewhere, a label with its name.
 
+* Math as it prints
+Euler's identity, $e^{i\pi} + 1 = 0$, sits in a line of text; a formula of
+its own gets its own rows:
+
+\[ \int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2} \]
+
+\begin{align*}
+  (a+b)^2 &= a^2 + 2ab + b^2 \\
+  \sum_{k=1}^{n} k &= \frac{n(n+1)}{2}
+\end{align*}
+
 * A very long title that does not fit on one line of the slide, so it breaks between words
 The title breaks between words and stays centered.
 
