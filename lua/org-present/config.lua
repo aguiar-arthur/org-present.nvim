@@ -19,6 +19,7 @@
 
 ---@class OrgPresentConfig
 ---@field width? integer columns of the slide window (default 100)
+---@field margin? integer rows left free above and below the slide window (default 0)
 ---@field level? integer stars of a slide's headline (default 1)
 ---@field keys? table<OrgPresentAction, string[]> keys per action; each list replaces the default one
 ---@field highlights? table<string, vim.api.keyset.highlight> colors by group, `title` or `OrgPresentTitle`
@@ -35,6 +36,7 @@ local M = {}
 ---@type OrgPresentConfig
 M.defaults = {
   width = 100,
+  margin = 0,
   level = 1,
   keys = {
     next = { "n", "l", "<Right>", "<Space>" },
@@ -97,6 +99,7 @@ function M.merge(opts)
     end
   end
   vim.validate("width", opts.width, "number", true)
+  vim.validate("margin", opts.margin, "number", true)
   vim.validate("level", opts.level, "number", true)
   vim.validate("keys", opts.keys, "table", true)
   vim.validate("highlights", opts.highlights, "table", true)

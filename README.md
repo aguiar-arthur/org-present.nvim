@@ -225,6 +225,7 @@ require("org-present").setup({
   title_font = "JetBrains Mono:bold",
   math = true, -- LaTeX as pictures, or false for text
   width = 100,
+  margin = 2, -- rows left free above and below the slide
   keys = { run = { "r", "<CR>" } },
   highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },
   runners = { python = { "uv", "run", "python", "-c" } },

@@ -618,7 +618,7 @@ local function toggle_notes(state)
   state.notes = window.open({
     width = vim.api.nvim_win_get_width(state.win.win) - 4,
     height = 6,
-    row = vim.o.lines - 10,
+    row = vim.o.lines - 10 - config.margin,
     title = " Notes ",
     zindex = (state.win.opts.zindex or 50) + 5,
     enter = false,
@@ -909,7 +909,7 @@ function M.start(opts)
       return math.min(config.width, vim.o.columns - 4)
     end,
     height = function()
-      return vim.o.lines - 2
+      return math.max(1, vim.o.lines - 2 - 2 * config.margin)
     end,
     backdrop = 15,
     title = { { " " .. (deck or vim.fn.fnamemodify(name, ":t:r")) .. " ", "OrgPresentDeck" } },

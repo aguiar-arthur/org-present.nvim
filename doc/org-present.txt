@@ -104,6 +104,7 @@ Calling `setup` is optional.
 >lua
   require("org-present").setup({
     width = 100,      -- columns of the slide window
+    margin = 0,       -- rows left free above and below it
     level = 1,        -- stars of a slide's headline
     keys = { run = { "r", "<CR>" } },  -- per action, replaces its keys
     highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },

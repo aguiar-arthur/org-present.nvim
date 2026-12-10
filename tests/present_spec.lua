@@ -604,3 +604,38 @@ T.case("formulas as text", function()
   placed = math_deck(vim.list_extend({ "#+STARTUP: latexpreview" }, lines), { math = false }, true)
   T.eq("#+STARTUP: latexpreview draws them over math = false", #placed, 2)
 end)
+
+T.case("a margin above and below the slides", function()
+  local present = require("org-present")
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Slide", ":NOTES:", "hello", ":END:" })
+  local function floats()
+    return vim.tbl_filter(function(win)
+      return vim.api.nvim_win_get_config(win).relative ~= ""
+        and vim.api.nvim_win_get_config(win).border ~= nil
+    end, vim.api.nvim_list_wins())
+  end
+  local function slide(margin)
+    present.setup({ margin = margin })
+    present.start()
+    local config = vim.api.nvim_win_get_config(0)
+    local size = { config.row, config.height }
+    press("N")
+    local notes = vim.iter(floats()):find(function(win)
+      return win ~= vim.api.nvim_get_current_win()
+    end)
+    size[3] = vim.api.nvim_win_get_config(notes).row
+    press("q")
+    vim.wait(50)
+    return size
+  end
+  local lines = vim.o.lines
+  T.eq("no margin: the slide takes the screen", slide(nil), { 0, lines - 2, lines - 10 })
+  T.eq(
+    "a margin leaves rows above and below, and lifts the notes",
+    slide(2),
+    { 2, lines - 6, lines - 12 }
+  )
+  present.setup({})
+end)
