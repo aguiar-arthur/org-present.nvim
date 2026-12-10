@@ -156,8 +156,8 @@ local function next_job()
   busy = true
   local tmp = job.path .. ".tmp.png"
   vim.fn.mkdir(vim.fs.dirname(job.path), "p")
-  vim.system(M.args(job.spec, tmp), { stdin = job.spec.text }, function(result)
-    local ok = result.code == 0 and vim.uv.fs_rename(tmp, job.path)
+  job.work(tmp, function(ok)
+    ok = ok and vim.uv.fs_rename(tmp, job.path) or false
     vim.schedule(function()
       failed[job.path] = not ok or nil
       local callbacks = waiting[job.path] or {}
@@ -170,11 +170,13 @@ local function next_job()
   end)
 end
 
----@param spec OrgPresentLettering
+-- Pictures are made one at a time, each once: a slide asks again for one
+-- on its way rather than starting it twice.
+---@param path string where the picture is kept
+---@param work fun(tmp: string, finish: fun(ok: boolean)) makes the picture at tmp
 ---@param done? fun(path?: string) called once the picture is made, or failed (nil)
 ---@return string? the picture, if it is made already
-function M.get(spec, done)
-  local path = M.path(spec)
+function M.make(path, work, done)
   if vim.uv.fs_stat(path) then
     return path
   end
@@ -186,11 +188,22 @@ function M.get(spec, done)
     return nil
   end
   waiting[path] = { done }
-  queue[#queue + 1] = { spec = spec, path = path }
+  queue[#queue + 1] = { work = work, path = path }
   if not busy then
     next_job()
   end
   return nil
+end
+
+---@param spec OrgPresentLettering
+---@param done? fun(path?: string) called once the picture is made, or failed (nil)
+---@return string? the picture, if it is made already
+function M.get(spec, done)
+  return M.make(M.path(spec), function(tmp, finish)
+    vim.system(M.args(spec, tmp), { stdin = spec.text }, function(result)
+      finish(result.code == 0)
+    end)
+  end, done)
 end
 
 return M
