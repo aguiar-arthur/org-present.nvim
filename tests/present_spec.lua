@@ -639,3 +639,45 @@ T.case("a margin above and below the slides", function()
   )
   present.setup({})
 end)
+
+T.case("the cursor is out of sight until it is moved", function()
+  local present = require("org-present")
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  local deck = { "* One", "text", "more", "#+begin_src lua", "print(1)", "#+end_src", "* Two", "x" }
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  local before = vim.o.guicursor
+  local function hidden()
+    return vim.o.guicursor:find("OrgPresentHiddenCursor", 1, true) ~= nil
+  end
+  local function move(keys)
+    press(keys)
+    vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
+  end
+  present.start()
+  T.eq("a slide opens without a cursor", hidden(), true)
+  move("j")
+  T.eq("moving it brings it out", hidden(), false)
+  press("n")
+  T.eq("the next slide hides it again", hidden(), true)
+  press("p")
+  press("<Tab>")
+  T.eq("Tab shows which block r will run", hidden(), false)
+  press("gg")
+  local typing
+  local watch = vim.api.nvim_create_autocmd("CmdlineEnter", {
+    callback = function()
+      typing = hidden()
+    end,
+  })
+  press(":<Esc>")
+  vim.api.nvim_del_autocmd(watch)
+  T.eq("it is there on the command line, and gone after", { typing, hidden() }, { false, true })
+  press("?")
+  T.eq("it is there in a popup", hidden(), false)
+  press("q")
+  T.eq("and gone back on the slide", hidden(), true)
+  press("q")
+  T.eq("ending gives the cursor back as it was", vim.o.guicursor, before)
+end)

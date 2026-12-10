@@ -1,5 +1,6 @@
 local colors = require("org-present.colors")
 local configure = require("org-present.config")
+local cursor = require("org-present.cursor")
 local draw = require("org-present.draw")
 local latex = require("org-present.latex")
 local lettering = require("org-present.lettering")
@@ -559,6 +560,7 @@ local function render(state, keep)
     vim.api.nvim_win_call(win, function()
       vim.fn.winrestview({ topline = 1 })
     end)
+    cursor.rest(state)
   end
   if state.notes and state.notes:valid() then
     state.notes:set_lines(notes_lines(slide))
@@ -645,6 +647,7 @@ local function jump(state, forward)
   end
   target = target or stops[forward and 1 or #stops]
   vim.api.nvim_win_set_cursor(win, { target.row, 0 })
+  cursor.reveal(state)
   vim.api.nvim_win_call(win, function()
     if target.last > vim.fn.line("w$") then
       vim.cmd("normal! zt")
@@ -847,6 +850,7 @@ function M.start(opts)
       jump(state, false)
     end,
     overview = function()
+      cursor.release()
       vim.ui.select(state.slides, {
         prompt = "Slides",
         format_item = function(slide)
@@ -855,6 +859,8 @@ function M.start(opts)
       }, function(_, index)
         if index then
           go(index)
+        elseif active == state then
+          cursor.apply(state)
         end
       end)
     end,
@@ -937,12 +943,14 @@ function M.start(opts)
       if active == state then
         active = nil
       end
+      cursor.release()
       restore()
       emit("OrgPresentLeave", state)
     end,
   })
   active = state
   watch_output()
+  cursor.watch(state, group)
   -- Large titles are pictures, their colors drawn into them: a new color
   -- scheme needs new ones.
   vim.api.nvim_create_autocmd("ColorScheme", {

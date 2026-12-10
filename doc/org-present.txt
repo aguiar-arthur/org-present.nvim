@@ -52,6 +52,9 @@ colors the slides' Org text; snacks.nvim, when installed, shows pictures.
   ?                     list these keys
   q <Esc>               end the presentation
 
+A slide opens without a cursor; moving it (`<Tab>`, `j`, `k`, a click) brings
+it out, so you see which block `r` runs. It is always there outside the slide.
+
 The footer shows the time since the start, a progress bar, `↓` / `↑` when the
 slide goes past the window, `✎` when it has notes, its steps as dots, and the
 slide count. Saving the file rebuilds the slides in place.

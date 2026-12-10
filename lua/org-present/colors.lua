@@ -88,6 +88,8 @@ function M.apply(overrides)
   for group, spec in pairs(M.palette()) do
     vim.api.nvim_set_hl(0, group, vim.tbl_extend("force", spec, { default = true }))
   end
+  -- Not a color: the group that takes the cursor off a slide.
+  vim.api.nvim_set_hl(0, "OrgPresentHiddenCursor", { blend = 100, nocombine = true })
   local named = {}
   for name, spec in pairs(overrides or {}) do
     named[M.group(name)] = true
