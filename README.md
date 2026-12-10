@@ -9,7 +9,7 @@
 titles drawn large in a terminal that has only one font size, code that runs on the slide,
 pictures, steps and speaker notes, in your own color scheme.
 
-![A talk in Ghostty: large titles, steps, notes, code run on the slide, T switching titles to text and back, and a switch to a light theme](docs/demo-ghostty.gif)
+![A talk in Ghostty: large titles, steps, notes, code run on the slide, LaTeX math, T switching titles to text and back, and a switch to a light theme](docs/demo-ghostty.gif)
 
 ## Why
 
@@ -152,7 +152,7 @@ titles are the text fallback.
 **Looks.** Large titles and headings, code on a panel with its language, `◆` / `◇` for deeper
 headlines, `•` / `◦` bullets, `✔` / `☐` checkboxes, a bar for quotes, a colored table header,
 emphasis without its markers. Long text breaks between words; a code line too wide ends in `…`.
-Pictures sit centered on the slide.
+Pictures sit centered on the slide, and LaTeX math is drawn as it prints.
 
 **Presents.** A cover from `#+TITLE`, `#+AUTHOR` and `#+DATE`; steps with `#+PAUSE`; speaker notes
 in a `:NOTES:` drawer; `COMMENT` and `:noexport:` headlines left out. A footer with a timer, a
@@ -184,12 +184,35 @@ in the middle of the room below the title):
 Pictures need the same as large titles: snacks.nvim, ImageMagick and a terminal that shows
 pictures. Anywhere else the slide shows a label with the picture's name in its place.
 
+## Math
+
+LaTeX in the deck is drawn as it prints, as in Org mode's LaTeX preview: `$…$` and `\(…\)` in a
+line of text, one row tall, and `\[…\]`, `$$…$$` or a math environment (`equation`, `align`,
+`gather`, …) on rows of their own, centered.
+
+```org
+* Math as it prints
+Euler's identity, $e^{i\pi} + 1 = 0$, sits in a line of text.
+
+\[ \int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2} \]
+```
+
+![A slide with a formula in a line of text and two on their own rows](docs/shots/math.png)
+
+Formulas need what pictures need and LaTeX (`pdflatex`, from TeX Live or MacTeX, or `tectonic`).
+They are made when the presentation starts and kept in the same cache as the titles. Without them,
+a formula in a line is text with Unicode where it has a character (`$\alpha^2 \le \frac{a}{b}$`
+reads `α² ≤ a/b`) and one on its own rows shows its LaTeX on a panel. `math = false`, or
+`#+STARTUP: nolatexpreview` in the file, keeps them as text. Keep formulas in a line short: they are
+one row tall, so a fraction there comes out small.
+
 ## Requirements
 
 - Neovim 0.11 or newer
 - For large titles and pictures: [snacks.nvim](https://github.com/folke/snacks.nvim), ImageMagick
   (`magick`), a terminal that speaks the kitty graphics protocol, and fontconfig (`fc-match`) to
   find the titles' font by name. Without them the slides still work, with titles as text.
+- For math: the above and LaTeX (`pdflatex` or `tectonic`). Without it formulas are text.
 - [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) to color the Org text (optional)
 
 ## Configure
@@ -200,6 +223,7 @@ pictures. Anywhere else the slide shows a label with the picture's name in its p
 require("org-present").setup({
   titles = "large", -- or "text"
   title_font = "JetBrains Mono:bold",
+  math = true, -- LaTeX as pictures, or false for text
   width = 100,
   keys = { run = { "r", "<CR>" } },
   highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },

@@ -56,6 +56,7 @@ function M.palette()
     OrgPresentOutput = { fg = ok, bg = panel },
     OrgPresentError = { fg = err, bg = panel },
     OrgPresentQuote = { fg = special },
+    OrgPresentMath = { fg = fg },
     OrgPresentQuoteText = { fg = fg, italic = true },
     OrgPresentBullet = { fg = accent, bold = true },
     OrgPresentNumber = { fg = accent, bold = true },

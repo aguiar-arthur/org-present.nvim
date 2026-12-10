@@ -100,6 +100,21 @@ function M.steps(rows)
   return steps
 end
 
+---@param lines string[]
+---@return table<string, true> the words of the file's #+STARTUP lines, lowercase
+function M.startup(lines)
+  local words = {}
+  for _, line in ipairs(lines) do
+    local key, value = keyword(line)
+    if key == "startup" then
+      for word in value:lower():gmatch("%S+") do
+        words[word] = true
+      end
+    end
+  end
+  return words
+end
+
 function M.parse(lines, level)
   level = level or 1
   local first = #lines + 1

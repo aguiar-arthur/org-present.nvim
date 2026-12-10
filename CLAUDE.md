@@ -32,7 +32,9 @@ lua/org-present/draw.lua    pure layout: wrap, bands, footer, blocks, tables, de
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …)
 lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
 lua/org-present/colors.lua  highlight groups derived from the color scheme
-lua/org-present/lettering.lua  large titles: text drawn by magick into a cached picture
+lua/org-present/lettering.lua  large titles: text drawn by magick into a cached picture; the
+                            queue that makes every cached picture
+lua/org-present/latex.lua   LaTeX math: find formulas, draw them (LaTeX, then magick), or text
 lua/org-present/window.lua  floating window with backdrop, resize and close handling
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
@@ -145,6 +147,9 @@ end
   `docs/record-ghostty.sh` records it (macOS, Ghostty, Screen Recording permission), one still per
   key. Re-run it when `docs/demo.org` or anything it shows changes. It puts the stills together
   with one palette for every frame: a palette per frame mixed colors between frames.
+- snacks.nvim lays a picture in a line of text over the cells it fits in plus one on each side,
+  and adds a taller picture's rows below its line by itself. A formula's stand-in in the text is
+  as wide as snacks will draw it (`max_width` two cells less), and a display formula is one row.
 - magick reads `label:<text>` as a format string: a title with `%w` was drawn as `0`, and one
   starting with `@` drew the file it named. The text goes to magick on its input
   (`label:@-`), never in the command.

@@ -78,6 +78,11 @@ the terminal speaks the kitty graphics protocol, and a label with its name,
 centered too, elsewhere. A picture alone on its slide also sits in the
 middle of the room below the title.
 
+LaTeX math is drawn as it would print (|org-present-math|): `$…$` and
+`\(…\)` in a line of text, `\[…\]`, `$$…$$` and math environments
+(`\begin{equation}`, `align`, `gather`, `multline`, starred too) on their
+own rows.
+
 ==============================================================================
 4. RUNNING CODE                                         *org-present-run*
 
@@ -112,6 +117,7 @@ Calling `setup` is optional.
     images = true,
     titles = "large", -- or "text", see below
     title_font = "",  -- a font file or name, see below
+    math = true,      -- LaTeX math as pictures, see below
   })
 <
 Actions: `next`, `prev`, `first`, `last`, `next_block`, `prev_block`,
@@ -141,12 +147,32 @@ if the font were monospace.
                                                         *org-present-cache*
 The pictures of titles are made for every slide when the presentation
 starts and kept in `stdpath("cache")/org-present`
-(`~/.cache/nvim/org-present`), one small PNG per title, color, font and
-size, so the next presentation finds them made. A new color scheme or font
+(`~/.cache/nvim/org-present`), one small PNG per title or formula, color,
+font and size, so the next presentation finds them made. A new color scheme or font
 makes new ones; the old ones stay until removed. Neovim also remembers,
 until it quits, which file each font name gave and which pictures could not
 be made. |:OrgPresentClearCache| removes the pictures and forgets both, so a
 font or ImageMagick installed since is tried again.
+
+Math ~
+                                                        *org-present-math*
+A formula is drawn by LaTeX (`pdflatex`, or `tectonic`) and ImageMagick into
+a picture in the color of the text, kept in the same cache as the titles
+(|org-present-cache|), and shown by snacks.nvim: one in a line of text is a
+row tall and the line wraps around it like a word, one on its own rows is
+centered and as tall as it needs. A formula in a line is meant to be short:
+a fraction there comes out small, so give it its own rows. LaTeX runs with
+shell escape off, on the formulas of the file you present.
+
+Where pictures do not show, without LaTeX or ImageMagick, until a picture is
+made, and for a formula LaTeX cannot draw, a formula is text: one in a line
+loses its `$` and writes the commands that have a Unicode character with it
+(`$\alpha^2 \le \frac{a}{b}$` reads `α² ≤ a/b`), and one on its own rows
+is its LaTeX on a `math` panel.
+
+`math = false` keeps every formula as text. As in Org mode, a file's
+`#+STARTUP: latexpreview` draws them over that, and `#+STARTUP:
+nolatexpreview` keeps that file's formulas as text.
 
 A runner is a command list, run as `{ ..., code }`, or a function
 `fun(code, { dir, lang })` that returns `{ code, stdout?, stderr? }` (the
@@ -170,6 +196,7 @@ and every shadow are `Normal`'s background made darker. They are set as
   OrgPresentCode, OrgPresentLabel      a block's panel and its language
   OrgPresentOutput, OrgPresentError    code output
   OrgPresentQuote, OrgPresentQuoteText a quote's bar and text
+  OrgPresentMath                       a formula drawn as a picture (`Normal`)
   OrgPresentBullet, OrgPresentNumber   list markers
   OrgPresentCheck, OrgPresentUncheck   checkboxes
   OrgPresentTableHead, OrgPresentTableRule

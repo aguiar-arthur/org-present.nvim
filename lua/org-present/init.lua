@@ -1,6 +1,7 @@
 local colors = require("org-present.colors")
 local configure = require("org-present.config")
 local draw = require("org-present.draw")
+local latex = require("org-present.latex")
 local lettering = require("org-present.lettering")
 local run = require("org-present.run")
 local slides = require("org-present.slides")
@@ -25,6 +26,7 @@ local lift = vim.api.nvim_create_namespace("org_present_picture")
 ---@field notes? OrgPresentWindow
 ---@field timer uv.uv_timer_t
 ---@field titles "large"|"text"
+---@field math boolean formulas drawn as pictures where they show
 local active
 
 local function emit(name, state)
@@ -232,6 +234,128 @@ local function letter(buf, row, path, width, win, rows, left)
   })
 end
 
+-- What formulas are drawn with, or nil when they are text: asked for, or
+-- the only way here (no pictures, LaTeX or ImageMagick).
+---@return { cell: { width: integer, height: integer, scale: number }, fg: integer }?
+local function formula_pen(state)
+  if not (config.images and state.math and latex.ready()) then
+    return nil
+  end
+  local hl = vim.api.nvim_get_hl(0, { name = "OrgPresentMath", link = false })
+  local normal = vim.api.nvim_get_hl(0, { name = "OrgPresentNormal", link = false })
+  return { cell = lettering.cell(), fg = hl.fg or normal.fg or 0xffffff }
+end
+
+-- A formula made into a picture stands in the slide's text as a run of
+-- characters from Unicode's last private plane, as many cells wide as the
+-- picture will be: the slide wraps around it like a word, and the picture
+-- is put over it. Its first character tells which formula it is.
+local MARK = 0x100000
+
+-- snacks.nvim lays a picture in a line of text over the cells it fits in
+-- and one more on each side. Asked to fit it in two cells fewer, it takes
+-- the picture's own width; a picture under four cells keeps its margins.
+local function inline_cols(cols)
+  return cols >= 4 and cols or cols + 2
+end
+
+---@class OrgPresentFormula
+---@field path string the picture
+---@field inline boolean in a line of text, or on its own rows
+---@field cols integer cells wide
+---@field rows integer rows tall
+
+-- The slide's rows with each formula made into a picture replaced by its
+-- stand-in (added to found), and every other one written as text: a display
+-- formula in a `math` panel, one in a line of text with Unicode characters.
+---@param found OrgPresentFormula[]
+local function formulas(rows, pen, width, redraw, found)
+  local out, fence, i = {}, nil, 1
+  local function picture(tex, display, env)
+    local spec = pen and { tex = tex, display = display, env = env, fg = pen.fg, cell = pen.cell }
+    local path = spec and latex.get(spec, redraw)
+    local size = path and latex.size(path)
+    return size and { path = path, size = size }
+  end
+  while i <= #rows do
+    local row = rows[i]
+    local kind = row:lower():match("^%s*#%+begin_(%w+)")
+    local last, tex, env
+    if not fence and not kind then
+      last, tex, env = latex.block(rows, i)
+    end
+    if fence then
+      fence = not row:lower():match("^%s*#%+end_" .. fence .. "%f[%W]") and fence or nil
+      out[#out + 1] = row
+    elseif kind then
+      fence = kind
+      out[#out + 1] = row
+    elseif last then
+      local made = picture(tex, true, env)
+      if made then
+        local cell = pen.cell
+        local scale = math.min(1, width * cell.width / made.size.width)
+        found[#found + 1] = {
+          path = made.path,
+          inline = false,
+          cols = math.ceil(made.size.width * scale / cell.width),
+          rows = math.max(1, math.ceil(made.size.height * scale / cell.height)),
+        }
+        -- One row: snacks.nvim adds the picture's other rows below it.
+        out[#out + 1] = vim.fn.nr2char(MARK + #found)
+      else
+        out[#out + 1] = "#+begin_math"
+        vim.list_extend(out, vim.split(tex, "\n"))
+        out[#out + 1] = "#+end_math"
+      end
+      i = last
+    elseif row:match("^%s*|") or row:match("^%*+%s") then
+      out[#out + 1] = row
+    else
+      local parts, from = {}, 1
+      for _, span in ipairs(latex.inline(row)) do
+        parts[#parts + 1] = row:sub(from, span.first - 1)
+        local made = picture(span.tex, false)
+        if made then
+          local cols = inline_cols(math.ceil(made.size.width / pen.cell.width))
+          found[#found + 1] = { path = made.path, inline = true, cols = cols, rows = 1 }
+          parts[#parts + 1] = vim.fn.nr2char(MARK + #found) .. vim.fn.nr2char(MARK):rep(cols - 1)
+        else
+          parts[#parts + 1] = latex.text(span.tex)
+        end
+        from = span.last + 1
+      end
+      parts[#parts + 1] = row:sub(from)
+      out[#out + 1] = table.concat(parts)
+    end
+    i = i + 1
+  end
+  return out
+end
+
+-- Puts each formula's picture over its stand-in: one in a line of text
+-- takes its cells, one on its own rows is centered like a large title.
+local function place_formulas(buf, lines, first, found, lettered)
+  for row = first, #lines do
+    for at, char in lines[row]:gmatch("()(\244[\128-\143][\128-\191][\128-\191])") do
+      local f = found[vim.fn.char2nr(char) - MARK]
+      if f and f.inline then
+        local col = at - 1
+        require("snacks").image.placement.new(buf, f.path, {
+          pos = { row, col },
+          range = { row, col, row, col + #char * f.cols },
+          conceal = true,
+          inline = true,
+          max_width = f.cols - 2,
+          max_height = 1,
+        })
+      elseif f then
+        lettered[#lettered + 1] = { row = row, path = f.path, rows = f.rows }
+      end
+    end
+  end
+end
+
 local function footer(state)
   if not state.win:valid() then
     return
@@ -351,8 +475,10 @@ local function render(state, keep)
     add()
   end
   local first = slide.cover and 1 or #lines + 1
+  local found = {}
   if not slide.cover then
-    vim.list_extend(lines, draw.reflow(slide.steps[state.step], width - 2))
+    local rows = formulas(slide.steps[state.step], formula_pen(state), width - 2, redraw, found)
+    vim.list_extend(lines, draw.reflow(rows, width - 2))
   end
   state.first = math.min(#lines, first)
   local buf = state.win.buf
@@ -404,6 +530,7 @@ local function render(state, keep)
     for _, image in ipairs(images) do
       show(buf, image, width, win, alone)
     end
+    place_formulas(buf, lines, first, found, lettered)
     for _, panel in ipairs(state.panels) do
       local rows = (state.outputs[state.index] or {})[panel.from]
       if rows and panel.to - panel.from > 1 then
@@ -588,11 +715,19 @@ end
 -- Make every slide's large title and headings now, one after another, so
 -- that moving to a slide finds them made.
 local function prefetch(state)
+  local width = vim.api.nvim_win_get_width(state.win.win) - 4
+  local formula = formula_pen(state)
+  if formula then
+    for _, slide in ipairs(state.slides) do
+      if not slide.cover then
+        formulas(slide.steps[#slide.steps], formula, width - 2, nil, {})
+      end
+    end
+  end
   local pen = large(state)
   if not pen then
     return
   end
-  local width = vim.api.nvim_win_get_width(state.win.win) - 4
   for _, slide in ipairs(state.slides) do
     if slide.cover then
       title_pictures(slide.title, width, pen, nil, COVER_ROWS)
@@ -641,7 +776,8 @@ function M.start(opts)
   local source = vim.api.nvim_get_current_win()
   local source_buf = vim.api.nvim_get_current_buf()
   local name = vim.api.nvim_buf_get_name(0)
-  local parsed, deck = slides.parse(vim.api.nvim_buf_get_lines(0, 0, -1, false), config.level)
+  local source_lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  local parsed, deck = slides.parse(source_lines, config.level)
   if #parsed == 0 then
     vim.notify(
       ("No slides: a slide is a level-%d headline"):format(config.level),
@@ -664,6 +800,12 @@ function M.start(opts)
     outputs = {},
     titles = opts.titles or config.titles,
   }
+  -- #+STARTUP: latexpreview / nolatexpreview, as Org mode reads them.
+  local function math_on(lines)
+    local startup = slides.startup(lines)
+    return not startup.nolatexpreview and (startup.latexpreview or config.math)
+  end
+  state.math = math_on(source_lines)
   for i, slide in ipairs(parsed) do
     if slide.row <= row then
       state.index = i
@@ -825,8 +967,9 @@ function M.start(opts)
     buffer = source_buf,
     callback = function()
       local title = state.slides[state.index].title
-      state.slides =
-        slides.parse(vim.api.nvim_buf_get_lines(source_buf, 0, -1, false), config.level)
+      local saved = vim.api.nvim_buf_get_lines(source_buf, 0, -1, false)
+      state.slides = slides.parse(saved, config.level)
+      state.math = math_on(saved)
       if #state.slides == 0 then
         state.win:close()
         return

@@ -28,6 +28,7 @@
 ---@field images? boolean show pictures with snacks.nvim's image module when the terminal can (default true)
 ---@field titles? "large"|"text" titles and headings drawn large as pictures where they show, or as text (default "large")
 ---@field title_font? string font file or fontconfig name for large titles (default "": fontconfig's monospace bold)
+---@field math? boolean LaTeX formulas drawn as pictures where they show, or as text (default true)
 
 local M = {}
 
@@ -58,6 +59,7 @@ M.defaults = {
   images = true,
   titles = "large",
   title_font = "",
+  math = true,
 }
 
 M.actions = {
@@ -103,6 +105,7 @@ function M.merge(opts)
   vim.validate("blocks", opts.blocks, "table", true)
   vim.validate("images", opts.images, "boolean", true)
   vim.validate("title_font", opts.title_font, "string", true)
+  vim.validate("math", opts.math, "boolean", true)
   if opts.titles ~= nil and opts.titles ~= "large" and opts.titles ~= "text" then
     error(
       ('org-present: titles must be "large" or "text", not %q'):format(tostring(opts.titles)),
