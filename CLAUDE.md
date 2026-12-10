@@ -42,11 +42,10 @@ tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
 tests/unit_spec.lua         pure functions: parse, wrap, markup, colors, runners
 tests/present_spec.lua      a real deck opened in headless Neovim
-docs/                       demo.org, the deck that shows every feature; demo.tape/demo.lua
-                            record demo.gif from it; shots/ are stills; record-ghostty.sh
-                            records demo-ghostty.gif and shots/slide-*, what the README
-                            shows, in Ghostty
-.github/workflows/          ci.yml (stylua, tests on Neovim v0.11.0, stable, nightly), demo.yml
+docs/                       demo.org, the deck that shows every feature; record-ghostty.sh
+                            presents it with demo.lua in Ghostty and makes demo-ghostty.gif
+                            and shots/, what the README shows
+.github/workflows/          ci.yml (stylua, tests on Neovim v0.11.0, stable, nightly)
 ```
 
 ## Rules you must follow
@@ -78,8 +77,8 @@ docs/                       demo.org, the deck that shows every feature; demo.ta
     reacts to events gets a case in `present_spec.lua`.
 12. Replace what a case must not really call (`vim.notify`, `nvim_get_hl`, …) with `T.stub`;
     it is restored after each case.
-13. **Tests passing is not "it looks right".** For anything visual, run the Demo workflow and
-    look at `docs/shots/`.
+13. **Tests passing is not "it looks right".** For anything visual, run `docs/record-ghostty.sh`
+    and look at `docs/shots/`.
 
 ## Definition of done
 
@@ -87,9 +86,8 @@ docs/                       demo.org, the deck that shows every feature; demo.ta
 - [ ] `make test` passes locally.
 - [ ] After pushing, CI is green on Neovim v0.11.0, stable and nightly. A failure only on
       nightly may be upstream: check before bending the code around it.
-- [ ] Visible change: Demo workflow run (`gh workflow run demo.yml`), artifact downloaded,
-      `docs/demo.gif` and `docs/shots/` updated if they changed; `docs/record-ghostty.sh`
-      re-run for `docs/demo-ghostty.gif`.
+- [ ] Visible change: `docs/record-ghostty.sh` run, `docs/demo-ghostty.gif` and `docs/shots/`
+      committed if they changed.
 - [ ] Docs updated (below).
 
 ## Keep the docs true
@@ -142,12 +140,11 @@ end
 
 - snacks.nvim given only a position for a picture saw the link's text after it, drew an anchor
   icon and put the picture one row below. Pass the link's range so the picture takes its place.
-- vhs records in a browser terminal without the kitty graphics protocol: its GIF and stills cannot
-  show pictures or large titles. The README's demo (`docs/demo-ghostty.gif`) and stills
-  (`docs/shots/slide-*.png`, frames of that GIF) come from `docs/record-ghostty.sh` (macOS, Ghostty,
-  Screen Recording permission), one still per key. Re-run it when `docs/demo.org` or anything it
-  shows changes; adding or removing a shot moves the frame numbers of the README's stills. It puts
-  the stills together with one palette for every frame: a palette per frame mixed colors between
+- A browser terminal, such as the one vhs records in, shows no pictures or large titles, so the
+  README's demo and stills (frames of that GIF) come from `docs/record-ghostty.sh` in a real
+  Ghostty (macOS, Screen Recording permission), one still per key. Re-run it when `docs/demo.org`
+  or anything it shows changes; adding or removing a shot moves the frame numbers of the stills. It
+  puts them together with one palette for every frame: a palette per frame mixed colors between
   frames.
 - snacks.nvim lays a picture in a line of text over the cells it fits in plus one on each side,
   and adds a taller picture's rows below its line by itself. A formula's stand-in in the text is

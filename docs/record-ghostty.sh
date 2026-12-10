@@ -1,14 +1,14 @@
 #!/bin/bash
-# Records docs/demo-ghostty.gif: docs/demo.org presented in a real Ghostty,
-# where large titles and pictures show (vhs records in a browser terminal that
-# shows neither). It opens a Ghostty window, sends the keys to Neovim through
-# its socket, takes a still of the window after each one and puts the stills
-# together with ImageMagick, each shown for its own time.
+# Records docs/demo-ghostty.gif and docs/shots/: docs/demo.org presented in a
+# real Ghostty, where large titles and pictures show. It opens a Ghostty window,
+# sends the keys to Neovim through its socket, takes a still of the window after
+# each one and puts the stills together with ImageMagick, each shown for its own
+# time.
 #
 # macOS only. Needs Ghostty, ImageMagick (magick), swiftc (the Xcode command
-# line tools), nvim-orgmode, dracula.nvim and snacks.nvim in .demo/ (as for
-# docs/demo.tape), and the Screen Recording permission for the terminal that
-# runs it. From the repository root:
+# line tools), nvim-orgmode, dracula.nvim and snacks.nvim in .demo/ (clones or
+# links), and the Screen Recording permission for the terminal that runs it.
+# From the repository root:
 #
 #   docs/record-ghostty.sh
 #   TITLE_FONT="JetBrains Mono:bold" docs/record-ghostty.sh
