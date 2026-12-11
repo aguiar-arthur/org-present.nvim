@@ -681,3 +681,51 @@ T.case("the cursor is out of sight until it is moved", function()
   press("q")
   T.eq("ending gives the cursor back as it was", vim.o.guicursor, before)
 end)
+
+T.case("a ready picture is drawn at once", function()
+  local drawn = {}
+  T.stub(package.loaded, "snacks", {
+    image = {
+      supports = function()
+        return true
+      end,
+      image = { new = function() end },
+      placement = {
+        new = function(_, file)
+          return { file = file }
+        end,
+        update = function(picture)
+          drawn[#drawn + 1] = picture.file
+        end,
+        clean = function() end,
+      },
+      util = {
+        fit = function()
+          return { width = 10, height = 3 }
+        end,
+      },
+    },
+  })
+  local lettering = require("org-present.lettering")
+  T.stub(lettering, "ready", function()
+    return true
+  end)
+  T.stub(lettering, "cell", function()
+    return { width = 16, height = 36, scale = 2 }
+  end)
+  T.stub(lettering, "font", function()
+    return "/fonts/Mono.ttf"
+  end)
+  T.stub(lettering, "get", function(spec)
+    return "/big/" .. spec.text
+  end)
+  require("org-present").setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Why", "one", "#+PAUSE", "two" })
+  require("org-present").start()
+  drawn = {}
+  press("n")
+  T.eq("a step draws the title before it returns", drawn, { "/big/Why" })
+  press("q")
+end)

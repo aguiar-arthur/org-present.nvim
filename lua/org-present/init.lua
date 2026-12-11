@@ -139,13 +139,24 @@ local function center(buf, row, width, win, alone, left)
   end
 end
 
+-- snacks.nvim draws a new picture on a later turn of the event loop. Until
+-- then the rows it takes are missing and everything under it jumps up, on
+-- every step, so a picture that is ready is drawn at once.
+local function place(buf, path, opts)
+  local placement = require("snacks").image.placement
+  local picture = placement.new(buf, path, opts)
+  if picture and placement.update then
+    placement.update(picture)
+  end
+end
+
 local function show(buf, image, width, win, alone)
   local name = vim.fn.fnamemodify(image.path, ":t")
   local ok, snacks = pcall(require, "snacks")
   if not vim.uv.fs_stat(image.path) then
     name = name .. " (not found)"
   elseif config.images and ok and snacks.image and snacks.image.supports(image.path) then
-    snacks.image.placement.new(buf, image.path, {
+    place(buf, image.path, {
       pos = { image.row, 0 },
       range = { image.row, 0, image.row, image.width },
       conceal = true,
@@ -224,7 +235,7 @@ local function meta_pictures(meta, pen, redraw)
 end
 
 local function letter(buf, row, path, width, win, rows, left)
-  require("snacks").image.placement.new(buf, path, {
+  place(buf, path, {
     pos = { row, 0 },
     range = { row, 0, row, #(vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or "") },
     conceal = true,
@@ -342,7 +353,7 @@ local function place_formulas(buf, lines, first, found, lettered)
       local f = found[vim.fn.char2nr(char) - MARK]
       if f and f.inline then
         local col = at - 1
-        require("snacks").image.placement.new(buf, f.path, {
+        place(buf, f.path, {
           pos = { row, col },
           range = { row, col, row, col + #char * f.cols },
           conceal = true,
@@ -715,6 +726,16 @@ function M.run()
   end
 end
 
+-- Have snacks.nvim load a picture before its slide is shown: one it has not
+-- seen is drawn a moment late, and the slide jumps as it arrives.
+local function load(path)
+  if path then
+    pcall(function()
+      require("snacks").image.image.new(path)
+    end)
+  end
+end
+
 -- Make every slide's large title and headings now, one after another, so
 -- that moving to a slide finds them made.
 local function prefetch(state)
@@ -732,21 +753,26 @@ local function prefetch(state)
     return
   end
   for _, slide in ipairs(state.slides) do
+    local made
     if slide.cover then
-      title_pictures(slide.title, width, pen, nil, COVER_ROWS)
-      meta_pictures(
-        vim.tbl_filter(function(m)
-          return m ~= ""
-        end, slide.meta or {}),
-        pen
+      made = vim.list_extend(
+        title_pictures(slide.title, width, pen, load, COVER_ROWS) or {},
+        meta_pictures(
+          vim.tbl_filter(function(m)
+            return m ~= ""
+          end, slide.meta or {}),
+          pen,
+          load
+        ) or {}
       )
     else
-      title_pictures(slide.title, width, pen)
+      made = title_pictures(slide.title, width, pen, load) or {}
     end
+    vim.iter(made):each(load)
     for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
       local depth, text = slides.heading(line)
       if depth == config.level + 1 and text ~= "" then
-        lettering.get(letters(text, HEADING_ROWS, "OrgPresentBigHeading", pen))
+        load(lettering.get(letters(text, HEADING_ROWS, "OrgPresentBigHeading", pen), load))
       end
     end
   end
