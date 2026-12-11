@@ -1,0 +1,307 @@
+-- Draws the slide the presentation is on: its title, its text with blocks,
+-- formulas and pictures, and the footer.
+
+local blocks = require("org-present.blocks")
+local cursor = require("org-present.cursor")
+local draw = require("org-present.draw")
+local formulas = require("org-present.formulas")
+local outputs = require("org-present.outputs")
+local pictures = require("org-present.pictures")
+local slides = require("org-present.slides")
+local titles = require("org-present.titles")
+local ui = require("org-present.ui")
+
+local M = {}
+
+local ns = vim.api.nvim_create_namespace("org_present")
+
+function M.emit(name, state)
+  local slide = state.slides[state.index]
+  vim.api.nvim_exec_autocmds("User", {
+    pattern = name,
+    data = {
+      index = state.index,
+      total = #state.slides,
+      step = state.step,
+      steps = #slide.steps,
+      title = slide.title,
+    },
+  })
+end
+
+function M.footer(state)
+  if not state.win:valid() then
+    return
+  end
+  local win = state.win.win
+  local slide = state.slides[state.index]
+  local top = vim.api.nvim_win_call(win, function()
+    return vim.fn.line("w0")
+  end)
+  local below = vim.api.nvim_win_text_height(win, { start_row = top - 1 }).all
+    > vim.api.nvim_win_get_height(win)
+  local above = top > 1
+  state.win:footer(draw.footer({
+    index = state.index,
+    total = #state.slides,
+    step = state.step,
+    steps = #slide.steps,
+    elapsed = math.floor((vim.uv.hrtime() - state.started) / 1e9),
+    notes = #slide.notes > 0,
+    more = below and above and "↕" or below and "↓" or above and "↑" or nil,
+    width = vim.api.nvim_win_get_width(win),
+  }))
+end
+
+-- A title is rows of their own above the slide's text, each a line left empty
+-- for virtual text or a picture to fill.
+local function heading(state, slide, width, pen, redraw)
+  local rows = slide.cover and titles.rows.cover or titles.rows.title
+  local made = pen and titles.title(slide.title, width, pen, redraw, rows)
+  local title = draw.heading(slide.title, width)
+  local page = { lines = {}, decor = {}, lettered = {} }
+  local function add(chunks)
+    page.lines[#page.lines + 1] = ""
+    page.decor[#page.lines] = chunks
+  end
+  local function large(path, tall)
+    add()
+    page.lettered[#page.lettered + 1] = { row = #page.lines, path = path, rows = tall }
+  end
+  local function title_rows()
+    if made then
+      for _, path in ipairs(made) do
+        large(path, rows)
+      end
+    else
+      for _, row in ipairs(title) do
+        add(row)
+      end
+    end
+  end
+  if not slide.cover then
+    add()
+    title_rows()
+    add()
+    return page
+  end
+  local meta = vim.tbl_filter(function(m)
+    return m ~= ""
+  end, slide.meta)
+  local metas = made and #meta > 0 and titles.meta(meta, pen, redraw) or nil
+  local tall = made and #made * rows or #title
+  local height = tall + (#meta > 0 and 1 + (metas and #metas * titles.rows.meta or #meta) or 0)
+  for _ = 1, math.max(0, math.floor((vim.api.nvim_win_get_height(state.win.win) - height) / 2)) do
+    add()
+  end
+  title_rows()
+  if #meta > 0 then
+    add()
+  end
+  for i, m in ipairs(meta) do
+    if metas then
+      large(metas[i], titles.rows.meta)
+    else
+      add({ { draw.centered(m, width), "OrgPresentMeta" } })
+    end
+  end
+  return page
+end
+
+-- The rows of the current step, under the title.
+local function body(state, slide, page, width, redraw)
+  local found = {}
+  local rows, written =
+    formulas.write(slide.steps[state.step], formulas.pen(state), width - 2, redraw, found)
+  local wrapped, regions = draw.reflow(rows, width - 2, written)
+  regions = blocks.shift(regions, #page.lines)
+  vim.list_extend(page.lines, wrapped)
+  return found, regions
+end
+
+-- A headline one level below the slide's, large, outside the blocks.
+local function large_headings(state, page, first, pen, redraw)
+  local in_block = {}
+  for _, panel in ipairs(state.panels) do
+    for row = panel.from, panel.to do
+      in_block[row] = true
+    end
+  end
+  local buf = state.win.buf
+  for row = first, pen and #page.lines or 0 do
+    local depth, text
+    if not in_block[row] then
+      depth, text = slides.heading(page.lines[row])
+    end
+    local path = depth == state.config.level + 1
+      and text ~= ""
+      and titles.heading(text, pen, redraw)
+    if path then
+      vim.api.nvim_buf_clear_namespace(buf, ns, row - 1, row)
+      page.lettered[#page.lettered + 1] =
+        { row = row, path = path, rows = titles.rows.heading, left = true }
+    end
+  end
+end
+
+-- The least width of each panel: what was printed under it fits.
+local function output_widths(state)
+  local widths = {}
+  for from, rows in pairs(state.outputs[state.index] or {}) do
+    for _, row in ipairs(rows) do
+      widths[from] = math.max(widths[from] or 0, vim.fn.strdisplaywidth(row[1]) + 4)
+    end
+  end
+  return widths
+end
+
+-- Draws the text of a slide once its lines are in the buffer.
+local function dress(state, page, first, width, pen, redraw, found, regions)
+  local buf, win, lines = state.win.buf, state.win.win, page.lines
+  local images
+  images, state.panels, state.stops = draw.decorate(
+    buf,
+    ns,
+    lines,
+    first,
+    width,
+    state.dir,
+    state.config.blocks,
+    output_widths(state),
+    regions
+  )
+  large_headings(state, page, first, pen, redraw)
+  local alone = #images == 1
+  for row = first, #lines do
+    alone = alone and (row == images[1].row or lines[row]:match("^%s*$") ~= nil)
+  end
+  for _, image in ipairs(images) do
+    pictures.show(buf, image, width, win, alone, state.config.images)
+  end
+  formulas.place(buf, lines, first, found, page.lettered)
+  for _, panel in ipairs(state.panels) do
+    outputs.paint(state, panel)
+  end
+end
+
+---@param keep? boolean leave the view and the cursor where they are
+function M.render(state, keep)
+  local slide = state.slides[state.index]
+  local win = state.win.win
+  local view = keep and vim.api.nvim_win_call(win, vim.fn.winsaveview)
+  local width = vim.api.nvim_win_get_width(win) - 4
+  local index = state.index
+  -- Pictures that become ready together redraw the slide once. The slide
+  -- had other rows before them (the title band), so a cursor that has not
+  -- moved goes back to where the slide starts, not to the same row number.
+  local function redraw(path)
+    if not path or state.redraw then
+      return
+    end
+    state.redraw = true
+    vim.defer_fn(function()
+      state.redraw = nil
+      if state.closed or state.index ~= index or not state.win:valid() then
+        return
+      end
+      local now = vim.api.nvim_win_call(state.win.win, vim.fn.winsaveview)
+      M.render(state, not (now.lnum == state.first and now.topline == 1))
+    end, 20)
+  end
+  local pen = titles.pen(state)
+  local page = heading(state, slide, width, pen, redraw)
+  local first = slide.cover and 1 or #page.lines + 1
+  local found, regions
+  if not slide.cover then
+    found, regions = body(state, slide, page, width, redraw)
+  end
+  state.first = math.min(#page.lines, first)
+  local buf = state.win.buf
+  state.panels, state.styled, state.stops, state.marks = {}, {}, {}, {}
+  pictures.clean(buf)
+  vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  outputs.clean(state, buf)
+  state.win:set_lines(page.lines)
+  for row, chunks in pairs(page.decor) do
+    vim.api.nvim_buf_set_extmark(
+      buf,
+      ns,
+      row - 1,
+      0,
+      { virt_text = chunks, virt_text_pos = "inline" }
+    )
+  end
+  if not slide.cover then
+    dress(state, page, first, width, pen, redraw, found, regions)
+  end
+  for _, big in ipairs(page.lettered) do
+    titles.put(buf, big.row, big.path, width, win, big.rows, big.left)
+  end
+  vim.wo[win].foldenable = false
+  if view then
+    vim.api.nvim_win_call(win, function()
+      vim.fn.winrestview(view)
+    end)
+  else
+    vim.api.nvim_win_set_cursor(win, { math.min(#page.lines, first), 0 })
+    vim.api.nvim_win_call(win, function()
+      vim.fn.winrestview({ topline = 1 })
+    end)
+    cursor.rest(state)
+  end
+  if state.notes and state.notes:valid() then
+    state.notes:set_lines(ui.notes_lines(slide))
+  end
+  M.footer(state)
+end
+
+---Goes to a slide and a step of it, "last" for its last.
+---@param step? integer|"last"
+function M.go(state, index, step)
+  state.index = math.max(1, math.min(#state.slides, index))
+  local steps = #state.slides[state.index].steps
+  state.step = math.max(1, math.min(steps, step == "last" and steps or step or 1))
+  M.render(state)
+  M.emit("OrgPresentSlide", state)
+end
+
+-- Make every slide's large title and headings now, one after another, so
+-- that moving to a slide finds them made.
+function M.prefetch(state)
+  local width = vim.api.nvim_win_get_width(state.win.win) - 4
+  local formula = formulas.pen(state)
+  if formula then
+    for _, slide in ipairs(state.slides) do
+      if not slide.cover then
+        formulas.write(slide.steps[#slide.steps], formula, width - 2, nil, {})
+      end
+    end
+  end
+  local pen = titles.pen(state)
+  if not pen then
+    return
+  end
+  for _, slide in ipairs(state.slides) do
+    local made
+    if slide.cover then
+      local meta = vim.tbl_filter(function(m)
+        return m ~= ""
+      end, slide.meta or {})
+      made = vim.list_extend(
+        titles.title(slide.title, width, pen, pictures.load, titles.rows.cover) or {},
+        titles.meta(meta, pen, pictures.load) or {}
+      )
+    else
+      made = titles.title(slide.title, width, pen, pictures.load) or {}
+    end
+    vim.iter(made):each(pictures.load)
+    for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
+      local depth, text = slides.heading(line)
+      if depth == state.config.level + 1 and text ~= "" then
+        pictures.load(titles.heading(text, pen, pictures.load))
+      end
+    end
+  end
+end
+
+return M

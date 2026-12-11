@@ -25,7 +25,24 @@ stylua .    # format
 
 ```text
 plugin/org-present.lua      defines :OrgPresent; nothing else runs at startup
-lua/org-present/init.lua    setup(), start(), state of the open deck, keys, render, events
+
+The public side and the presentation, each module requiring only ones further down:
+lua/org-present/init.lua    setup(), start(), current(), run(), clear_cache()
+lua/org-present/session.lua one presentation: its state, window and autocmds, start to end
+lua/org-present/actions.lua what each key does
+lua/org-present/exec.lua    run the block under the cursor, with a turning mark
+lua/org-present/render.lua  draw the current slide and its footer; go to a slide; prefetch
+
+What a slide is drawn with:
+lua/org-present/formulas.lua  formulas and diagrams: their stand-ins in the text, and pictures
+lua/org-present/titles.lua  large titles and headings as pictures
+lua/org-present/outputs.lua what is drawn under a code block, ours and other plugins'
+lua/org-present/pictures.lua  place pictures with snacks.nvim: centering, loading, labels
+lua/org-present/ui.lua      hiding the editor's lines, the keys popup, the speaker notes
+lua/org-present/cursor.lua  hides the cursor on a slide until the presenter moves it
+lua/org-present/window.lua  floating window with backdrop, resize and close handling
+
+Reading and laying out, with no window:
 lua/org-present/config.lua  option types, defaults, actions, merge() with validation
 lua/org-present/slides.lua  parse an Org buffer into slides: title, body, steps, notes
 lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the fences
@@ -33,12 +50,10 @@ lua/org-present/draw.lua    pure layout: wrap, bands, footer, blocks, tables, de
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …)
 lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
 lua/org-present/colors.lua  highlight groups derived from the color scheme
-lua/org-present/cursor.lua  hides the cursor on a slide until the presenter moves it
 lua/org-present/lettering.lua  large titles: text drawn by magick into a cached picture; the
                             queue that makes every cached picture
 lua/org-present/latex.lua   LaTeX math and diagrams: find them, draw them (LaTeX, then magick),
                             or text
-lua/org-present/window.lua  floating window with backdrop, resize and close handling
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
@@ -62,8 +77,9 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
    works without them (nvim-orgmode only colors Org text; snacks.nvim and ImageMagick only
    show pictures). Never require nvim-orgmode's parser.
 3. **Loading a module runs nothing.** Work starts in `setup()` or `:OrgPresent`.
-4. **Pure logic stays pure.** Parsing (`slides.lua`), layout (`draw.lua`) and `markup.lua` take
-   values and return values, no window or buffer state, so unit tests can call them.
+4. **Pure logic stays pure.** Parsing (`slides.lua`, `blocks.lua`), layout (`draw.lua`) and
+   `markup.lua` take values and return values, no window or buffer state, so unit tests can call
+   them.
 5. **Colors come from the color scheme.** No hard-coded colors; derive them in `colors.lua` and
    let users override through `highlights`. Every group is linked or derived, and re-applied on
    `ColorScheme`.
