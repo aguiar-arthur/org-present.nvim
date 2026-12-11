@@ -41,8 +41,9 @@ lua/org-present/window.lua  floating window with backdrop, resize and close hand
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
-tests/unit_spec.lua         pure functions: parse, wrap, markup, colors, runners
-tests/present_spec.lua      a real deck opened in headless Neovim
+tests/*_spec.lua            one per subject: slides, draw, latex, lettering, run, colors and
+                            config call functions; session, titles, pictures and formulas open
+                            a real deck in headless Neovim
 docs/                       diagrams/ are LaTeX templates the README offers, with their pictures;
                             demo.org, the deck that shows every feature; record-ghostty.sh
                             presents it with demo.lua in Ghostty and makes demo-ghostty.gif,
@@ -75,8 +76,9 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
 ### Tests
 
 10. **A bug fix gets the test that would have caught it**, in the same commit.
-11. Pure functions get a case in `unit_spec.lua`; anything that opens windows, maps keys or
-    reacts to events gets a case in `present_spec.lua`.
+11. Pure functions get a case in the spec of their module; anything that opens windows, maps keys
+    or reacts to events gets one in `session_spec.lua` or the spec of what it draws. The fakes for
+    snacks.nvim and large titles are in `tests/helpers.lua`.
 12. Replace what a case must not really call (`vim.notify`, `nvim_get_hl`, …) with `T.stub`;
     it is restored after each case.
 13. **Tests passing is not "it looks right".** For anything visual, run `docs/record-ghostty.sh`

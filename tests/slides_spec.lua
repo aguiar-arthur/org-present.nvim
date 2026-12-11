@@ -1,0 +1,120 @@
+local T = require("helpers")
+
+T.case("slides", function()
+  local parse = require("org-present.slides").parse
+  local slides, deck = parse({
+    "#+TITLE: The deck",
+    "#+AUTHOR: Me",
+    "",
+    "* One :tag:",
+    ":PROPERTIES:",
+    ":ID: 1",
+    ":END:",
+    "",
+    "#+NAME: block",
+    "text",
+    "** Sub",
+    "#+begin_src lua",
+    "#+end_src",
+    "",
+    "* COMMENT Draft",
+    "hidden",
+    "* Hidden :a:noexport:",
+    "hidden",
+    "* Two",
+  })
+  T.eq("present: #+TITLE names the deck", deck, "The deck")
+  T.eq(
+    "present: a cover, then one slide per level-1 headline left in",
+    vim.tbl_map(function(s)
+      return { s.title, s.row, s.cover or false }
+    end, slides),
+    { { "The deck", 1, true }, { "One", 4, false }, { "Two", 19, false } }
+  )
+  T.eq("present: the cover shows the author", slides[1].meta[1], "Me")
+  T.eq(
+    "present: no drawers, keywords or edge blanks; blocks kept",
+    slides[2].steps,
+    { { "text", "** Sub", "#+begin_src lua", "#+end_src" } }
+  )
+  T.eq("present: no #+TITLE, no cover", #parse({ "* Only" }), 1)
+  T.eq(
+    "present: a :WORD: line with no :END: is text, not a drawer",
+    parse({ "* Only", ":note:", "text" })[1].steps,
+    { { ":note:", "text" } }
+  )
+  T.eq("present: no headline, no slides", #parse({ "text" }), 0)
+  local paced = parse({
+    "* Paced",
+    ":NOTES:",
+    "  Say hello.",
+    ":END:",
+    "one",
+    "#+PAUSE",
+    "two",
+    "#+pause",
+    "three",
+  })[1]
+  T.eq("present: a :NOTES: drawer is the speaker notes, not the slide", paced.notes, {
+    "Say hello.",
+  })
+  T.eq("present: #+PAUSE splits a slide into steps that add up", paced.steps, {
+    { "one" },
+    { "one", "two" },
+    { "one", "two", "three" },
+  })
+  local deep = parse({ "* Part", "intro", "** A", "a", "*** detail", "** B", "* Next", "** C" }, 2)
+  T.eq(
+    "present: at level 2 each ** is a slide, deeper headlines its content",
+    vim.tbl_map(function(slide)
+      return { slide.title, slide.steps[1] }
+    end, deep),
+    { { "A", { "a", "*** detail" } }, { "B", {} }, { "C", {} } }
+  )
+end)
+
+T.case("slide titles from headlines", function()
+  local title = require("org-present.slides").title
+  T.eq(
+    "present: a TODO keyword, priority and cookie are left out",
+    title("TODO [#A] Ship it [1/3]"),
+    "Ship it"
+  )
+  T.eq("present: a percent cookie too", title("DONE Ship it [50%]"), "Ship it")
+  T.eq("present: a capital word that is no keyword stays", title("API design"), "API design")
+  T.eq(
+    "present: a link shows its description",
+    title("See [[https://x.org][the site]]"),
+    "See the site"
+  )
+  T.eq("present: a bare link shows its target", title("[[https://x.org]]"), "https://x.org")
+  T.eq("present: emphasis keeps its words", title("The *bold* /move/"), "The bold move")
+  T.eq(
+    "present: a TODO COMMENT headline is left out",
+    #require("org-present.slides").parse({ "* TODO COMMENT draft", "x" }),
+    0
+  )
+end)
+
+T.case("emphasis", function()
+  local markup = require("org-present.markup")
+  local function kinds(line)
+    return vim.tbl_map(function(span)
+      return line:sub(span.first, span.last) .. ":" .. span.kind
+    end, markup.spans(line))
+  end
+  T.eq(
+    "present: each marker and its kind",
+    kinds("*b* /i/ _u_ =v= ~c~ +s+"),
+    { "*b*:bold", "/i/:italic", "_u_:underline", "=v=:verbatim", "~c~:code", "+s+:strikethrough" }
+  )
+  T.eq("present: a marker inside a word is text", kinds("snake_case_name a/b/c 2+2=4"), {})
+  T.eq("present: a marker before a space is no emphasis", kinds("a * b * c"), {})
+  T.eq(
+    "present: emphasis next to punctuation",
+    kinds("(*yes*), =x=."),
+    { "*yes*:bold", "=x=:verbatim" }
+  )
+  T.eq("present: a URL is text", kinds("https://x.org/a/b"), {})
+  T.eq("present: plain text keeps the words", markup.plain("a *b* c"), "a b c")
+end)
