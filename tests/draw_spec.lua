@@ -135,7 +135,8 @@ T.case("slide blocks", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present")
-  local images, panels, stops = require("org-present.draw").decorate(buf, ns, lines, 1, 40, "/deck")
+  local images, panels, stops =
+    require("org-present.decorate").apply(buf, ns, lines, 1, 40, "/deck")
   T.eq("present: each block is a stop for Tab, at its first line inside", stops, {
     { row = 5, last = 6 },
     { row = 8, last = 9 },
@@ -202,7 +203,7 @@ T.case("present custom blocks", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local seen
-  local _, panels = require("org-present.draw").decorate(
+  local _, panels = require("org-present.decorate").apply(
     buf,
     vim.api.nvim_create_namespace("test_custom"),
     lines,

@@ -3,6 +3,7 @@
 
 local blocks = require("org-present.blocks")
 local cursor = require("org-present.cursor")
+local decorate = require("org-present.decorate")
 local draw = require("org-present.draw")
 local formulas = require("org-present.formulas")
 local outputs = require("org-present.outputs")
@@ -159,7 +160,7 @@ end
 local function dress(state, page, first, width, pen, redraw, found, regions)
   local buf, win, lines = state.win.buf, state.win.win, page.lines
   local images
-  images, state.panels, state.stops = draw.decorate(
+  images, state.panels, state.stops = decorate.apply(
     buf,
     ns,
     lines,

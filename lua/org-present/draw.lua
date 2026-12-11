@@ -1,13 +1,8 @@
 local blocks = require("org-present.blocks")
-local markup = require("org-present.markup")
 
 local M = {}
 
-local glyphs = { "◆", "◇", "•" }
-local boxes = { [" "] = { "☐", "OrgPresentUncheck" }, ["-"] = { "◐", "OrgPresentUncheck" } }
-boxes.x = { "✔", "OrgPresentCheck" }
-boxes.X = boxes.x
-
+---@return integer columns a text takes
 local function cells(text)
   return vim.fn.strdisplaywidth(text)
 end
@@ -27,6 +22,8 @@ local function cut(text, limit)
   end
   return #text
 end
+
+M.cells, M.pad, M.cut = cells, pad, cut
 
 function M.clock(seconds)
   local h, m, s = math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60
@@ -193,171 +190,6 @@ function M.output(rows, w)
       { "▌", "OrgPresentShadow" },
     }
   end, out)
-end
-
----@param custom? table<string, fun(block: OrgPresentBlock): boolean?> the `blocks` option
----@param widths? table<integer, integer> a least width for the panel starting at a row
----@param regions? OrgPresentRegion[] the blocks in the lines
-function M.decorate(buf, ns, lines, first, width, dir, custom, widths, regions)
-  local starts = {}
-  for _, region in ipairs(regions or blocks.regions(lines)) do
-    if not region.open then
-      starts[region.from] = region
-    end
-  end
-  local images, panels, stops = {}, {}, {}
-  local function mark(i, col, opts)
-    opts.priority = 150
-    vim.api.nvim_buf_set_extmark(buf, ns, i - 1, col, opts)
-  end
-  local function hide(i, col, last)
-    if last > col then
-      mark(i, col, { end_col = last, conceal = "" })
-    end
-  end
-  local function paint(i, hl)
-    if #lines[i] > 0 then
-      mark(i, 0, { end_col = #lines[i], hl_group = hl })
-    end
-  end
-
-  local function panel(from, to, label)
-    local widest = 0
-    for k = from + 1, to - 1 do
-      widest = math.max(widest, cells(lines[k]))
-    end
-    local w =
-      math.min(width - 1, math.max(widest + 4, cells(label) + 6, 24, (widths or {})[from] or 0))
-    panels[#panels + 1] = { from = from, to = to, w = w, lang = label }
-    hide(from, 0, #lines[from])
-    local top = label == "" and {} or { { " " .. label .. " ", "OrgPresentLabel" } }
-    top[#top + 1] = { pad(w - (label == "" and 0 or cells(label) + 2)), "OrgPresentCode" }
-    mark(from, 0, { virt_text = top, virt_text_pos = "inline" })
-    for k = from + 1, to - 1 do
-      local line, fill = lines[k], { pad(w - 2 - cells(lines[k])), "OrgPresentCode" }
-      if cells(line) > w - 2 then
-        hide(k, cut(line, w - 3), #line)
-        fill = { "…", "OrgPresentCode" }
-      end
-      paint(k, "OrgPresentCode")
-      mark(k, 0, { virt_text = { { "  ", "OrgPresentCode" } }, virt_text_pos = "inline" })
-      mark(k, #line, {
-        virt_text = { fill, { "▌", "OrgPresentShadow" } },
-        virt_text_pos = "inline",
-      })
-    end
-    hide(to, 0, #lines[to])
-    mark(to, 0, {
-      virt_text = { { pad(w), "OrgPresentCode" }, { "▌", "OrgPresentShadow" } },
-      virt_text_pos = "inline",
-      virt_lines = { { { " " }, { string.rep("▀", w - 1) .. "▘", "OrgPresentShadow" } } },
-    })
-  end
-
-  local function emphasis(i)
-    for _, span in ipairs(markup.spans(lines[i])) do
-      hide(i, span.first - 1, span.first)
-      hide(i, span.last - 1, span.last)
-      mark(i, span.first, { end_col = span.last - 1, hl_group = "@org." .. span.kind })
-    end
-  end
-
-  local function quote(from, to)
-    for k = from, to do
-      mark(k, 0, { virt_text = { { "▌ ", "OrgPresentQuote" } }, virt_text_pos = "inline" })
-      if k == from or k == to then
-        hide(k, 0, #lines[k])
-      else
-        paint(k, "OrgPresentQuoteText")
-        emphasis(k)
-      end
-    end
-  end
-
-  local function shape(i, head)
-    local line = lines[i]
-    local stars = line:match("^(%*%*+)%s")
-    local indent, bullet = line:match("^(%s*)([-+*])%s")
-    if stars then
-      hide(i, 0, #stars + 1)
-      mark(i, 0, {
-        virt_text = { { glyphs[math.min(#stars - 1, 3)] .. " ", "@org.headline.level" .. #stars } },
-        virt_text_pos = "inline",
-      })
-    elseif bullet then
-      mark(i, #indent, {
-        virt_text = { { #indent == 0 and "•" or "◦", "OrgPresentBullet" } },
-        virt_text_pos = "overlay",
-      })
-      local before, box = line:match("^(%s*[-+*]%s+)%[([ xX%-])%]")
-      if box then
-        hide(i, #before, #before + 3)
-        mark(i, #before, { virt_text = { boxes[box] }, virt_text_pos = "inline" })
-      end
-    elseif line:match("^%s*%d+[.)]%s") then
-      mark(i, 0, { end_col = #line:match("^%s*%d+[.)]"), hl_group = "OrgPresentNumber" })
-    elseif line:match("^%s*|[-+]") then
-      paint(i, "OrgPresentTableRule")
-      return false
-    elseif line:match("^%s*|") then
-      if head == nil and (lines[i + 1] or ""):match("^%s*|[-+]") then
-        paint(i, "OrgPresentTableHead")
-      end
-      return head
-    end
-    return nil
-  end
-
-  local i, head = first, nil
-  while i <= #lines do
-    local line = lines[i]
-    local region = starts[i]
-    local kind, to = region and region.kind, region and region.to
-    local image = M.image(line, dir)
-    local own = region and (custom or {})[region.lang ~= "" and region.lang or kind]
-    if
-      own
-      and own({
-        buf = buf,
-        ns = ns,
-        from = i,
-        to = to,
-        lines = lines,
-        width = width,
-        kind = kind,
-        lang = region.lang,
-      })
-    then
-      stops[#stops + 1] = { row = i, last = to }
-      i, head = to, nil
-    elseif to then
-      stops[#stops + 1] = { row = math.min(i + 1, to), last = to }
-      if kind == "quote" then
-        quote(i, to)
-      else
-        local named = (kind == "math" or kind == "diagram") and kind or ""
-        panel(i, to, kind == "src" and region.lang or named)
-      end
-      i, head = to, nil
-    elseif image then
-      hide(i, 0, #line)
-      images[#images + 1] = { row = i, path = image, width = #line }
-      stops[#stops + 1] = { row = i, last = i }
-      head = nil
-    else
-      if line:match("^%s*|") and not (lines[i - 1] or ""):match("^%s*|") then
-        local last = i
-        while (lines[last + 1] or ""):match("^%s*|") do
-          last = last + 1
-        end
-        stops[#stops + 1] = { row = i, last = last }
-      end
-      emphasis(i)
-      head = shape(i, head)
-    end
-    i = i + 1
-  end
-  return images, panels, stops
 end
 
 return M

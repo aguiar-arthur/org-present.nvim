@@ -34,6 +34,7 @@ lua/org-present/exec.lua    run the block under the cursor, with a turning mark
 lua/org-present/render.lua  draw the current slide and its footer; go to a slide; prefetch
 
 What a slide is drawn with:
+lua/org-present/decorate.lua  blocks, quotes, headings, lists, tables and emphasis on the slide
 lua/org-present/formulas.lua  formulas and diagrams: their stand-ins in the text, and pictures
 lua/org-present/titles.lua  large titles and headings as pictures
 lua/org-present/outputs.lua what is drawn under a code block, ours and other plugins'
@@ -46,7 +47,7 @@ Reading and laying out, with no window:
 lua/org-present/config.lua  option types, defaults, actions, merge() with validation
 lua/org-present/slides.lua  parse an Org buffer into slides: title, body, steps, notes
 lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the fences
-lua/org-present/draw.lua    pure layout: wrap, bands, footer, blocks, tables, decorations
+lua/org-present/draw.lua    pure layout: wrap, bands, footer, output rows, picture links
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …)
 lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
 lua/org-present/colors.lua  highlight groups derived from the color scheme
