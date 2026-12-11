@@ -280,6 +280,18 @@ require("org-present").setup({
 **Can the rest of the text be bigger?** A terminal has one font size, so make it bigger for the
 talk (`Cmd +` in most terminals); the slide reflows.
 
+**Blocks flash when I change slides.** A cursor animation plugin draws a cursor of its own. Turn
+it off while presenting; with [smear-cursor](https://github.com/sphamba/smear-cursor.nvim):
+
+```lua
+vim.api.nvim_create_autocmd("User", {
+  pattern = { "OrgPresentEnter", "OrgPresentLeave" },
+  callback = function(ev)
+    require("smear_cursor").enabled = ev.match == "OrgPresentLeave"
+  end,
+})
+```
+
 **Can I export to PDF or HTML?** No, it presents the file where it is. The file stays plain Org, so
 your usual export still works for handouts.
 
