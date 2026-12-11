@@ -4,20 +4,28 @@
 local M = {}
 
 local HIDDEN = "a:OrgPresentHiddenCursor"
-local saved
+
+-- Only our own entry goes in and out of 'guicursor': other plugins edit it
+-- too, and putting back a copy of it would put back what they had removed.
+local function entries()
+  return vim.split(vim.o.guicursor, ",", { trimempty = true })
+end
 
 local function hide()
+  local list = entries()
   -- An empty 'guicursor' turns cursor styling off: leave it alone.
-  if not saved and vim.o.guicursor ~= "" then
-    saved = vim.o.guicursor
-    vim.o.guicursor = saved .. "," .. HIDDEN
+  if #list > 0 and not vim.list_contains(list, HIDDEN) then
+    vim.o.guicursor = table.concat(vim.list_extend(list, { HIDDEN }), ",")
   end
 end
 
 function M.release()
-  if saved then
-    vim.o.guicursor = saved
-    saved = nil
+  local list = entries()
+  if vim.list_contains(list, HIDDEN) then
+    list = vim.tbl_filter(function(entry)
+      return entry ~= HIDDEN
+    end, list)
+    vim.o.guicursor = table.concat(list, ",")
   end
 end
 

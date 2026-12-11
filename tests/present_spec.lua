@@ -680,6 +680,15 @@ T.case("the cursor is out of sight until it is moved", function()
   T.eq("and gone back on the slide", hidden(), true)
   press("q")
   T.eq("ending gives the cursor back as it was", vim.o.guicursor, before)
+  present.start()
+  vim.opt.guicursor:append("a:OtherPluginCursor")
+  press("q")
+  T.eq(
+    "what another plugin adds meanwhile stays, and only that",
+    vim.o.guicursor,
+    before .. ",a:OtherPluginCursor"
+  )
+  vim.o.guicursor = before
 end)
 
 T.case("a ready picture is drawn at once", function()
