@@ -1,0 +1,12 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{colors}
+\usetikzlibrary{automata,positioning,arrows.meta}
+\pagecolor{fundo}\color{texto}
+\begin{document}
+\begin{tikzpicture}[->, >={Stealth}, node distance=30mm, every state/.style={draw=ciano, line width=1.2pt, minimum size=17mm}, line width=1pt]
+  \node[state, initial] (i) {idle};
+  \node[state, right=of i, draw=laranja] (r) {running};
+  \node[state, accepting, right=of r, draw=verde] (d) {done};
+  \path (i) edge node[above] {run} (r) (r) edge node[above] {exit 0} (d) (r) edge[bend left=40] node[below] {clear} (i);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,10 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{colors}
+\usepackage{forest}
+\pagecolor{fundo}\color{texto}
+\begin{document}
+\begin{forest}
+  for tree={draw=verde, line width=1pt, rounded corners, edge={draw=roxo, line width=1pt}, l sep=9mm, s sep=6mm}
+  [deck [cover] [slide [step] [notes]] [slide [code] [math] [picture]]]
+\end{forest}
+\end{document}

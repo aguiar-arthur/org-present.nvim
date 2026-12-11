@@ -1,0 +1,20 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{colors}
+\usetikzlibrary{positioning,shapes.geometric,arrows.meta}
+\pagecolor{fundo}\color{texto}
+\begin{document}
+\begin{tikzpicture}[
+  node distance=9mm and 14mm, every node/.style={font=\sffamily},
+  passo/.style={draw=ciano, line width=1.2pt, rounded corners, minimum width=24mm, minimum height=9mm},
+  decisao/.style={draw=laranja, line width=1.2pt, diamond, aspect=2, inner sep=1pt},
+  seta/.style={-{Stealth}, line width=1.2pt, draw=roxo}]
+  \node[passo] (a) {talk.org};
+  \node[passo, right=of a] (b) {parse};
+  \node[decisao, right=of b] (c) {pictures?};
+  \node[passo, above right=of c, draw=verde] (d) {large titles};
+  \node[passo, below right=of c, draw=rosa] (e) {text titles};
+  \draw[seta] (a) -- (b); \draw[seta] (b) -- (c);
+  \draw[seta] (c) |- node[near end, above] {yes} (d);
+  \draw[seta] (c) |- node[near end, below] {no} (e);
+\end{tikzpicture}
+\end{document}

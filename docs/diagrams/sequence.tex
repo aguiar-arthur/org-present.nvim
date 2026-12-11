@@ -1,0 +1,17 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{colors}
+\usepackage{pgf-umlsd}
+\pagecolor{fundo}\color{texto}
+\begin{document}
+\begin{sequencediagram}
+  \tikzstyle{inststyle}=[rectangle, draw=ciano, line width=1.2pt, anchor=west, minimum height=9mm, minimum width=22mm]
+  \tikzstyle{threadstyle}=[draw=roxo, fill=roxo!45!fundo]
+  \newthread{u}{user}
+  \newinst[2]{n}{neovim}
+  \newinst[2]{p}{program}
+  \begin{call}{u}{r}{n}{output}
+    \begin{call}{n}{code}{p}{stdout}
+    \end{call}
+  \end{call}
+\end{sequencediagram}
+\end{document}

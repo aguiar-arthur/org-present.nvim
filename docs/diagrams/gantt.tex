@@ -1,0 +1,14 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{colors}
+\usepackage{pgfgantt}
+\pagecolor{fundo}\color{texto}
+\begin{document}
+\begin{ganttchart}[hgrid, vgrid, x unit=9mm, y unit chart=8mm, canvas/.style={draw=texto, fill=none},
+  title/.style={draw=texto, fill=none}, bar/.style={fill=ciano, draw=ciano}, milestone/.style={fill=rosa, draw=rosa}]{1}{8}
+  \gantttitle{sprint}{8} \\
+  \ganttbar{design}{1}{2} \\
+  \ganttbar{build}{3}{6} \\
+  \ganttbar{test}{5}{7} \\
+  \ganttmilestone{release}{7}
+\end{ganttchart}
+\end{document}

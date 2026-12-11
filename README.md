@@ -289,6 +289,55 @@ line short: a fraction there comes out small.
 
 </details>
 
+### Diagrams and charts, with LaTeX
+
+Anything LaTeX can draw can be on a slide. Write it in a `.tex` file, make a PNG of it, and link the
+PNG in the deck:
+
+![Six diagrams in Dracula colors: a flowchart, a sequence diagram, a state machine, a bar chart, a tree and a Gantt chart](docs/diagrams/overview.png)
+
+| Kind | LaTeX package | Template |
+|---|---|---|
+| Flowchart | `tikz` | [`flowchart.tex`](docs/diagrams/flowchart.tex) |
+| Sequence diagram | `pgf-umlsd` | [`sequence.tex`](docs/diagrams/sequence.tex) |
+| State machine | `tikz`, `automata` library | [`state.tex`](docs/diagrams/state.tex) |
+| Bar, line and scatter charts, histograms | `pgfplots` | [`bars.tex`](docs/diagrams/bars.tex) |
+| Tree | `forest` | [`tree.tex`](docs/diagrams/tree.tex) |
+| Gantt chart | `pgfgantt` | [`gantt.tex`](docs/diagrams/gantt.tex) |
+| Commutative diagram | `tikz-cd` | |
+| Pie chart | `pgf-pie` | |
+| Electric circuit | `circuitikz` | |
+| Mind map | `tikz`, `mindmap` library | |
+
+Copy a template with [`colors.tex`](docs/diagrams/colors.tex) beside your deck, edit it, and build:
+
+```sh
+pdflatex flowchart.tex
+magick -density 220 flowchart.pdf -background '#282A36' -alpha remove -alpha off flowchart.png
+```
+
+`#282A36` is Dracula's background: use your color scheme's, here and in `colors.tex`, so the picture
+sits on the slide with no frame. Then:
+
+```org
+* How a deck is shown
+[[file:flowchart.png]]
+```
+
+![A flowchart: talk.org is parsed, and a decision on pictures leads to large or text titles](docs/diagrams/flowchart.png)
+
+MacTeX has all of these. A minimal TeX may need
+`sudo tlmgr install standalone pgf pgfplots pgf-umlsd pgfgantt forest`.
+
+**Straight in the deck.** TikZ cannot be written in a slide: formulas are typeset with `amsmath`
+alone. Simple flows can, as math, with nothing to build:
+
+```org
+\[ \text{talk.org} \xrightarrow{\text{parse}} \text{slides} \xrightarrow{\text{draw}} \text{screen} \]
+```
+
+Matrices, `cases` and arrays work the same way.
+
 ### Your color scheme
 
 ![The code slide in a light theme: the title, panels and footer follow the new colors](docs/shots/slide-light.png)

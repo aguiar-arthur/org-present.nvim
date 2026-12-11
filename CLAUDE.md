@@ -42,7 +42,8 @@ tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
 tests/unit_spec.lua         pure functions: parse, wrap, markup, colors, runners
 tests/present_spec.lua      a real deck opened in headless Neovim
-docs/                       demo.org, the deck that shows every feature; record-ghostty.sh
+docs/                       diagrams/ are LaTeX templates the README offers, with their pictures;
+                            demo.org, the deck that shows every feature; record-ghostty.sh
                             presents it with demo.lua in Ghostty and makes demo-ghostty.gif
                             and shots/, what the README shows
 .github/workflows/          ci.yml (stylua, tests on Neovim v0.11.0, stable, nightly)
