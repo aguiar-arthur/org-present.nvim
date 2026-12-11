@@ -113,7 +113,7 @@ Calling `setup` is optional.
     keys = { run = { "r", "<CR>" } },  -- per action, replaces its keys
     highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },
     runners = {
-      go = function(code) return vim.system({ "go", "run", "-" }, { stdin = code }):wait() end,
+      elixir = { "elixir", "-e" },
       python = { "uv", "run", "python", "-c" },
       bash = false,   -- no runner for bash
     },
@@ -161,7 +161,8 @@ font or ImageMagick installed since is tried again.
 
 Math ~
                                                         *org-present-math*
-A formula is drawn by LaTeX (`pdflatex`, or `tectonic`) and ImageMagick into
+A formula is drawn by LaTeX (`pdflatex`, or `tectonic`) and ImageMagick,
+which needs Ghostscript (`gs`) to read LaTeX's PDF, into
 a picture in the color of the text, kept in the same cache as the titles
 (|org-present-cache|), and shown by snacks.nvim: one in a line of text is a
 row tall and the line wraps around it like a word, one on its own rows is

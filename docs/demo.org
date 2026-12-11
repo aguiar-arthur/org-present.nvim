@@ -62,7 +62,7 @@ Plain text in git is the talk; there is nothing to export.
 * A picture
 [[file:images/flow.png]]
 
-In a terminal with the kitty graphics protocol (Ghostty, Kitty, WezTerm) the
+In a terminal with the kitty graphics protocol (Ghostty or Kitty) the
 picture shows here, centered; elsewhere, a label with its name.
 
 * Math as it prints

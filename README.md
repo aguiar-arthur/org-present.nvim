@@ -14,8 +14,9 @@ big titles, code that runs on the slide, math and pictures, in your own color sc
 
 ![A talk in Ghostty: large titles, steps, speaker notes, code run on the slide, pictures, LaTeX math, and a switch to a light theme](docs/demo-ghostty.gif)
 
-[Quick start](#quick-start) · [What you get](#what-you-get) · [Keys](#keys) ·
-[What it needs](#what-it-needs) · [Configure](#configure) · [FAQ](#faq)
+[Requirements](#requirements) · [Install](#install) · [Writing a deck](#writing-a-deck) ·
+[What you get](#what-you-get) · [Commands](#commands) · [Keys](#keys) · [Configure](#configure) ·
+[Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -59,9 +60,55 @@ print(sum(range(1, 11)))
 
 That is the whole slide: no front matter, no layout, no theme file.
 
-## Quick start
+## Requirements
 
-**1. Install** with [lazy.nvim](https://github.com/folke/lazy.nvim):
+**Neovim 0.11 or newer is the only thing you must have.** Slides, code, notes, steps and themes work
+with it alone. Everything else adds a feature, and each has a fallback:
+
+| For | You need | Without it |
+|---|---|---|
+| Pictures on slides | [snacks.nvim](https://github.com/folke/snacks.nvim), ImageMagick and a [terminal that shows pictures](#terminals) | a label with the picture's name |
+| Large titles and headings | what pictures need, and a font (see below) | titles are text on a colored band |
+| LaTeX math | what pictures need, a TeX (`pdflatex` or `tectonic`) and Ghostscript | formulas are text, with Unicode symbols |
+| Running code | the language's program (see [Running code](#running-code)) | the panel says it is not installed |
+| Org colors inside slides | [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) | plainer text |
+
+**On macOS**, everything at once with Homebrew:
+
+```sh
+brew install imagemagick fontconfig ghostscript
+brew install --cask ghostty mactex-no-gui
+```
+
+| Program | What it does here |
+|---|---|
+| `magick` (ImageMagick) | draws titles, headings and formulas, and converts pictures |
+| `fc-match` (fontconfig) | finds the titles' font by name; not needed if `title_font` is a font file |
+| `gs` (Ghostscript) | lets ImageMagick read the PDF that LaTeX makes; ImageMagick does not install it |
+| `pdflatex` (MacTeX, TeX Live) or `tectonic` | typesets formulas |
+
+A minimal TeX, such as BasicTeX, may also need `sudo tlmgr install standalone varwidth preview`.
+On Linux, install the same programs with your package manager.
+
+To see what is missing:
+
+```sh
+for c in magick fc-match gs pdflatex; do command -v $c >/dev/null || echo "missing: $c"; done
+```
+
+### Terminals
+
+| Terminal | Large titles, pictures, math |
+|---|---|
+| [Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) | yes |
+| inside tmux, in one of those | yes; snacks.nvim turns tmux's passthrough on (if pictures do not show, add `set -g allow-passthrough on` to `tmux.conf`) |
+| [WezTerm](https://wezterm.org) | not supported: snacks.nvim cannot draw pictures inside text there, so set `titles = "text"` |
+| zellij | no, snacks.nvim does not support it |
+| any other | no; the deck shows as text |
+
+## Install
+
+With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
@@ -70,6 +117,9 @@ That is the whole slide: no front matter, no layout, no theme file.
   dependencies = { "folke/snacks.nvim" }, -- shows large titles, pictures and math
   ft = "org",
   cmd = "OrgPresent",
+  keys = {
+    { "<localleader>p", "<cmd>OrgPresent<cr>", ft = "org", desc = "Present the slides" },
+  },
   opts = {
     -- your terminal's font, for the large titles; `fc-list : family` lists the names
     -- title_font = "JetBrains Mono:bold",
@@ -77,11 +127,21 @@ That is the whole slide: no front matter, no layout, no theme file.
 }
 ```
 
-For large titles, also install ImageMagick (`brew install imagemagick`) and use
-[Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) or
-[WezTerm](https://wezterm.org), also inside tmux. See [What it needs](#what-it-needs).
+With Neovim 0.12's own `vim.pack`:
 
-**2. Write a deck**, `talk.org`:
+```lua
+vim.pack.add({
+  "https://github.com/folke/snacks.nvim",
+  "https://github.com/aguiar-arthur/org-present.nvim",
+})
+require("org-present").setup({}) -- optional
+```
+
+The plugin maps no key outside a presentation; the one above is yours to change.
+
+## Quick start
+
+**1. Write a deck**, `talk.org`:
 
 ```org
 #+TITLE: A talk
@@ -101,9 +161,34 @@ print(vim.version())
 #+end_src
 ```
 
-**3. Present it:** `:OrgPresent`. `n` / `p` move, `r` runs code, `?` lists every key, `q` ends.
+**2. Present it:** `:OrgPresent`. `n` / `p` move, `r` runs code, `?` lists every key, `q` ends.
 
 Want to see everything first? Present [`docs/demo.org`](docs/demo.org).
+
+## Writing a deck
+
+Each level-1 headline is a slide; the presentation starts at the one under the cursor.
+
+| In the file | On the slide |
+|---|---|
+| `#+TITLE`, `#+AUTHOR`, `#+DATE` before the first headline | a cover |
+| `* Headline` | a slide and its title (`level` changes which depth is a slide) |
+| `** Subheading`, `*** …` | headings inside the slide; the first depth is drawn large |
+| `#+PAUSE` | the rest of the slide waits for the next `n` |
+| `:NOTES:` … `:END:` | speaker notes, shown with `N` |
+| `- item`, `+ item`, `1. item`, nested | bullets and numbers |
+| `- [ ]`, `- [X]`, `- [-]` | checkboxes |
+| `*bold*`, `/italic/`, `_underline_`, `=verbatim=`, `~code~`, `+strike+` | styled, without the markers |
+| `\| a \| b \|` with a `\|---\|` rule | a table |
+| `#+begin_src lang` … `#+end_src` | a code panel you can run |
+| `#+begin_quote` … `#+end_quote` | a quote with a bar |
+| any other `#+begin_…` block | a panel |
+| `[[file:diagram.png]]` alone on a line | the picture (png, jpg, gif, webp), path relative to the file |
+| `$e^{i\pi}$`, `\(…\)` | math in a line of text |
+| `\[…\]`, `$$…$$`, `\begin{align}` … | math on its own rows |
+| `COMMENT` headline, `:noexport:` tag | left out of the deck |
+| other drawers, `#+KEY:` lines, TODO keywords, priorities | not shown |
+| `#+STARTUP: latexpreview` / `nolatexpreview` | math drawn, or kept as text, for this file |
 
 ## What you get
 
@@ -156,11 +241,9 @@ installed since.
 
 ### Code that runs on the slide
 
-`Tab` goes to a block and `r` runs it; a turning mark shows it is running, then the output lands in
-the block's panel, errors in their own color, and `R` clears it. Built in: **Lua** (inside Neovim), **bash**, **sh**, **zsh**,
-**Python**, **JavaScript** (Node), **Ruby** and **Clojure** (babashka). Commands run in the deck's
-folder with a 30 second limit. [Add your own](#configure) for any other language. Output drawn by
-another plugin, such as [sniprun](https://github.com/michaelb/sniprun), shows in the panel too.
+`Tab` goes to a block and `r` runs it. A turning mark shows it is running, then the output lands in
+the block's panel, errors in their own color, and `R` clears it. See
+[Running code](#running-code) for the languages.
 
 ### Speaker notes and steps
 
@@ -222,66 +305,123 @@ new colors, and `highlights` overrides any of them.
 - Your file is never modified: the slides are drawn in buffers of their own.
 - `User` events and a `current()` function, for your statusline or your own automation.
 
+## Commands
+
+| Command | Does |
+|---|---|
+| `:OrgPresent` | present the current Org file, from the slide under the cursor |
+| `:OrgPresent text` / `large` | the same, with titles as text or large for this time |
+| `:OrgPresentClearCache` | remove the cached pictures, and try again a font or program installed since |
+| `:help org-present` | the full reference |
+
+### From Lua
+
+| Call | Does |
+|---|---|
+| `require("org-present").setup(opts)` | set the [options](#configure); optional |
+| `require("org-present").start({ titles = "text" })` | what `:OrgPresent` does |
+| `require("org-present").current()` | `{ index, total, step, title }` while presenting, else `nil`; for a statusline |
+| `require("org-present").run()` | run the block under the cursor |
+| `require("org-present").clear_cache()` | what `:OrgPresentClearCache` does |
+
+`User` events fire as you present: `OrgPresentEnter`, `OrgPresentSlide` (each move) and
+`OrgPresentLeave`, with `data = { index, total, step, steps, title }`.
+
+```lua
+vim.api.nvim_create_autocmd("User", {
+  pattern = "OrgPresentEnter",
+  callback = function() vim.diagnostic.enable(false) end,
+})
+```
+
+## Running code
+
+`r` runs the block under the cursor, in the deck's folder, with a 30 second limit:
+
+| Block language | Program |
+|---|---|
+| `lua` | none: runs inside Neovim, `print` is the output |
+| `bash`, `sh`, `zsh` | that shell |
+| `python` | `python3` |
+| `javascript`, `js` | `node` |
+| `ruby` | `ruby` |
+| `clojure` | [babashka](https://babashka.org) (`bb`) |
+
+Add or replace a language with `runners`. A list is a command that gets the code as its last
+argument; a function gets the code and returns `{ code, stdout, stderr }`, and the editor waits for
+it:
+
+```lua
+runners = {
+  python = { "uv", "run", "python", "-c" },
+  elixir = { "elixir", "-e" },
+  go = function(code, ctx)
+    local file = vim.fn.tempname() .. ".go"
+    vim.fn.writefile(vim.split(code, "\n"), file)
+    return vim.system({ "go", "run", file }, { cwd = ctx.dir, text = true }):wait()
+  end,
+  bash = false, -- no running bash blocks
+}
+```
+
+Output that another plugin draws under a block, such as
+[sniprun](https://github.com/michaelb/sniprun)'s virtual lines, shows in the panel too.
+
 ## Keys
 
-| Key | Does |
-|---|---|
-| `n` `l` `Space` `→` | next step or slide |
-| `p` `h` `Backspace` `←` | previous step or slide |
-| `gg` / `G` | first / last slide; with a count, that slide |
-| `o` | pick a slide by its title |
-| `Tab` / `Shift-Tab` | next / previous block |
-| `r` / `R` | run the code block / clear the output |
-| `N` | speaker notes |
-| `T` | large titles or text |
-| `e` | edit this slide |
-| `?` | list every key |
-| `q` `Esc` | end |
-
-Every one of them can be [changed](#configure).
-
-## What it needs
-
-Only Neovim 0.11 or newer. The rest adds to it, and each part has a fallback:
-
-| For | Install | Without it |
+| Key | Does | Action name |
 |---|---|---|
-| Large titles | [snacks.nvim](https://github.com/folke/snacks.nvim), ImageMagick, fontconfig and a terminal with the kitty graphics protocol | titles are text on a colored band |
-| Pictures | snacks.nvim, ImageMagick and such a terminal | a label with the picture's name |
-| Math | what pictures need, and `pdflatex` or `tectonic` | formulas are text |
-| Running a language | its program (`python3`, `node`, `ruby`, `bb`, a shell); Lua needs none | the panel says it is not installed |
-| Org colors inside slides | [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) | plainer text |
+| `n` `l` `Space` `→` | next step or slide | `next` |
+| `p` `h` `Backspace` `←` | previous step or slide | `prev` |
+| `gg` / `G` | first / last slide; with a count, that slide | `first`, `last` |
+| `o` | pick a slide by its title | `overview` |
+| `Tab` / `Shift-Tab` | next / previous block | `next_block`, `prev_block` |
+| `r` / `R` | run the code block / clear the output | `run`, `clear` |
+| `N` | speaker notes | `notes` |
+| `T` | large titles or text | `titles` |
+| `e` | edit this slide | `edit` |
+| `?` | list every key | `help` |
+| `q` `Esc` | end | `quit` |
 
 ## Configure
 
-`setup` is optional.
+`setup` is optional. Every option, with its default:
 
 ```lua
 require("org-present").setup({
   width = 100, -- columns of the slide window
-  margin = 2, -- rows left free above and below it
+  margin = 0, -- rows left free above and below it
+  level = 1, -- stars of the headline that is a slide
   titles = "large", -- or "text"
-  title_font = "JetBrains Mono:bold",
+  title_font = "", -- a font file or a fontconfig name; "" is monospace bold
   math = true, -- LaTeX as pictures, or false for text
-  keys = { run = { "r", "<CR>" } },
-  highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },
-  runners = { python = { "uv", "run", "python", "-c" } },
+  images = true, -- false: no pictures at all, titles and math as text
+  keys = {}, -- by action name, such as { run = { "r", "<CR>" } }; replaces that action's keys
+  highlights = {}, -- such as { title = { bg = "#ff79c6", fg = "#282a36", bold = true } }
+  runners = {}, -- how to run a block, by language
+  blocks = {}, -- draw a block kind or a language your own way
+  output = { namespaces = { "sniprun" } }, -- other plugins' output to draw in the panel
 })
 ```
 
-`:help org-present` has every option, color, event and runner, and how to draw a block your own way.
+An unknown option or action is an error that names it. `:help org-present` lists the highlight groups
+and shows how to write a `blocks` function.
 
-## FAQ
+## Troubleshooting
 
-**Why are my titles text?** Large titles need everything in the first row of
-[What it needs](#what-it-needs); `T` warns when something is missing. Check `title_font` against
-`fc-list : family`, then run `:OrgPresentClearCache` so what you installed since is tried again.
+| What you see | What to do |
+|---|---|
+| Titles are text | check [Requirements](#requirements) and [Terminals](#terminals); `T` warns when something is missing |
+| Titles in the wrong font, or still text | compare `title_font` with `fc-list : family`, or give a font file |
+| Formulas are text | install a TeX and Ghostscript; a formula LaTeX cannot typeset stays text too |
+| You installed something and nothing changed | `:OrgPresentClearCache` |
+| A picture shows only its name | the terminal, snacks.nvim or ImageMagick is missing, or the path is wrong (`(not found)`) |
+| "No slides" | the file has no headline at `level` (one star by default) |
+| "… is not installed" under a block | install that program, or set a runner |
+| Blocks flash when changing slides | a cursor animation plugin draws its own cursor; turn it off while presenting (below) |
+| The text is too small for the room | a terminal has one font size: make it bigger (`Cmd +`); the slide reflows |
 
-**Can the rest of the text be bigger?** A terminal has one font size, so make it bigger for the
-talk (`Cmd +` in most terminals); the slide reflows.
-
-**Blocks flash when I change slides.** A cursor animation plugin draws a cursor of its own. Turn
-it off while presenting; with [smear-cursor](https://github.com/sphamba/smear-cursor.nvim):
+With [smear-cursor](https://github.com/sphamba/smear-cursor.nvim):
 
 ```lua
 vim.api.nvim_create_autocmd("User", {
@@ -291,6 +431,8 @@ vim.api.nvim_create_autocmd("User", {
   end,
 })
 ```
+
+## FAQ
 
 **Can I export to PDF or HTML?** No, it presents the file where it is. The file stays plain Org, so
 your usual export still works for handouts.
