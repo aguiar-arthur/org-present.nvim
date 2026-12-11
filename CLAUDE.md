@@ -45,8 +45,8 @@ tests/unit_spec.lua         pure functions: parse, wrap, markup, colors, runners
 tests/present_spec.lua      a real deck opened in headless Neovim
 docs/                       diagrams/ are LaTeX templates the README offers, with their pictures;
                             demo.org, the deck that shows every feature; record-ghostty.sh
-                            presents it with demo.lua in Ghostty and makes demo-ghostty.gif
-                            and shots/, what the README shows
+                            presents it with demo.lua in Ghostty and makes demo-ghostty.gif,
+                            demo.mp4 (video.swift) and shots/, what the README shows
 .github/workflows/          ci.yml (stylua, tests on Neovim v0.11.0, stable, nightly)
 ```
 
@@ -143,11 +143,10 @@ end
 - snacks.nvim given only a position for a picture saw the link's text after it, drew an anchor
   icon and put the picture one row below. Pass the link's range so the picture takes its place.
 - A browser terminal, such as the one vhs records in, shows no pictures or large titles, so the
-  README's demo and stills (frames of that GIF) come from `docs/record-ghostty.sh` in a real
-  Ghostty (macOS, Screen Recording permission), one still per key. Re-run it when `docs/demo.org`
-  or anything it shows changes; adding or removing a shot moves the frame numbers of the stills. It
-  puts them together with one palette for every frame: a palette per frame mixed colors between
-  frames.
+  README's demo, video and stills come from `docs/record-ghostty.sh` in a real Ghostty (macOS,
+  Screen Recording permission), one still per key. Re-run it when `docs/demo.org` or anything it
+  shows changes; a still the README needs is named in its `shot` line. It puts the GIF's stills
+  together with one palette for every frame: a palette per frame mixed colors between frames.
 - snacks.nvim lays a picture in a line of text over the cells it fits in plus one on each side,
   and adds a taller picture's rows below its line by itself. A formula's stand-in in the text is
   as wide as snacks will draw it (`max_width` two cells less), and a display formula is one row.

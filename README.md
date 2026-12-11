@@ -5,14 +5,16 @@
 **Your notes are already a talk.**
 
 Present an Org file as slides without leaving Neovim:<br>
-big titles, code that runs on the slide, math and pictures, in your own color scheme.
+big titles, code that runs on the slide, math, diagrams and pictures, in your own color scheme.
 
 [![CI](https://github.com/aguiar-arthur/org-present.nvim/actions/workflows/ci.yml/badge.svg)](https://github.com/aguiar-arthur/org-present.nvim/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/aguiar-arthur/org-present.nvim)](https://github.com/aguiar-arthur/org-present.nvim/releases)
 [![Neovim](https://img.shields.io/badge/Neovim-0.11%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
 [![License](https://img.shields.io/github/license/aguiar-arthur/org-present.nvim)](LICENSE)
 
-![A talk in Ghostty: large titles, steps, speaker notes, code run on the slide, pictures, LaTeX math, and a switch to a light theme](docs/demo-ghostty.gif)
+![A whole talk in Ghostty, sped up: titles and subtitles, lists and tables, speaker notes, steps, code running on the slide, math, flowcharts and other diagrams, a slide picker, the file behind the slides and a light theme](docs/demo-ghostty.gif)
+
+The same 44 seconds [as a video](docs/demo.mp4), from [`docs/demo.org`](docs/demo.org).
 
 [Dependencies](#dependencies) · [Install](#install) · [Writing a deck](#writing-a-deck) ·
 [What you get](#what-you-get) · [Commands](#commands) · [Keys](#keys) · [Configure](#configure) ·
@@ -48,15 +50,11 @@ print(table.concat(words, " "):upper())
 #+end_src
 
 #+begin_src bash
-echo "hello from $(basename "$SHELL")"
-#+end_src
-
-#+begin_src python
-print(sum(range(1, 11)))
+sleep 2; echo "hello from $(basename "$SHELL")"
 #+end_src
 ```
 
-![That Org text as a slide: a large title, three code panels, and the output of the Lua and bash blocks under their code](docs/shots/slide-code.png)
+![That Org text as a slide: a large title, two code panels, and the output of each block under its code](docs/shots/slide-code.png)
 
 That is the whole slide: no front matter, no layout, no theme file.
 
@@ -246,21 +244,22 @@ Each level-1 headline is a slide; the presentation starts at the one under the c
 
 ## What you get
 
-### Large titles and headings
+### Titles, subtitles and text
 
 <table>
   <tr>
     <td><img src="docs/shots/slide-cover.png" alt="A cover with its title in very large letters, then the author and date"></td>
-    <td><img src="docs/shots/slide-lists.png" alt="A slide with a large title, large headings, a checklist and a table"></td>
+    <td><img src="docs/shots/slide-text.png" alt="A slide with a large title, a large subtitle, two smaller headings and styled text"></td>
   </tr>
   <tr>
     <td align="center">A cover from <code>#+TITLE</code>, <code>#+AUTHOR</code> and <code>#+DATE</code></td>
-    <td align="center">Large headings, checkboxes and tables</td>
+    <td align="center">Titles and subtitles large, deeper headings as text</td>
   </tr>
 </table>
 
 A slide's title is three rows tall, the headlines one level below it two, and the cover's title
-four. Long titles break between words. `T` switches between large and text while you present.
+four. Deeper ones stay at the size of the text. Long titles break between words, and `T` switches
+between large and text while you present.
 
 <details>
 <summary><b>Choosing the font, text titles and the cache</b></summary>
@@ -293,29 +292,38 @@ installed since.
 
 </details>
 
+### Lists, tables, steps and notes
+
+<table>
+  <tr>
+    <td><img src="docs/shots/slide-lists.png" alt="Bullets, numbers, checkboxes and a table on one slide"></td>
+    <td><img src="docs/shots/slide-notes.png" alt="A slide with its speaker notes open in a box at the bottom"></td>
+  </tr>
+  <tr>
+    <td align="center">Bullets, numbers, checkboxes and tables</td>
+    <td align="center"><code>:NOTES:</code> drawers, shown with <code>N</code></td>
+  </tr>
+</table>
+
+`#+PAUSE` reveals a slide in steps, `#+begin_quote` gets a bar, and the footer keeps the time, the
+progress, the step and the slide count.
+
 ### Code that runs on the slide
 
 `Tab` goes to a block and `r` runs it. A turning mark shows it is running, then the output lands in
 the block's panel, errors in their own color, and `R` clears it. See
 [Running code](#running-code) for the languages.
 
-### Speaker notes and steps
-
-![A slide with its speaker notes open in a box at the bottom, above the footer's timer, progress bar and slide count](docs/shots/slide-notes.png)
-
-`#+PAUSE` reveals a slide in steps. A `:NOTES:` drawer holds what you want to remember and `N`
-shows it. The footer keeps the time, the progress, the step and the slide count.
-
-### Math and pictures
+### Math, in a line and on its own
 
 <table>
   <tr>
-    <td><img src="docs/shots/slide-math.png" alt="A formula inside a line of text and others on rows of their own"></td>
-    <td><img src="docs/shots/slide-picture.png" alt="A diagram shown in place of its Org link"></td>
+    <td><img src="docs/shots/slide-inline-math.png" alt="Formulas inside sentences and list items"></td>
+    <td><img src="docs/shots/slide-math.png" alt="An integral, aligned equations, a matrix and a definition by cases"></td>
   </tr>
   <tr>
-    <td align="center">LaTeX, drawn as it prints</td>
-    <td align="center">A link on its own line shows the picture</td>
+    <td align="center">In a line of text</td>
+    <td align="center">On rows of their own</td>
   </tr>
 </table>
 
@@ -324,9 +332,6 @@ shows it. The footer keeps the time, the progress, the step and the slide count.
 Euler's identity, $e^{i\pi} + 1 = 0$, sits in a line of text.
 
 \[ \int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2} \]
-
-* Architecture
-[[file:images/flow.png]]
 ```
 
 <details>
@@ -346,6 +351,27 @@ line short: a fraction there comes out small.
 ### Diagrams and charts, with LaTeX
 
 Write one in the deck, and it is drawn like a formula:
+
+<table>
+  <tr>
+    <td><img src="docs/shots/slide-diagram.png" alt="A flowchart from a file to large or text titles"></td>
+    <td><img src="docs/shots/slide-sequence.png" alt="A sequence diagram between you, Neovim and a program"></td>
+  </tr>
+  <tr>
+    <td align="center">Flowcharts</td>
+    <td align="center">Sequence diagrams</td>
+  </tr>
+</table>
+<table>
+  <tr>
+    <td><img src="docs/shots/slide-chart.png" alt="A bar chart beside a line chart"></td>
+    <td><img src="docs/shots/slide-gantt.png" alt="A Gantt chart of the week before a talk"></td>
+  </tr>
+  <tr>
+    <td align="center">Charts</td>
+    <td align="center">Gantt charts</td>
+  </tr>
+</table>
 
 ```org
 #+LATEX_HEADER: \usetikzlibrary{positioning}
@@ -392,6 +418,12 @@ magick -density 220 flowchart.pdf -background '#282A36' -alpha remove -alpha off
 ```
 
 `#282A36` is Dracula's background: use your color scheme's, here and in `colors.tex`.
+
+### Pictures
+
+![A diagram shown in place of its Org link, centered on the slide](docs/shots/slide-picture.png)
+
+A link alone on its line, `[[file:images/flow.png]]`, shows the picture in its place.
 
 ### Your color scheme
 
@@ -550,7 +582,8 @@ your usual export still works for handouts.
 ## Contributing
 
 `make test` runs the suite in a headless Neovim and `make lint` checks the style with StyLua. The
-demo and the stills come from `docs/demo.org`, recorded in Ghostty by `docs/record-ghostty.sh`.
+demo, the video and the stills come from `docs/demo.org`, recorded in Ghostty by
+`docs/record-ghostty.sh`.
 
 ## License
 

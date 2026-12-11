@@ -13,7 +13,7 @@ vim.o.hlsearch = false
 vim.cmd.colorscheme("dracula")
 require("orgmode").setup({})
 if pcall(require, "snacks") then
-  require("snacks").setup({ image = { enabled = true } })
+  require("snacks").setup({ image = { enabled = true }, picker = { enabled = true } })
 end
 require("org-present").setup({ width = 96 })
 vim.cmd.runtime("plugin/org-present.lua")
