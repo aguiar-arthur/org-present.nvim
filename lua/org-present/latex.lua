@@ -261,6 +261,16 @@ local repaint = {
     .. "\\tikzstyle{threadstyle}=[draw,fill=.,fill opacity=0.3]}{}{}",
 }
 
+-- Header commands that need a package. The header is added to formulas too,
+-- which load none of them, and one unknown command there fails every one.
+local wanted = {
+  usetikzlibrary = "tikz",
+  tikzset = "tikz",
+  tikzstyle = "tikz",
+  usepgfplotslibrary = "pgfplots",
+  pgfplotsset = "pgfplots",
+}
+
 ---@param spec OrgPresentMath
 ---@return string the LaTeX document of one formula
 function M.source(spec)
@@ -284,6 +294,11 @@ function M.source(spec)
     end
   end
   if spec.header and spec.header ~= "" then
+    for command in spec.header:gmatch("\\(%a+)") do
+      if wanted[command] then
+        source[#source + 1] = "\\usepackage{" .. wanted[command] .. "}"
+      end
+    end
     source[#source + 1] = spec.header
   end
   vim.list_extend(source, {

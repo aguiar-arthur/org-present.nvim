@@ -857,3 +857,19 @@ T.case("diagrams", function()
     "\\usepackage{tikz-cd}\n\\usetikzlibrary{automata}"
   )
 end)
+
+T.case("headers for diagrams, on a formula", function()
+  local latex = require("org-present.latex")
+  local source = latex.source({
+    tex = "x",
+    display = true,
+    header = "\\usetikzlibrary{positioning}\n\\pgfplotsset{compat=newest}",
+    fg = 0,
+    cell = { width = 16, height = 36, scale = 2 },
+  })
+  local tikz = source:find("\\usepackage{tikz}", 1, true)
+  T.eq("present: they bring their packages, so the formula still typesets", {
+    tikz ~= nil and tikz < source:find("\\usetikzlibrary", 1, true),
+    source:find("\\usepackage{pgfplots}", 1, true) ~= nil,
+  }, { true, true })
+end)
