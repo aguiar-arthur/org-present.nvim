@@ -838,6 +838,11 @@ T.case("diagrams", function()
     source:find("pgfplots", 1, true),
     source:find("$\\displaystyle", 1, true),
   }, { true, true })
+  T.eq(
+    "present: and no varwidth, which would cut a wide one off",
+    source:find("varwidth", 1, true),
+    nil
+  )
   source = latex.source({
     tex = "\\begin{tikzpicture}\\begin{axis}\\end{axis}\\end{tikzpicture}",
     env = env,

@@ -255,7 +255,8 @@ end
 -- theme's color: they are told to paint with the text's own color, thinly.
 local repaint = {
   pgfgantt = "\\ganttset{canvas/.append style={fill=none},title/.append style={fill=none},"
-    .. "bar/.append style={fill=.,fill opacity=0.4},group/.append style={fill=.}}",
+    .. "bar/.append style={fill=.,fill opacity=0.4},group/.append style={fill=.},"
+    .. "milestone/.append style={fill=.}}",
   ["pgf-umlsd"] = "\\usepackage{etoolbox}\\apptocmd{\\sequencediagram}{"
     .. "\\tikzstyle{inststyle}=[rectangle,draw,anchor=west,minimum height=0.8cm,minimum width=1.6cm]"
     .. "\\tikzstyle{threadstyle}=[draw,fill=.,fill opacity=0.3]}{}{}",
@@ -277,12 +278,15 @@ function M.source(spec)
   local body = spec.env and spec.tex
     or spec.display and ("$\\displaystyle " .. spec.tex .. "$")
     or ("$" .. spec.tex .. "$")
+  local package = M.diagrams[spec.env or ""]
+  -- varwidth keeps a page as narrow as a line of text, which cuts a wide
+  -- diagram off; a formula needs it for its display environments.
+  local options = package and "preview,border=2pt,12pt" or "preview,varwidth,border=2pt,12pt"
   local source = {
-    "\\documentclass[preview,varwidth,border=2pt,12pt]{standalone}",
+    "\\documentclass[" .. options .. "]{standalone}",
     "\\usepackage{amsmath,amssymb}",
     "\\usepackage{xcolor}",
   }
-  local package = M.diagrams[spec.env or ""]
   if package then
     source[#source + 1] = "\\usepackage{" .. package .. "}"
     source[#source + 1] = repaint[package]
