@@ -84,7 +84,8 @@ middle of the room below the title.
 LaTeX math is drawn as it would print (|org-present-math|): `$…$` and
 `\(…\)` in a line of text, `\[…\]`, `$$…$$` and math environments
 (`\begin{equation}`, `align`, `gather`, `multline`, starred too) on their
-own rows.
+own rows. A diagram written in the slide is drawn the same way
+(|org-present-diagrams|).
 
 ==============================================================================
 4. RUNNING CODE                                         *org-present-run*
@@ -179,6 +180,19 @@ is its LaTeX on a `math` panel.
 `math = false` keeps every formula as text. As in Org mode, a file's
 `#+STARTUP: latexpreview` draws them over that, and `#+STARTUP:
 nolatexpreview` keeps that file's formulas as text.
+
+Diagrams ~
+                                                        *org-present-diagrams*
+`\begin{tikzpicture}`, `tikzcd`, `forest`, `ganttchart`, `sequencediagram`
+and `circuitikz` environments are drawn as pictures, in the text's color on a
+clear background, shrunk to fit the slide. The package of each is loaded for
+it, with `pgfplots` for an `axis` and `pgf-pie` for a `\pie`. As in Org mode,
+`#+LATEX_HEADER:` and `#+LATEX_HEADER_EXTRA:` lines are added to what LaTeX
+typesets, formulas too: >org
+  #+LATEX_HEADER: \usetikzlibrary{positioning,automata}
+<
+A diagram LaTeX cannot draw shows its source on a `diagram` panel, under what
+LaTeX said; so does every diagram where formulas are text.
 
 A runner is a command list, run as `{ ..., code }`, or a function
 `fun(code, { dir, lang })` that returns `{ code, stdout?, stderr? }` (the

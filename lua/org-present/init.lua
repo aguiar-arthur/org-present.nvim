@@ -272,7 +272,13 @@ local function formula_pen(state)
   end
   local hl = vim.api.nvim_get_hl(0, { name = "OrgPresentMath", link = false })
   local normal = vim.api.nvim_get_hl(0, { name = "OrgPresentNormal", link = false })
-  return { cell = lettering.cell(), fg = hl.fg or normal.fg or 0xffffff }
+  return {
+    cell = lettering.cell(),
+    fg = hl.fg or normal.fg or 0xffffff,
+    header = state.header,
+    -- A tall diagram is shrunk to leave room for its slide's title and text.
+    rows = math.max(1, math.floor(vim.api.nvim_win_get_height(state.win.win) * 0.65)),
+  }
 end
 
 -- A formula made into a picture stands in the slide's text as a run of
@@ -301,10 +307,22 @@ end
 local function formulas(rows, pen, width, redraw, found)
   local out, fence, i = {}, nil, 1
   local function picture(tex, display, env)
-    local spec = pen and { tex = tex, display = display, env = env, fg = pen.fg, cell = pen.cell }
-    local path = spec and latex.get(spec, redraw)
+    local spec = pen
+      and {
+        tex = tex,
+        display = display,
+        env = env,
+        header = pen.header,
+        fg = pen.fg,
+        cell = pen.cell,
+      }
+    -- A diagram that fails redraws too, to say why.
+    local path = spec
+      and latex.get(spec, redraw and function(made)
+        redraw(made or latex.diagrams[env or ""])
+      end)
     local size = path and latex.size(path)
-    return size and { path = path, size = size }
+    return size and { path = path, size = size }, spec
   end
   while i <= #rows do
     local row = rows[i]
@@ -320,10 +338,14 @@ local function formulas(rows, pen, width, redraw, found)
       fence = kind
       out[#out + 1] = row
     elseif last then
-      local made = picture(tex, true, env)
+      local made, spec = picture(tex, true, env)
       if made then
         local cell = pen.cell
-        local scale = math.min(1, width * cell.width / made.size.width)
+        local scale = math.min(
+          1,
+          width * cell.width / made.size.width,
+          pen.rows * cell.height / made.size.height
+        )
         found[#found + 1] = {
           path = made.path,
           inline = false,
@@ -333,9 +355,11 @@ local function formulas(rows, pen, width, redraw, found)
         -- One row: snacks.nvim adds the picture's other rows below it.
         out[#out + 1] = vim.fn.nr2char(MARK + #found)
       else
-        out[#out + 1] = "#+begin_math"
+        local kind = latex.diagrams[env or ""] and "diagram" or "math"
+        out[#out + 1] = "#+begin_" .. kind
+        out[#out + 1] = kind == "diagram" and spec and latex.failure(spec) or nil
         vim.list_extend(out, vim.split(tex, "\n"))
-        out[#out + 1] = "#+end_math"
+        out[#out + 1] = "#+end_" .. kind
       end
       i = last
     elseif row:match("^%s*|") or row:match("^%*+%s") then
@@ -884,6 +908,7 @@ function M.start(opts)
     return not startup.nolatexpreview and (startup.latexpreview or config.math)
   end
   state.math = math_on(source_lines)
+  state.header = slides.latex_headers(source_lines)
   for i, slide in ipairs(parsed) do
     if slide.row <= row then
       state.index = i
@@ -1054,6 +1079,7 @@ function M.start(opts)
       local saved = vim.api.nvim_buf_get_lines(source_buf, 0, -1, false)
       state.slides = slides.parse(saved, config.level)
       state.math = math_on(saved)
+      state.header = slides.latex_headers(saved)
       if #state.slides == 0 then
         state.win:close()
         return

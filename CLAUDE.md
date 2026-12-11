@@ -35,7 +35,8 @@ lua/org-present/colors.lua  highlight groups derived from the color scheme
 lua/org-present/cursor.lua  hides the cursor on a slide until the presenter moves it
 lua/org-present/lettering.lua  large titles: text drawn by magick into a cached picture; the
                             queue that makes every cached picture
-lua/org-present/latex.lua   LaTeX math: find formulas, draw them (LaTeX, then magick), or text
+lua/org-present/latex.lua   LaTeX math and diagrams: find them, draw them (LaTeX, then magick),
+                            or text
 lua/org-present/window.lua  floating window with backdrop, resize and close handling
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua

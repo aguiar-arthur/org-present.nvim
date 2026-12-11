@@ -329,7 +329,8 @@ function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
       if kind == "quote" then
         quote(i, to)
       else
-        panel(i, to, kind == "src" and label or kind == "math" and "math" or "")
+        local named = (kind == "math" or kind == "diagram") and kind or ""
+        panel(i, to, kind == "src" and label or named)
       end
       i, head = to, nil
     elseif image then

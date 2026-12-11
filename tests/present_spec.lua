@@ -537,7 +537,9 @@ local function math_deck(lines, opts, ready)
     return { width = 16, height = 36, scale = 2 }
   end)
   T.stub(latex, "get", function(spec)
-    return "/math/" .. spec.tex
+    if not spec.tex:find("broken", 1, true) then
+      return "/math/" .. spec.tex
+    end
   end)
   T.stub(latex, "size", function(path)
     return path:find("int", 1, true) and { width = 160, height = 108 }
@@ -771,4 +773,37 @@ T.case("a block shows that it is running", function()
     {}
   )
   press("q")
+end)
+
+T.case("a diagram on a slide", function()
+  local lines = {
+    "#+LATEX_HEADER: \\usetikzlibrary{calc}",
+    "* Flow",
+    "\\begin{tikzpicture}",
+    "  \\draw (0,0) -- (1,1);",
+    "\\end{tikzpicture}",
+  }
+  local latex = require("org-present.latex")
+  local asked
+  T.stub(latex, "path", function(spec)
+    asked = spec
+    return "/diagram"
+  end)
+  local placed = math_deck(lines, {}, true)
+  T.eq("it is a picture over its stand-in", #placed, 1)
+  local _, text = math_deck(lines, {}, false)
+  T.eq("without LaTeX or pictures it is a diagram panel with its source", {
+    vim.list_contains(text, "#+begin_diagram"),
+    vim.list_contains(text, "  \\draw (0,0) -- (1,1);"),
+  }, { true, true })
+  T.stub(latex, "failure", function()
+    return "! Undefined control sequence."
+  end)
+  lines[4] = "  \\broken"
+  local made, panel = math_deck(lines, {}, true)
+  T.eq("one LaTeX cannot draw is its source, under what LaTeX said", {
+    #made,
+    vim.list_contains(panel, "! Undefined control sequence."),
+    vim.list_contains(panel, "  \\broken"),
+  }, { 0, true, true })
 end)

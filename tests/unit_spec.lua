@@ -813,3 +813,47 @@ T.case("LaTeX formulas", function()
     false
   )
 end)
+
+T.case("diagrams", function()
+  local latex = require("org-present.latex")
+  local rows = { "\\begin{tikzpicture}[scale=2]", "  \\draw (0,0) -- (1,1);", "\\end{tikzpicture}" }
+  local last, tex, env = latex.block(rows, 1)
+  T.eq(
+    "present: a tikzpicture is drawn like a display formula",
+    { last, env },
+    { 3, "tikzpicture" }
+  )
+  local cell = { width = 16, height = 36, scale = 2 }
+  local source = latex.source({
+    tex = tex,
+    env = env,
+    display = true,
+    header = "\\usetikzlibrary{calc}",
+    fg = 0,
+    cell = cell,
+  })
+  T.eq("present: with its package and the file's headers, not in math mode", {
+    source:find("\\usepackage{tikz}", 1, true) ~= nil,
+    source:find("\\usetikzlibrary{calc}", 1, true) ~= nil,
+    source:find("pgfplots", 1, true),
+    source:find("$\\displaystyle", 1, true),
+  }, { true, true })
+  source = latex.source({
+    tex = "\\begin{tikzpicture}\\begin{axis}\\end{axis}\\end{tikzpicture}",
+    env = env,
+    display = true,
+    fg = 0,
+    cell = cell,
+  })
+  T.eq("present: a chart brings pgfplots", source:find("{pgfplots}", 1, true) ~= nil, true)
+  T.eq(
+    "present: the file's LaTeX headers, in order",
+    require("org-present.slides").latex_headers({
+      "#+TITLE: T",
+      "#+LATEX_HEADER: \\usepackage{tikz-cd}",
+      "* A",
+      "#+latex_header_extra: \\usetikzlibrary{automata}",
+    }),
+    "\\usepackage{tikz-cd}\n\\usetikzlibrary{automata}"
+  )
+end)

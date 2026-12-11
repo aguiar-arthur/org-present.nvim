@@ -115,6 +115,19 @@ function M.startup(lines)
   return words
 end
 
+---@param lines string[]
+---@return string the file's #+LATEX_HEADER lines, which Org adds to what LaTeX typesets
+function M.latex_headers(lines)
+  local headers = {}
+  for _, line in ipairs(lines) do
+    local key, value = keyword(line)
+    if key == "latex_header" or key == "latex_header_extra" then
+      headers[#headers + 1] = value
+    end
+  end
+  return table.concat(headers, "\n")
+end
+
 function M.parse(lines, level)
   level = level or 1
   local first = #lines + 1

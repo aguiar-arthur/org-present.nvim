@@ -12,6 +12,7 @@ local M = {}
 ---@field tex string the formula without its delimiters, or a whole environment
 ---@field display boolean a formula on its own lines, or one in a line of text
 ---@field env? string the environment a display formula is written in, such as `align`
+---@field header? string the file's #+LATEX_HEADER lines
 ---@field fg integer color of the formula
 ---@field cell { width: integer, height: integer, scale: number } a terminal cell, in pixels
 
@@ -26,6 +27,16 @@ for _, name in ipairs({ "equation", "align", "gather", "multline", "eqnarray", "
   M.environments[name .. "*"] = true
 end
 M.environments.displaymath = true
+
+-- Environments that draw a diagram, and the package each one is in.
+M.diagrams = {
+  tikzpicture = "tikz",
+  tikzcd = "tikz-cd",
+  forest = "forest",
+  ganttchart = "pgfgantt",
+  sequencediagram = "pgf-umlsd",
+  circuitikz = "circuitikz",
+}
 
 ---@param line string
 ---@return { first: integer, last: integer, tex: string }[] formulas in a line of text, by byte
@@ -110,7 +121,7 @@ function M.block(rows, i)
     return upto("%$%$", rest)
   end
   local env = row:match("^%s*\\begin{([%a*]+)}")
-  if env and M.environments[env] then
+  if env and (M.environments[env] or M.diagrams[env]) then
     local close = "\\end{" .. env .. "}"
     for j = i, #rows do
       if rows[j]:find(close, 1, true) then
@@ -240,22 +251,49 @@ function M.ready()
   return M.engine() ~= nil and lettering.ready()
 end
 
+-- Packages that paint white under their drawings, which hides text in a dark
+-- theme's color: they are told to paint with the text's own color, thinly.
+local repaint = {
+  pgfgantt = "\\ganttset{canvas/.append style={fill=none},title/.append style={fill=none},"
+    .. "bar/.append style={fill=.,fill opacity=0.4},group/.append style={fill=.}}",
+  ["pgf-umlsd"] = "\\usepackage{etoolbox}\\apptocmd{\\sequencediagram}{"
+    .. "\\tikzstyle{inststyle}=[rectangle,draw,anchor=west,minimum height=0.8cm,minimum width=1.6cm]"
+    .. "\\tikzstyle{threadstyle}=[draw,fill=.,fill opacity=0.3]}{}{}",
+}
+
 ---@param spec OrgPresentMath
 ---@return string the LaTeX document of one formula
 function M.source(spec)
   local body = spec.env and spec.tex
     or spec.display and ("$\\displaystyle " .. spec.tex .. "$")
     or ("$" .. spec.tex .. "$")
-  return table.concat({
+  local source = {
     "\\documentclass[preview,varwidth,border=2pt,12pt]{standalone}",
     "\\usepackage{amsmath,amssymb}",
     "\\usepackage{xcolor}",
+  }
+  local package = M.diagrams[spec.env or ""]
+  if package then
+    source[#source + 1] = "\\usepackage{" .. package .. "}"
+    source[#source + 1] = repaint[package]
+    if spec.tex:find("axis}", 1, true) then
+      source[#source + 1] = "\\usepackage{pgfplots}\\pgfplotsset{compat=newest}"
+    end
+    if spec.tex:find("\\pie[%[{%s]") then
+      source[#source + 1] = "\\usepackage{pgf-pie}"
+    end
+  end
+  if spec.header and spec.header ~= "" then
+    source[#source + 1] = spec.header
+  end
+  vim.list_extend(source, {
     "\\begin{document}",
     ("\\color[HTML]{%06X}"):format(spec.fg),
     body,
     "\\end{document}",
     "",
-  }, "\n")
+  })
+  return table.concat(source, "\n")
 end
 
 -- The PDF is drawn at the density that makes LaTeX's 12pt the font size
@@ -302,6 +340,14 @@ function M.path(spec)
   return vim.fs.joinpath(lettering.dir(), vim.fn.sha256(key .. M.source(spec)):sub(1, 32) .. ".png")
 end
 
+local failures = {}
+
+---@param spec OrgPresentMath
+---@return string? what LaTeX said of a formula or diagram it could not typeset
+function M.failure(spec)
+  return failures[M.path(spec)]
+end
+
 ---@param spec OrgPresentMath
 ---@param done? fun(path?: string) called once the picture is made, or failed (nil)
 ---@return string? the picture, if it is made already
@@ -325,7 +371,11 @@ function M.get(spec, done)
     end
     vim.system(engine, { cwd = dir, timeout = 30000 }, function(latex)
       if latex.code ~= 0 then
-        return over(false)
+        local said = (latex.stdout or "") .. "\n" .. (latex.stderr or "")
+        return vim.schedule(function()
+          failures[M.path(spec)] = said:match("\n(! [^\n]*)") or said:match("(error: [^\n]*)")
+          over(false)
+        end)
       end
       vim.schedule(function()
         local pdf = vim.fs.joinpath(dir, "formula.pdf")
