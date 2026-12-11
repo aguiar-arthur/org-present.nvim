@@ -213,7 +213,9 @@ print(vim.version())
 
 **2. Present it:** `:OrgPresent`. `n` / `p` move, `r` runs code, `?` lists every key, `q` ends.
 
-Want to see everything first? Present [`docs/demo.org`](docs/demo.org).
+Want to see everything first? Present [`docs/demo.org`](docs/demo.org). To write your own,
+[`COOKBOOK.md`](COOKBOOK.md) has a slide to copy for each thing a deck can do, for you or for an AI
+agent.
 
 ## Writing a deck
 

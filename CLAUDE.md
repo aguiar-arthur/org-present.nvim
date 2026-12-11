@@ -11,6 +11,7 @@ color scheme. It parses the `.org` text itself; nvim-orgmode and snacks.nvim are
 |---|---|
 | [README.md](README.md) | What users see: install, features, pictures, configure, FAQ |
 | [doc/org-present.txt](doc/org-present.txt) | The reference: keys, slide syntax, runners, setup, colors, events |
+| [COOKBOOK.md](COOKBOOK.md) | How to write slides: an example to copy for each thing a deck can do |
 | `lua/org-present/config.lua` | The option types (`OrgPresentConfig`) and defaults |
 
 ## Commands
@@ -118,7 +119,7 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
 |---|---|
 | an option (new, default, meaning) | `config.lua` types and defaults, help file SETUP, README Configure |
 | a key or action | `config.lua`, the `?` popup, help file KEYS, README |
-| slide syntax (keywords, drawers, blocks) | help file WRITING SLIDES, README Features |
+| slide syntax (keywords, drawers, blocks) | help file WRITING SLIDES, README Features, `COOKBOOK.md` |
 | a runner or how code runs | `run.lua`, help file RUNNING CODE |
 | a highlight group | `colors.lua`, help file COLORS |
 | an event, `current()` / `run()`, or the `blocks` hook | help file EXTENDING |
