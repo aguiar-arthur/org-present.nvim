@@ -14,7 +14,7 @@ big titles, code that runs on the slide, math and pictures, in your own color sc
 
 ![A talk in Ghostty: large titles, steps, speaker notes, code run on the slide, pictures, LaTeX math, and a switch to a light theme](docs/demo-ghostty.gif)
 
-[Requirements](#requirements) · [Install](#install) · [Writing a deck](#writing-a-deck) ·
+[Dependencies](#dependencies) · [Install](#install) · [Writing a deck](#writing-a-deck) ·
 [What you get](#what-you-get) · [Commands](#commands) · [Keys](#keys) · [Configure](#configure) ·
 [Troubleshooting](#troubleshooting)
 
@@ -60,7 +60,7 @@ print(sum(range(1, 11)))
 
 That is the whole slide: no front matter, no layout, no theme file.
 
-## Requirements
+## Dependencies
 
 **Neovim 0.11 or newer is the only thing you must have.** Slides, code, notes, steps and themes work
 with it alone. Everything else adds a feature, and each has a fallback:
@@ -68,33 +68,85 @@ with it alone. Everything else adds a feature, and each has a fallback:
 | For | You need | Without it |
 |---|---|---|
 | Pictures on slides | [snacks.nvim](https://github.com/folke/snacks.nvim), ImageMagick and a [terminal that shows pictures](#terminals) | a label with the picture's name |
-| Large titles and headings | what pictures need, and a font (see below) | titles are text on a colored band |
-| LaTeX math | what pictures need, a TeX (`pdflatex` or `tectonic`) and Ghostscript | formulas are text, with Unicode symbols |
-| Running code | the language's program (see [Running code](#running-code)) | the panel says it is not installed |
+| Large titles and headings | what pictures need, and a font | titles are text on a colored band |
+| LaTeX math and diagrams | what pictures need, a TeX and Ghostscript | formulas are text, diagrams show their source |
+| Running code | the language's program | the panel says it is not installed |
 | Org colors inside slides | [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) | plainer text |
 
-**On macOS**, everything at once with Homebrew:
+**On macOS**, everything for pictures, titles, math and diagrams with Homebrew:
 
 ```sh
 brew install imagemagick fontconfig ghostscript
 brew install --cask ghostty mactex-no-gui
 ```
 
-| Program | What it does here |
-|---|---|
-| `magick` (ImageMagick) | draws titles, headings and formulas, and converts pictures |
-| `fc-match` (fontconfig) | finds the titles' font by name; not needed if `title_font` is a font file |
-| `gs` (Ghostscript) | lets ImageMagick read the PDF that LaTeX makes; ImageMagick does not install it |
-| `pdflatex` (MacTeX, TeX Live) or `tectonic` | typesets formulas |
-
-A minimal TeX, such as BasicTeX, may also need `sudo tlmgr install standalone varwidth preview`.
-On Linux, install the same programs with your package manager.
-
 To see what is missing:
 
 ```sh
 for c in magick fc-match gs pdflatex; do command -v $c >/dev/null || echo "missing: $c"; done
 ```
+
+On Linux, install the same programs with your package manager.
+
+### Neovim plugins
+
+| Plugin | What org-present uses it for | Needed |
+|---|---|---|
+| [snacks.nvim](https://github.com/folke/snacks.nvim) | its image module puts pictures, titles and formulas on the slide, and asks the terminal what it can show | for anything drawn as a picture |
+| [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) | colors the Org text inside a slide | no |
+
+### Programs
+
+| Program | Comes from | What it does here |
+|---|---|---|
+| `magick` | ImageMagick | draws titles and headings; turns LaTeX's PDF into a picture of the right size; snacks.nvim reads and converts pictures with it |
+| `gs` | Ghostscript | ImageMagick reads LaTeX's PDF through it, and does not install it |
+| `fc-match` | fontconfig | finds the titles' font by name; not needed if `title_font` is a font file |
+| `pdflatex` | MacTeX or TeX Live | typesets formulas and diagrams |
+| `tectonic` | Tectonic | used instead when there is no `pdflatex`; it downloads packages as it needs them |
+| `bash`, `sh`, `zsh` | macOS | run shell blocks |
+| `python3`, `node`, `ruby` | Python, Node.js, Ruby | run blocks in those languages |
+| `bb` | [babashka](https://babashka.org) | runs Clojure blocks |
+
+Lua blocks need no program: they run inside Neovim.
+
+### Inside MacTeX
+
+For each formula or diagram, org-present writes a small LaTeX document and runs
+`pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error` on it. This is all it takes from
+the TeX distribution:
+
+| What | `tlmgr` package | Used |
+|---|---|---|
+| `pdflatex` | comes with every TeX | always |
+| `standalone` class, which crops the page to the drawing | `standalone` | always |
+| `preview.sty` and `varwidth.sty`, for the class's options | `preview`, `varwidth` | always |
+| `amsmath`, `amssymb` | `amsmath`, `amsfonts` | always |
+| `xcolor`, to draw in your theme's color | `xcolor` | always |
+| `tikz` | `pgf` | `tikzpicture` |
+| `tikz-cd` | `tikz-cd` | `tikzcd` |
+| `forest` | `forest` | `forest` |
+| `pgfgantt` | `pgfgantt` | `ganttchart` |
+| `pgf-umlsd`, `etoolbox` | `pgf-umlsd`, `etoolbox` | `sequencediagram` |
+| `circuitikz` | `circuitikz` | `circuitikz` |
+| `pgfplots` | `pgfplots` | a `tikzpicture` with an `axis` |
+| `pgf-pie` | `pgf-pie` | a `tikzpicture` with `\pie` |
+
+MacTeX has all of them. With a minimal TeX, such as BasicTeX:
+
+```sh
+sudo tlmgr install standalone preview varwidth amsmath amsfonts xcolor \
+  pgf tikz-cd forest pgfgantt pgf-umlsd etoolbox circuitikz pgfplots pgf-pie
+```
+
+Your own `#+LATEX_HEADER` lines may ask for more.
+
+### For working on the plugin
+
+`make test` needs only Neovim; `make lint` needs [StyLua](https://github.com/JohnnyMorganz/StyLua).
+Recording the demo (`docs/record-ghostty.sh`) needs macOS, Ghostty with the Screen Recording
+permission, ImageMagick, `swiftc` (Xcode command line tools), and nvim-orgmode, dracula.nvim and
+snacks.nvim in `.demo/`.
 
 ### Terminals
 
@@ -186,6 +238,8 @@ Each level-1 headline is a slide; the presentation starts at the one under the c
 | `[[file:diagram.png]]` alone on a line | the picture (png, jpg, gif, webp), path relative to the file |
 | `$e^{i\pi}$`, `\(…\)` | math in a line of text |
 | `\[…\]`, `$$…$$`, `\begin{align}` … | math on its own rows |
+| `\begin{tikzpicture}` … | a [diagram](#diagrams-and-charts-with-latex) |
+| `#+LATEX_HEADER: …` | added to what LaTeX typesets |
 | `COMMENT` headline, `:noexport:` tag | left out of the deck |
 | other drawers, `#+KEY:` lines, TODO keywords, priorities | not shown |
 | `#+STARTUP: latexpreview` / `nolatexpreview` | math drawn, or kept as text, for this file |
@@ -291,52 +345,53 @@ line short: a fraction there comes out small.
 
 ### Diagrams and charts, with LaTeX
 
-Anything LaTeX can draw can be on a slide. Write it in a `.tex` file, make a PNG of it, and link the
-PNG in the deck:
+Write one in the deck, and it is drawn like a formula:
+
+```org
+#+LATEX_HEADER: \usetikzlibrary{positioning}
+
+* How a deck is shown
+\begin{tikzpicture}[every node/.style={draw, rounded corners, minimum height=8mm}]
+  \node (a) {talk.org};
+  \node[right=of a] (b) {slides};
+  \draw[->] (a) -- (b);
+\end{tikzpicture}
+```
+
+| In a slide | Draws |
+|---|---|
+| `\begin{tikzpicture}` | flowcharts, state machines, mind maps, anything TikZ; charts with an `axis` (pgfplots), pies with `\pie` |
+| `\begin{sequencediagram}` | sequence diagrams |
+| `\begin{forest}` | trees |
+| `\begin{ganttchart}` | Gantt charts |
+| `\begin{tikzcd}` | commutative diagrams |
+| `\begin{circuitikz}` | electric circuits |
+
+A diagram takes your theme's text color on a clear background, and is shrunk to fit the slide.
+`#+LATEX_HEADER` lines add libraries, packages and your own commands, as in Org mode, to diagrams and
+formulas alike. If LaTeX cannot draw one, the slide shows its source under what LaTeX said. Inside
+`#+begin_src latex` it stays code.
+
+**With colors of your own**, build the picture yourself and link it. These six start from a
+[template](docs/diagrams), already in Dracula's colors:
 
 ![Six diagrams in Dracula colors: a flowchart, a sequence diagram, a state machine, a bar chart, a tree and a Gantt chart](docs/diagrams/overview.png)
 
-| Kind | LaTeX package | Template |
-|---|---|---|
-| Flowchart | `tikz` | [`flowchart.tex`](docs/diagrams/flowchart.tex) |
-| Sequence diagram | `pgf-umlsd` | [`sequence.tex`](docs/diagrams/sequence.tex) |
-| State machine | `tikz`, `automata` library | [`state.tex`](docs/diagrams/state.tex) |
-| Bar, line and scatter charts, histograms | `pgfplots` | [`bars.tex`](docs/diagrams/bars.tex) |
-| Tree | `forest` | [`tree.tex`](docs/diagrams/tree.tex) |
-| Gantt chart | `pgfgantt` | [`gantt.tex`](docs/diagrams/gantt.tex) |
-| Commutative diagram | `tikz-cd` | |
-| Pie chart | `pgf-pie` | |
-| Electric circuit | `circuitikz` | |
-| Mind map | `tikz`, `mindmap` library | |
-
-Copy a template with [`colors.tex`](docs/diagrams/colors.tex) beside your deck, edit it, and build:
+Copy [`flowchart.tex`](docs/diagrams/flowchart.tex), [`sequence.tex`](docs/diagrams/sequence.tex),
+[`state.tex`](docs/diagrams/state.tex), [`bars.tex`](docs/diagrams/bars.tex),
+[`tree.tex`](docs/diagrams/tree.tex) or [`gantt.tex`](docs/diagrams/gantt.tex), with
+[`colors.tex`](docs/diagrams/colors.tex), beside your deck, edit it, and:
 
 ```sh
 pdflatex flowchart.tex
 magick -density 220 flowchart.pdf -background '#282A36' -alpha remove -alpha off flowchart.png
 ```
 
-`#282A36` is Dracula's background: use your color scheme's, here and in `colors.tex`, so the picture
-sits on the slide with no frame. Then:
-
 ```org
-* How a deck is shown
 [[file:flowchart.png]]
 ```
 
-![A flowchart: talk.org is parsed, and a decision on pictures leads to large or text titles](docs/diagrams/flowchart.png)
-
-MacTeX has all of these. A minimal TeX may need
-`sudo tlmgr install standalone pgf pgfplots pgf-umlsd pgfgantt forest`.
-
-**Straight in the deck.** TikZ cannot be written in a slide: formulas are typeset with `amsmath`
-alone. Simple flows can, as math, with nothing to build:
-
-```org
-\[ \text{talk.org} \xrightarrow{\text{parse}} \text{slides} \xrightarrow{\text{draw}} \text{screen} \]
-```
-
-Matrices, `cases` and arrays work the same way.
+`#282A36` is Dracula's background: use your color scheme's, here and in `colors.tex`.
 
 ### Your color scheme
 
@@ -460,7 +515,7 @@ and shows how to write a `blocks` function.
 
 | What you see | What to do |
 |---|---|
-| Titles are text | check [Requirements](#requirements) and [Terminals](#terminals); `T` warns when something is missing |
+| Titles are text | check [Dependencies](#dependencies) and [Terminals](#terminals); `T` warns when something is missing |
 | Titles in the wrong font, or still text | compare `title_font` with `fc-list : family`, or give a font file |
 | Formulas are text | install a TeX and Ghostscript; a formula LaTeX cannot typeset stays text too |
 | You installed something and nothing changed | `:OrgPresentClearCache` |
