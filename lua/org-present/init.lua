@@ -54,6 +54,23 @@ local function panel_at(state, row)
   end)
 end
 
+local function paint_output(state, panel)
+  local rows = (state.outputs[state.index] or {})[panel.from]
+  if not rows or panel.to - panel.from <= 1 then
+    return
+  end
+  state.marks[panel.from] = vim.api.nvim_buf_set_extmark(state.win.buf, ns, panel.to - 2, 0, {
+    id = state.marks[panel.from],
+    virt_lines = draw.output(
+      vim.tbl_map(function(row)
+        return { row }
+      end, rows),
+      panel.w
+    ),
+    priority = 150,
+  })
+end
+
 local function restyle(state)
   local buf = state.win.buf
   if not vim.api.nvim_buf_is_valid(buf) then
@@ -494,7 +511,7 @@ local function render(state, keep)
   end
   state.first = math.min(#lines, first)
   local buf = state.win.buf
-  state.panels, state.styled, state.stops = {}, {}, {}
+  state.panels, state.styled, state.stops, state.marks = {}, {}, {}, {}
   clean(buf)
   state.win:set_lines(lines)
   for row, chunks in pairs(decor) do
@@ -544,18 +561,7 @@ local function render(state, keep)
     end
     place_formulas(buf, lines, first, found, lettered)
     for _, panel in ipairs(state.panels) do
-      local rows = (state.outputs[state.index] or {})[panel.from]
-      if rows and panel.to - panel.from > 1 then
-        vim.api.nvim_buf_set_extmark(buf, ns, panel.to - 2, 0, {
-          virt_lines = draw.output(
-            vim.tbl_map(function(row)
-              return { row }
-            end, rows),
-            panel.w
-          ),
-          priority = 150,
-        })
-      end
+      paint_output(state, panel)
     end
   end
   for _, big in ipairs(lettered) do
@@ -688,9 +694,50 @@ local function run_block(state)
     show_rows({ { ("No runner for %q"):format(panel.lang), "OrgPresentError" } })
     return
   end
-  show_rows({ { "…", "OrgPresentTime" } })
+  -- Running it again, clearing it or saving the file drops the result of
+  -- the run before: only the token in `runs` is waited for.
+  local slot, token = index .. ":" .. key, {}
+  state.runs[slot] = token
+  local timer, started, tick = vim.uv.new_timer(), vim.uv.hrtime(), 0
+  local function stop()
+    if not timer:is_closing() then
+      timer:stop()
+      timer:close()
+    end
+  end
+  local function waiting()
+    local seconds = math.floor((vim.uv.hrtime() - started) / 1e9)
+    return { { draw.running(tick, seconds), "OrgPresentTime" } }
+  end
+  show_rows(waiting())
+  timer:start(
+    100,
+    100,
+    vim.schedule_wrap(function()
+      if timer:is_closing() then
+        return
+      end
+      if state.runs[slot] ~= token or active ~= state then
+        stop()
+        return
+      end
+      tick = tick + 1
+      state.outputs[index][key] = waiting()
+      local drawn = state.index == index
+        and vim.iter(state.panels):find(function(p)
+          return p.from == key
+        end)
+      if drawn then
+        paint_output(state, drawn)
+      end
+    end)
+  )
   run.exec(runner, code, { dir = state.dir, lang = panel.lang }, function(result)
-    show_rows(run.lines(result))
+    stop()
+    if state.runs[slot] == token then
+      state.runs[slot] = nil
+      show_rows(run.lines(result))
+    end
   end)
 end
 
@@ -827,6 +874,8 @@ function M.start(opts)
     panels = {},
     styled = {},
     outputs = {},
+    runs = {},
+    marks = {},
     titles = opts.titles or config.titles,
   }
   -- #+STARTUP: latexpreview / nolatexpreview, as Org mode reads them.
@@ -911,6 +960,7 @@ function M.start(opts)
     end,
     clear = function()
       state.outputs[state.index] = nil
+      state.runs = {}
       render(state, true)
     end,
     edit = function(win)
@@ -1013,7 +1063,7 @@ function M.start(opts)
           state.index = i
         end
       end
-      state.outputs = {}
+      state.outputs, state.runs = {}, {}
       go(state.index, state.step)
     end,
   })

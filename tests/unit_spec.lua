@@ -183,7 +183,13 @@ end)
 T.case("code output on a slide", function()
   local draw = require("org-present.draw")
   local rows = draw.output({ { { "hello", "Ok" } }, { { "", "Ok" } } }, 12)
-  T.eq("present: output sits in the panel, padded to its shadow, trailing blanks dropped", rows, {
+  T.eq("present: output sits in the panel under a row of air, trailing blanks dropped", rows, {
+    {
+      { "  ", "OrgPresentCode" },
+      { "", nil },
+      { "          ", "OrgPresentCode" },
+      { "▌", "OrgPresentShadow" },
+    },
     {
       { "  ", "OrgPresentCode" },
       { "hello", "Ok" },
@@ -193,8 +199,14 @@ T.case("code output on a slide", function()
   })
   T.eq(
     "present: output wider than the panel ends in an ellipsis",
-    draw.output({ { { "abcdefghijklmno", "Ok" } } }, 12)[1][2][1],
+    draw.output({ { { "abcdefghijklmno", "Ok" } } }, 12)[2][2][1],
     "abcdefghi…"
+  )
+  T.eq("present: nothing printed, no row of air", draw.output({}, 12), {})
+  T.eq(
+    "present: while it runs, a mark that turns and then the seconds",
+    { draw.running(0, 0), draw.running(11, 3) },
+    { "⠋ running", "⠙ running 3s" }
   )
 end)
 

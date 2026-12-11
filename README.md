@@ -156,8 +156,8 @@ installed since.
 
 ### Code that runs on the slide
 
-`Tab` goes to a block and `r` runs it; the output lands in the block's panel, errors in their own
-color, and `R` clears it. Built in: **Lua** (inside Neovim), **bash**, **sh**, **zsh**,
+`Tab` goes to a block and `r` runs it; a turning mark shows it is running, then the output lands in
+the block's panel, errors in their own color, and `R` clears it. Built in: **Lua** (inside Neovim), **bash**, **sh**, **zsh**,
 **Python**, **JavaScript** (Node), **Ruby** and **Clojure** (babashka). Commands run in the deck's
 folder with a 30 second limit. [Add your own](#configure) for any other language. Output drawn by
 another plugin, such as [sniprun](https://github.com/michaelb/sniprun), shows in the panel too.

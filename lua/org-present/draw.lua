@@ -149,6 +149,16 @@ function M.image(line, dir)
   return target:sub(1, 1) == "/" and target or vim.fs.normalize(dir .. "/" .. target)
 end
 
+local frames = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
+
+---@param tick integer
+---@param seconds integer since the program started
+---@return string what a block shows while it runs
+function M.running(tick, seconds)
+  local text = frames[tick % #frames + 1] .. " running"
+  return seconds > 0 and ("%s %ds"):format(text, seconds) or text
+end
+
 function M.output(rows, w)
   local out = {}
   for _, row in ipairs(rows) do
@@ -161,6 +171,10 @@ function M.output(rows, w)
   end
   while out[#out] and out[#out].text:match("^%s*$") do
     table.remove(out)
+  end
+  -- A row of air, so that what a program printed does not read as its code.
+  if #out > 0 then
+    table.insert(out, 1, { text = "" })
   end
   return vim.tbl_map(function(row)
     local text = row.text

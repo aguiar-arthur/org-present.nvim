@@ -738,3 +738,37 @@ T.case("a ready picture is drawn at once", function()
   T.eq("a step draws the title before it returns", drawn, { "/big/Why" })
   press("q")
 end)
+
+T.case("a block shows that it is running", function()
+  require("org-present").setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  local deck = { "* Wait", "#+begin_src sh", "sleep 0.6; echo done-at-last", "#+end_src" }
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  require("org-present").start()
+  press("<Tab>")
+  press("r")
+  local first = output()
+  T.eq("at once, a mark says it is running", first:find("running", 1, true) ~= nil, true)
+  vim.wait(250)
+  T.eq("and the mark turns", output() ~= first, true)
+  vim.wait(3000, function()
+    return output():find("done-at-last", 1, true) ~= nil
+  end, 20)
+  vim.wait(250)
+  T.eq(
+    "then the output takes its place for good",
+    { output():find("done-at-last", 1, true) ~= nil, output():find("running", 1, true) },
+    { true }
+  )
+  press("r")
+  press("R")
+  vim.wait(1000)
+  T.eq(
+    "a run cleared before it ends shows nothing when it does",
+    { output():find("done-at-last", 1, true), output():find("running", 1, true) },
+    {}
+  )
+  press("q")
+end)
