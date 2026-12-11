@@ -46,21 +46,31 @@ end
 
 ---@param rows string[]
 ---@param width integer
----@param regions? OrgPresentRegion[] blocks among the rows, left as written
+---@param regions? OrgPresentRegion[] blocks among the rows, left as written but for quotes
 ---@return string[] rows with long ones broken between words
 ---@return OrgPresentRegion[] regions where they are now
 function M.reflow(rows, width, regions)
   regions = regions or blocks.regions(rows)
-  local kept = blocks.rows(regions)
+  local kept, quoted = blocks.rows(regions), {}
+  -- A quote is prose, not text to keep as written: its lines break too.
+  for _, region in ipairs(regions) do
+    if region.kind == "quote" and not region.open then
+      for row = region.from + 1, region.to - 1 do
+        kept[row], quoted[row] = nil, true
+      end
+    end
+  end
   local out, now = {}, {}
   for i, row in ipairs(rows) do
     now[i] = #out + 1
-    if kept[i] or cells(row) <= width or row:match("^%s*|") then
+    -- The bar before a quote's line takes two columns.
+    local room = quoted[i] and width - 2 or width
+    if kept[i] or cells(row) <= room or row:match("^%s*|") then
       out[#out + 1] = row
     else
       local lead = row:match("^%s*[-+*]%s+") or row:match("^%s*%d+[.)]%s+") or row:match("^%s*")
       local hang = pad(cells(lead))
-      for k, part in ipairs(M.wrap(row:sub(#lead + 1), width - cells(lead))) do
+      for k, part in ipairs(M.wrap(row:sub(#lead + 1), room - cells(lead))) do
         out[#out + 1] = (k == 1 and lead or hang) .. part
       end
     end

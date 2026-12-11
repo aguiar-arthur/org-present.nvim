@@ -75,7 +75,8 @@ Inside a slide: deeper headlines get `◆` / `◇`, bullets `•` / `◦`,
 checkboxes `✔` / `☐`, a block sits on a panel with a shadow (a source block
 with its language; a line too long for it ends in `…`), a quote gets a bar,
 a table's header and rule are colored, and emphasis loses its markers. Long
-lines of text break between words. A line holding only a link to a picture
+lines of text and of quotes break between words; those of other blocks stay
+as written. A line holding only a link to a picture
 (`[[file:a.png]]`, relative to the file) shows the picture, centered, where
 the terminal speaks the kitty graphics protocol, and a label with its name,
 centered too, elsewhere. A picture alone on its slide also sits in the

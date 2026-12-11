@@ -180,8 +180,8 @@ $ uptime
 #+end_example
 ```
 
-A quote gets a bar. Any other `#+begin_…` block sits on a panel, shown exactly as written. **Lines
-inside a block are never wrapped**: break long quote lines yourself.
+A quote gets a bar, and its long lines break between words. Any other `#+begin_…` block sits on a
+panel, shown exactly as written: **its lines are never wrapped**.
 
 ## Steps and notes
 

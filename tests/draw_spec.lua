@@ -30,6 +30,33 @@ T.case("slide titles and the footer", function()
     ),
     { "- one two", "  three four", "#+begin_src lua", "a long line of code stays", "#+end_src" }
   )
+  local quoted, where = draw.reflow({
+    "#+begin_quote",
+    "one two three four",
+    "- five six seven",
+    "#+end_quote",
+    "#+begin_example",
+    "as written, however long",
+    "#+end_example",
+  }, 12)
+  T.eq("present: a quote's lines break, in the room its bar leaves", quoted, {
+    "#+begin_quote",
+    "one two",
+    "three four",
+    "- five six",
+    "  seven",
+    "#+end_quote",
+    "#+begin_example",
+    "as written, however long",
+    "#+end_example",
+  })
+  T.eq(
+    "present: and the blocks are found where they moved to",
+    vim.tbl_map(function(region)
+      return { region.kind, region.from, region.to }
+    end, where),
+    { { "quote", 1, 6 }, { "example", 7, 9 } }
+  )
   T.eq("present: the clock in minutes", draw.clock(65), "01:05")
   T.eq("present: and in hours", draw.clock(3725), "1:02:05")
   local function footer(o)
