@@ -28,6 +28,7 @@ plugin/org-present.lua      defines :OrgPresent; nothing else runs at startup
 lua/org-present/init.lua    setup(), start(), state of the open deck, keys, render, events
 lua/org-present/config.lua  option types, defaults, actions, merge() with validation
 lua/org-present/slides.lua  parse an Org buffer into slides: title, body, steps, notes
+lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the fences
 lua/org-present/draw.lua    pure layout: wrap, bands, footer, blocks, tables, decorations
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …)
 lua/org-present/run.lua     built-in runners per language, run a src block with a timeout

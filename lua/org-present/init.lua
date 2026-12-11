@@ -1,3 +1,4 @@
+local blocks = require("org-present.blocks")
 local colors = require("org-present.colors")
 local configure = require("org-present.config")
 local cursor = require("org-present.cursor")
@@ -302,10 +303,17 @@ end
 
 -- The slide's rows with each formula made into a picture replaced by its
 -- stand-in (added to found), and every other one written as text: a display
--- formula in a `math` panel, one in a line of text with Unicode characters.
+-- formula or a diagram in a panel of its own, one in a line of text with
+-- Unicode characters. The second result is where the blocks and panels are.
 ---@param found OrgPresentFormula[]
+---@return string[] out
+---@return OrgPresentRegion[] regions
 local function formulas(rows, pen, width, redraw, found)
-  local out, fence, i = {}, nil, 1
+  local out, regions, i = {}, {}, 1
+  local written = {}
+  for _, region in ipairs(blocks.regions(rows)) do
+    written[region.from] = region
+  end
   local function picture(tex, display, env)
     local spec = pen
       and {
@@ -326,17 +334,16 @@ local function formulas(rows, pen, width, redraw, found)
   end
   while i <= #rows do
     local row = rows[i]
-    local kind = row:lower():match("^%s*#%+begin_(%w+)")
+    local region = written[i]
     local last, tex, env
-    if not fence and not kind then
+    if not region then
       last, tex, env = latex.block(rows, i)
     end
-    if fence then
-      fence = not row:lower():match("^%s*#%+end_" .. fence .. "%f[%W]") and fence or nil
-      out[#out + 1] = row
-    elseif kind then
-      fence = kind
-      out[#out + 1] = row
+    if region then
+      -- A block is copied as written; one left open takes the rest of the slide.
+      regions[#regions + 1] = blocks.shift({ region }, #out + 1 - region.from)[1]
+      vim.list_extend(out, rows, i, region.to)
+      i = region.to
     elseif last then
       local made, spec = picture(tex, true, env)
       if made then
@@ -356,10 +363,12 @@ local function formulas(rows, pen, width, redraw, found)
         out[#out + 1] = vim.fn.nr2char(MARK + #found)
       else
         local kind = latex.diagrams[env or ""] and "diagram" or "math"
-        out[#out + 1] = "#+begin_" .. kind
+        local from = #out + 1
+        out[from] = ""
         out[#out + 1] = kind == "diagram" and spec and latex.failure(spec) or nil
         vim.list_extend(out, vim.split(tex, "\n"))
-        out[#out + 1] = "#+end_" .. kind
+        out[#out + 1] = ""
+        regions[#regions + 1] = { from = from, to = #out, kind = kind, lang = "" }
       end
       i = last
     elseif row:match("^%s*|") or row:match("^%*+%s") then
@@ -383,7 +392,7 @@ local function formulas(rows, pen, width, redraw, found)
     end
     i = i + 1
   end
-  return out
+  return out, regions
 end
 
 -- Puts each formula's picture over its stand-in: one in a line of text
@@ -528,10 +537,13 @@ local function render(state, keep)
     add()
   end
   local first = slide.cover and 1 or #lines + 1
-  local found = {}
+  local found, regions = {}, {}
   if not slide.cover then
-    local rows = formulas(slide.steps[state.step], formula_pen(state), width - 2, redraw, found)
-    vim.list_extend(lines, draw.reflow(rows, width - 2))
+    local rows, written =
+      formulas(slide.steps[state.step], formula_pen(state), width - 2, redraw, found)
+    local wrapped, placed = draw.reflow(rows, width - 2, written)
+    regions = blocks.shift(placed, #lines)
+    vim.list_extend(lines, wrapped)
   end
   state.first = math.min(#lines, first)
   local buf = state.win.buf
@@ -556,7 +568,7 @@ local function render(state, keep)
       end
     end
     images, state.panels, state.stops =
-      draw.decorate(buf, ns, lines, first, width, state.dir, config.blocks, widths)
+      draw.decorate(buf, ns, lines, first, width, state.dir, config.blocks, widths, regions)
     local in_block = {}
     for _, panel in ipairs(state.panels) do
       for row = panel.from, panel.to do

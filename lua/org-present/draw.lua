@@ -1,3 +1,4 @@
+local blocks = require("org-present.blocks")
 local markup = require("org-present.markup")
 
 local M = {}
@@ -46,17 +47,18 @@ function M.wrap(text, width)
   return rows
 end
 
-function M.reflow(rows, width)
-  local out, fence = {}, nil
-  for _, row in ipairs(rows) do
-    local kind = row:lower():match("^%s*#%+begin_(%w+)")
-    if fence then
-      fence = not row:lower():match("^%s*#%+end_" .. fence .. "%f[%W]") and fence or nil
-      out[#out + 1] = row
-    elseif kind then
-      fence = kind
-      out[#out + 1] = row
-    elseif cells(row) <= width or row:match("^%s*|") then
+---@param rows string[]
+---@param width integer
+---@param regions? OrgPresentRegion[] blocks among the rows, left as written
+---@return string[] rows with long ones broken between words
+---@return OrgPresentRegion[] regions where they are now
+function M.reflow(rows, width, regions)
+  regions = regions or blocks.regions(rows)
+  local kept = blocks.rows(regions)
+  local out, now = {}, {}
+  for i, row in ipairs(rows) do
+    now[i] = #out + 1
+    if kept[i] or cells(row) <= width or row:match("^%s*|") then
       out[#out + 1] = row
     else
       local lead = row:match("^%s*[-+*]%s+") or row:match("^%s*%d+[.)]%s+") or row:match("^%s*")
@@ -66,7 +68,10 @@ function M.reflow(rows, width)
       end
     end
   end
-  return out
+  return out,
+    vim.tbl_map(function(region)
+      return vim.tbl_extend("force", region, { from = now[region.from], to = now[region.to] })
+    end, regions)
 end
 
 ---@param wide integer columns of what is centered
@@ -190,15 +195,16 @@ function M.output(rows, w)
   end, out)
 end
 
-local function block_end(lines, from, kind)
-  for j = from + 1, #lines do
-    if lines[j]:lower():match("^%s*#%+end_" .. kind .. "%f[%W]") then
-      return j
+---@param custom? table<string, fun(block: OrgPresentBlock): boolean?> the `blocks` option
+---@param widths? table<integer, integer> a least width for the panel starting at a row
+---@param regions? OrgPresentRegion[] the blocks in the lines
+function M.decorate(buf, ns, lines, first, width, dir, custom, widths, regions)
+  local starts = {}
+  for _, region in ipairs(regions or blocks.regions(lines)) do
+    if not region.open then
+      starts[region.from] = region
     end
   end
-end
-
-function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
   local images, panels, stops = {}, {}, {}
   local function mark(i, col, opts)
     opts.priority = 150
@@ -305,13 +311,13 @@ function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
   local i, head = first, nil
   while i <= #lines do
     local line = lines[i]
-    local kind, label = line:lower():match("^%s*#%+begin_(%w+)%s*(%S*)")
-    local to = kind and block_end(lines, i, kind)
+    local region = starts[i]
+    local kind, to = region and region.kind, region and region.to
     local image = M.image(line, dir)
-    local custom = to and (blocks or {})[kind == "src" and label ~= "" and label or kind]
+    local own = region and (custom or {})[region.lang ~= "" and region.lang or kind]
     if
-      custom
-      and custom({
+      own
+      and own({
         buf = buf,
         ns = ns,
         from = i,
@@ -319,7 +325,7 @@ function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
         lines = lines,
         width = width,
         kind = kind,
-        lang = kind == "src" and label or "",
+        lang = region.lang,
       })
     then
       stops[#stops + 1] = { row = i, last = to }
@@ -330,7 +336,7 @@ function M.decorate(buf, ns, lines, first, width, dir, blocks, widths)
         quote(i, to)
       else
         local named = (kind == "math" or kind == "diagram") and kind or ""
-        panel(i, to, kind == "src" and label or named)
+        panel(i, to, kind == "src" and region.lang or named)
       end
       i, head = to, nil
     elseif image then

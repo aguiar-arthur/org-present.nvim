@@ -25,13 +25,21 @@ local function math_deck(lines, opts, ready)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
   require("org-present").start({ titles = "text" })
   local text = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  local labels = {}
+  for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+    for _, chunk in ipairs(mark[4].virt_text or {}) do
+      if chunk[2] == "OrgPresentLabel" then
+        labels[#labels + 1] = vim.trim(chunk[1])
+      end
+    end
+  end
   press("q")
   require("org-present").setup({})
   local placed = vim.tbl_map(function(p)
     local o = p.opts
     return { file = p.file, range = o.range, w = o.max_width, h = o.max_height }
   end, placements)
-  return placed, text
+  return placed, text, labels
 end
 
 T.case("formulas as pictures", function()
@@ -69,12 +77,12 @@ end)
 
 T.case("formulas as text", function()
   local lines = { "* Math", "Energy $E = mc^2$ here.", "\\[ \\int x \\]" }
-  local placed, text = math_deck(lines, {}, false)
+  local placed, text, labels = math_deck(lines, {}, false)
   T.eq("where pictures cannot be, none is made", #placed, 0)
   T.eq("a formula in a line is text", vim.tbl_contains(text, "Energy E = mc² here."), true)
   T.eq(
     "a display one is a math panel with its source",
-    vim.list_contains(text, "#+begin_math") and vim.list_contains(text, "\\int x"),
+    vim.list_contains(labels, "math") and vim.list_contains(text, "\\int x"),
     true
   )
   placed = math_deck(lines, { math = false }, true)
@@ -101,9 +109,9 @@ T.case("a diagram on a slide", function()
   end)
   local placed = math_deck(lines, {}, true)
   T.eq("it is a picture over its stand-in", #placed, 1)
-  local _, text = math_deck(lines, {}, false)
+  local _, text, labels = math_deck(lines, {}, false)
   T.eq("without LaTeX or pictures it is a diagram panel with its source", {
-    vim.list_contains(text, "#+begin_diagram"),
+    vim.list_contains(labels, "diagram"),
     vim.list_contains(text, "  \\draw (0,0) -- (1,1);"),
   }, { true, true })
   T.stub(latex, "failure", function()

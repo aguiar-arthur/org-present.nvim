@@ -118,3 +118,30 @@ T.case("emphasis", function()
   T.eq("present: a URL is text", kinds("https://x.org/a/b"), {})
   T.eq("present: plain text keeps the words", markup.plain("a *b* c"), "a b c")
 end)
+
+T.case("block fences", function()
+  local blocks = require("org-present.blocks")
+  local lines = {
+    "text",
+    "#+BEGIN_SRC Lua",
+    "#+begin_quote",
+    "#+end_src",
+    "#+begin_quote",
+    "said",
+  }
+  T.eq(
+    "present: a block runs to its own end, one never closed to the last row",
+    blocks.regions(lines),
+    {
+      { from = 2, to = 4, kind = "src", lang = "lua" },
+      { from = 5, to = 6, kind = "quote", lang = "", open = true },
+    }
+  )
+  local draw = require("org-present.draw")
+  local rows, regions =
+    draw.reflow({ "one two three", "#+begin_src", "one two three", "#+end_src" }, 7)
+  T.eq("present: wrapping leaves blocks as written, and says where they went", { rows, regions }, {
+    { "one two", "three", "#+begin_src", "one two three", "#+end_src" },
+    { { from = 3, to = 5, kind = "src", lang = "" } },
+  })
+end)
