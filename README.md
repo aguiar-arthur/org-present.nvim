@@ -287,10 +287,11 @@ text on a colored band with a drop shadow. To choose that anyway:
 | for one presentation | `:OrgPresent text` (or `:OrgPresent large` over `titles = "text"`) |
 | while presenting | `T` |
 
-**The cache.** Titles are drawn when the presentation starts and kept in
-`~/.cache/nvim/org-present`, one small PNG per title, color, font and size. A new color scheme or
-font makes new ones. `:OrgPresentClearCache` removes them, and also retries a font or ImageMagick
-installed since.
+**The cache.** Titles, formulas and diagrams are all made in the background when the presentation
+starts, a few at a time, from the slide on screen onward (a slide you jump to goes first). They are
+kept in `~/.cache/nvim/org-present`, one small PNG per title, color, font and size. A new color
+scheme or font makes new ones. `:OrgPresentClearCache` removes them, and also retries a font or
+ImageMagick installed since.
 
 </details>
 
@@ -340,8 +341,8 @@ Euler's identity, $e^{i\pi} + 1 = 0$, sits in a line of text.
 <summary><b>How math is drawn</b></summary>
 
 `$…$` and `\(…\)` sit in a line of text, one row tall. `\[…\]`, `$$…$$` and math environments
-(`equation`, `align`, `gather`, `multline`) get rows of their own, centered. Formulas are made when
-the presentation starts, with `pdflatex` or `tectonic`, and share the titles' cache.
+(`equation`, `align`, `gather`, `multline`) get rows of their own, centered. Formulas are made in the
+background when the presentation starts, with `pdflatex` or `tectonic`, and share the titles' cache.
 
 Without LaTeX or pictures, a formula in a line is text with Unicode where it has a character
 (`$\alpha^2 \le \frac{a}{b}$` reads `α² ≤ a/b`) and one on its own rows shows its LaTeX on a panel.

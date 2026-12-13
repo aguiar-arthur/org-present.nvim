@@ -13,6 +13,7 @@ M.rows = { title = 3, heading = 2, cover = 4, meta = 2 }
 ---@class OrgPresentPen
 ---@field cell { width: integer, height: integer, scale: number }
 ---@field font string
+---@field background? boolean pictures are made ahead of time, after the ones a slide waits for
 
 local function letters(text, rows, group, pen)
   local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
@@ -24,6 +25,7 @@ local function letters(text, rows, group, pen)
     bg = hl.bg or normal.bg or 0,
     rows = rows,
     cell = pen.cell,
+    background = pen.background,
   }
 end
 

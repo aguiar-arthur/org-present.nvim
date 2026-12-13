@@ -174,3 +174,48 @@ T.case("the font for large titles", function()
     'org-present: titles must be "large" or "text", not "huge"',
   })
 end)
+
+T.case("pictures made a few at a time, the slide's first", function()
+  local lettering = require("org-present.lettering")
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  vim.wait(5000, function()
+    return lettering.pending() == 0
+  end)
+  T.stub(lettering, "limit", 2)
+  local started, finish = {}, {}
+  local function make(name, background)
+    return lettering.make(vim.fs.joinpath(dir, name .. ".png"), function(tmp, done)
+      started[#started + 1] = name
+      finish[name] = function()
+        vim.fn.writefile({ "png" }, tmp)
+        done(true)
+      end
+    end, nil, background)
+  end
+  local function finished(name, count)
+    finish[name]()
+    vim.wait(1000, function()
+      return #started >= count
+    end)
+  end
+  for _, name in ipairs({ "a", "b", "c", "d" }) do
+    make(name, true)
+  end
+  make("now")
+  T.eq("present: only as many as the limit start at once", started, { "a", "b" })
+  make("d")
+  finished("a", 3)
+  T.eq("present: one asked for now goes before the ones made ahead", started[3], "now")
+  finished("b", 4)
+  T.eq("present: and a waiting one asked for later moves up with it", started[4], "d")
+  finished("now", 5)
+  T.eq("present: the others follow in order", started[5], "c")
+  for _, name in ipairs({ "c", "d" }) do
+    finish[name]()
+  end
+  vim.wait(1000, function()
+    return make("c") ~= nil
+  end)
+  T.eq("present: a made picture is found, not made again", #started, 5)
+end)

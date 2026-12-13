@@ -68,6 +68,7 @@ function M.write(rows, pen, width, redraw, found)
         header = pen.header,
         fg = pen.fg,
         scale = pen.scale,
+        background = pen.background,
         cell = pen.cell,
       }
     -- A diagram that fails redraws too, to say why.

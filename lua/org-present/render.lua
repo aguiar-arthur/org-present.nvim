@@ -266,41 +266,60 @@ function M.go(state, index, step)
   M.emit("OrgPresentSlide", state)
 end
 
--- Make every slide's large title and headings now, one after another, so
--- that moving to a slide finds them made.
+-- The large title and headings of a slide, made ahead of time.
+local function make_titles(state, slide, width, pen)
+  local made
+  if slide.cover then
+    local meta = vim.tbl_filter(function(m)
+      return m ~= ""
+    end, slide.meta or {})
+    made = vim.list_extend(
+      titles.title(slide.title, width, pen, pictures.load, titles.rows.cover) or {},
+      titles.meta(meta, pen, pictures.load) or {}
+    )
+  else
+    made = titles.title(slide.title, width, pen, pictures.load) or {}
+  end
+  vim.iter(made):each(pictures.load)
+  for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
+    local depth, text = slides.heading(line)
+    if depth == state.config.level + 1 and text ~= "" then
+      pictures.load(titles.heading(text, pen, pictures.load))
+    end
+  end
+end
+
+-- Starts making the pictures of every slide: large titles and headings,
+-- formulas and diagrams. They are made in the background, a few at a time,
+-- from the slide on screen onward and then the ones before it, and a
+-- picture the slide being shown needs jumps the line. Moving to a slide
+-- finds its pictures made.
 function M.prefetch(state)
   local width = vim.api.nvim_win_get_width(state.win.win) - 4
-  local formula = formulas.pen(state)
-  if formula then
-    for _, slide in ipairs(state.slides) do
-      if not slide.cover then
-        formulas.write(slide.steps[#slide.steps], formula, width - 2, nil, {})
-      end
-    end
-  end
-  local pen = titles.pen(state)
-  if not pen then
+  local formula, pen = formulas.pen(state), titles.pen(state)
+  if not (formula or pen) then
     return
   end
-  for _, slide in ipairs(state.slides) do
-    local made
-    if slide.cover then
-      local meta = vim.tbl_filter(function(m)
-        return m ~= ""
-      end, slide.meta or {})
-      made = vim.list_extend(
-        titles.title(slide.title, width, pen, pictures.load, titles.rows.cover) or {},
-        titles.meta(meta, pen, pictures.load) or {}
-      )
-    else
-      made = titles.title(slide.title, width, pen, pictures.load) or {}
+  if formula then
+    formula.background = true
+  end
+  if pen then
+    pen.background = true
+  end
+  local order = {}
+  for i = state.index, #state.slides do
+    order[#order + 1] = i
+  end
+  for i = 1, state.index - 1 do
+    order[#order + 1] = i
+  end
+  for _, i in ipairs(order) do
+    local slide = state.slides[i]
+    if pen then
+      make_titles(state, slide, width, pen)
     end
-    vim.iter(made):each(pictures.load)
-    for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
-      local depth, text = slides.heading(line)
-      if depth == state.config.level + 1 and text ~= "" then
-        pictures.load(titles.heading(text, pen, pictures.load))
-      end
+    if formula and not slide.cover then
+      formulas.write(slide.steps[#slide.steps], formula, width - 2, nil, {})
     end
   end
 end

@@ -153,8 +153,11 @@ fontconfig to ask, leaves the titles as text. A title breaks into lines as
 if the font were monospace.
 
                                                         *org-present-cache*
-The pictures of titles are made for every slide when the presentation
-starts and kept in `stdpath("cache")/org-present`
+The pictures of titles, formulas and diagrams are made for every slide in
+the background when the presentation starts, a few at a time, from the
+slide on screen onward (then the ones before it). A picture the slide you
+move to needs jumps the line, so a slide never waits for the ones ahead of
+it. They are kept in `stdpath("cache")/org-present`
 (`~/.cache/nvim/org-present`), one small PNG per title or formula, color,
 font and size, so the next presentation finds them made. A new color scheme or font
 makes new ones; the old ones stay until removed. Neovim also remembers,

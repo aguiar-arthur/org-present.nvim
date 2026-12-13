@@ -15,6 +15,7 @@ local M = {}
 ---@field header? string the file's #+LATEX_HEADER lines
 ---@field fg integer color of the formula
 ---@field scale? number how much larger than the text it is drawn (default 1)
+---@field background? boolean made ahead of time, after the pictures a slide waits for
 ---@field cell { width: integer, height: integer, scale: number } a terminal cell, in pixels
 
 -- The formula's font size, as a share of a row's height.
@@ -404,7 +405,7 @@ function M.get(spec, done)
         end)
       end)
     end)
-  end, done)
+  end, done, spec.background)
 end
 
 ---@param path string a PNG file

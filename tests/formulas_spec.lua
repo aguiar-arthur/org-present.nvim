@@ -1,7 +1,7 @@
 local T = require("helpers")
 local press = T.press
 
-local function math_deck(lines, opts, ready)
+local function math_deck(lines, opts, ready, row)
   local placements = T.snacks()
   local latex = require("org-present.latex")
   T.stub(latex, "ready", function()
@@ -25,6 +25,9 @@ local function math_deck(lines, opts, ready)
   vim.cmd.enew()
   vim.bo.filetype = "org"
   vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+  if row then
+    vim.api.nvim_win_set_cursor(0, { row, 0 })
+  end
   require("org-present").start({ titles = "text" })
   local text = vim.api.nvim_buf_get_lines(0, 0, -1, false)
   local labels = {}
@@ -91,6 +94,30 @@ T.case("formulas drawn larger", function()
     end),
     true
   )
+end)
+
+T.case("formulas made ahead of time", function()
+  local _, _, _, specs = math_deck({
+    "* A",
+    "has $a$",
+    "* B",
+    "has $b$",
+    "* C",
+    "has $c$",
+  }, {}, true, 3)
+  T.eq("the slide shown asks for its formula to be made now", {
+    specs[1].tex,
+    specs[1].background,
+  }, { "b", nil })
+  local ahead = vim.tbl_map(
+    function(spec)
+      return spec.tex
+    end,
+    vim.tbl_filter(function(spec)
+      return spec.background
+    end, specs)
+  )
+  T.eq("the others are made in the background, from that slide on", ahead, { "b", "c", "a" })
 end)
 
 T.case("formulas as text", function()
