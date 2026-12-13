@@ -355,3 +355,38 @@ T.case("pictures wanted before are forgotten when new ones are asked for", funct
   T.eq("and so does a new color scheme", forgot, 2)
   press("q")
 end)
+
+T.case("large titles made ahead of time, from the slide shown on", function()
+  local present = require("org-present")
+  local lettering = require("org-present.lettering")
+  T.stub(lettering, "ready", function()
+    return true
+  end)
+  T.stub(lettering, "font", function()
+    return "/fonts/Mono.ttf"
+  end)
+  T.stub(lettering, "cell", function()
+    return { width = 16, height = 36, scale = 2 }
+  end)
+  local asked = {}
+  T.stub(lettering, "get", function(spec)
+    asked[#asked + 1] = { spec.text, spec.priority }
+  end)
+  present.setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* A", "a", "* B", "b", "* C", "c" })
+  vim.api.nvim_win_set_cursor(0, { 3, 0 })
+  present.start()
+  local ahead = vim.tbl_map(
+    function(ask)
+      return ask[1]
+    end,
+    vim.tbl_filter(function(ask)
+      return ask[2] == "later"
+    end, asked)
+  )
+  T.eq("the slide shown asks for its title now", asked[1], { "B", nil })
+  T.eq("and every title is made in the background, B on, then back to A", ahead, { "B", "C", "A" })
+  press("q")
+end)
