@@ -297,12 +297,17 @@ T.case("the shade behind a slide hides the editor", function()
   vim.cmd.enew()
   vim.bo.filetype = "org"
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Slide", "text" })
+  T.stub(vim.o, "winblend", 30)
   require("org-present").start()
   local shade = vim.iter(vim.api.nvim_list_wins()):find(function(win)
     local config = vim.api.nvim_win_get_config(win)
     return config.relative ~= "" and config.focusable == false and config.width == vim.o.columns
   end)
-  T.eq("it is there, and nothing of the editor shows through", shade and vim.wo[shade].winblend, 0)
+  T.eq(
+    "it is there, and nothing of the editor shows through, whatever winblend is set",
+    shade and vim.wo[shade].winblend,
+    0
+  )
   press("q")
 end)
 

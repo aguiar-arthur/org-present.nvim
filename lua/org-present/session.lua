@@ -52,7 +52,7 @@ local function open(state, name, deck, group, restore)
     height = function()
       return math.max(1, vim.o.lines - 2 - 2 * config.margin)
     end,
-    backdrop = 0,
+    backdrop = true,
     title = { { " " .. (deck or vim.fn.fnamemodify(name, ":t:r")) .. " ", "OrgPresentDeck" } },
     bo = { filetype = "org", buftype = "nofile", modifiable = false },
     wo = {

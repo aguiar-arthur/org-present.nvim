@@ -5,7 +5,7 @@
 ---@field title? string|[string, string][]
 ---@field zindex? integer
 ---@field enter? boolean
----@field backdrop? integer|false winblend of the shade behind it, false for none
+---@field backdrop? boolean an opaque shade behind it, over the whole editor
 ---@field lines? string[]
 ---@field bo? table<string, any>
 ---@field wo? table<string, any>
@@ -124,7 +124,8 @@ function M.open(opts)
       zindex = zindex - 1,
     })
     vim.wo[self.shade].winhighlight = "Normal:OrgPresentBackdrop"
-    vim.wo[self.shade].winblend = opts.backdrop
+    -- Opaque, whatever 'winblend' the user has set for floats.
+    vim.wo[self.shade].winblend = 0
   end
   local config = vim.tbl_extend("force", self:config(), {
     style = "minimal",
