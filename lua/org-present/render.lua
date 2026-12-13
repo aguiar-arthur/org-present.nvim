@@ -208,8 +208,39 @@ local function scroll_to_end(win, buf)
   end)
 end
 
+-- Pictures take their rows a moment after the slide is drawn, and the end
+-- of a step is lower down once they have: scroll again as they arrive,
+-- until the presenter moves or another slide is drawn.
+local function reveal(state)
+  local win, buf = state.win.win, state.win.buf
+  local token = {}
+  state.revealing = token
+  local function scroll()
+    scroll_to_end(win, buf)
+    cursor.rest(state)
+  end
+  for _, wait in ipairs({ 0, 60, 250 }) do
+    local function again()
+      if
+        state.revealing == token
+        and not state.closed
+        and not state.moved
+        and state.win:valid()
+      then
+        scroll()
+      end
+    end
+    if wait == 0 then
+      again()
+    else
+      vim.defer_fn(again, wait)
+    end
+  end
+end
+
 ---@param mode? "keep"|"reveal" keep: leave the view and the cursor where they are; reveal: show the end of a step that goes past the window
 function M.render(state, mode)
+  state.revealing = nil
   local slide = state.slides[state.index]
   local win = state.win.win
   local view = mode == "keep" and vim.api.nvim_win_call(win, vim.fn.winsaveview)
@@ -271,10 +302,10 @@ function M.render(state, mode)
     vim.api.nvim_win_call(win, function()
       vim.fn.winrestview({ topline = 1 })
     end)
-    if mode == "reveal" then
-      scroll_to_end(win, buf)
-    end
     cursor.rest(state)
+    if mode == "reveal" then
+      reveal(state)
+    end
   end
   if state.notes and state.notes:valid() then
     state.notes:set_lines(ui.notes_lines(slide))

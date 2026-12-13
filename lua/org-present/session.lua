@@ -33,6 +33,7 @@ local M = {}
 ---@field math boolean formulas drawn as pictures where they show
 ---@field header string the file's #+LATEX_HEADER lines
 ---@field closed? boolean
+---@field revealing? table the step being scrolled to its end, to tell it from an older one
 ---@field prefetching? table the latest wish for pictures ahead of time, to tell it from older ones
 
 -- What the file says of itself, read again whenever it is saved.

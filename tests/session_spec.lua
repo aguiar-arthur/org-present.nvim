@@ -390,3 +390,49 @@ T.case("large titles made ahead of time, from the slide shown on", function()
   T.eq("and every title is made in the background, B on, then back to A", ahead, { "B", "C", "A" })
   press("q")
 end)
+
+T.case("a step is scrolled again when its pictures take their rows", function()
+  local present = require("org-present")
+  present.setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  local deck = { "* Late", "short", "#+PAUSE" }
+  for i = 1, vim.o.lines - 8 do
+    deck[#deck + 1] = "row " .. i
+  end
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  present.start()
+  local buf = vim.api.nvim_get_current_buf()
+  -- Whether everything from the top of the window down fits in it: the end
+  -- of the slide is shown.
+  local function shows_end()
+    return vim.api.nvim_win_call(0, function()
+      local top = vim.fn.winsaveview().topline
+      return vim.api.nvim_win_text_height(0, { start_row = top - 1 }).all
+        <= vim.api.nvim_win_get_height(0)
+    end)
+  end
+  vim.defer_fn(function()
+    local blank = {}
+    for i = 1, 12 do
+      blank[i] = { { "" } }
+    end
+    vim.api.nvim_buf_set_extmark(buf, vim.api.nvim_create_namespace("test_late"), 0, 0, {
+      virt_lines = blank,
+    })
+  end, 20)
+  press("n")
+  T.eq("what fits needs no scrolling at first", shows_end(), true)
+  vim.wait(40)
+  T.eq("rows added under it push the end out of the window", shows_end(), false)
+  vim.wait(1000, shows_end)
+  T.eq("and it is scrolled to again", shows_end(), true)
+  vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
+  T.eq(
+    "with the cursor still out of sight",
+    vim.o.guicursor:find("OrgPresentHiddenCursor", 1, true) ~= nil,
+    true
+  )
+  press("q")
+end)
