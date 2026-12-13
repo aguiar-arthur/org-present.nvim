@@ -294,3 +294,48 @@ T.case("the shade behind a slide hides the editor", function()
   T.eq("it is there, and nothing of the editor shows through", shade and vim.wo[shade].winblend, 0)
   press("q")
 end)
+
+T.case("pictures are asked for again when the window settles", function()
+  local present = require("org-present")
+  local render = require("org-present.render")
+  present.setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Slide", "text" })
+  present.start()
+  local asked = 0
+  T.stub(render, "prefetch", function()
+    asked = asked + 1
+  end)
+  for _ = 1, 3 do
+    vim.api.nvim_exec_autocmds("VimResized", {})
+  end
+  T.eq("not at every step of a resize", asked, 0)
+  vim.wait(1000, function()
+    return asked > 0
+  end)
+  vim.wait(400)
+  T.eq("once it has stopped", asked, 1)
+  vim.api.nvim_exec_autocmds("VimResized", {})
+  press("q")
+  vim.wait(400)
+  T.eq("and not for a presentation that has ended", asked, 1)
+end)
+
+T.case("pictures wanted before are forgotten when new ones are asked for", function()
+  local present = require("org-present")
+  local cache = require("org-present.cache")
+  present.setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Slide", "text" })
+  local forgot = 0
+  T.stub(cache, "forget_later", function()
+    forgot = forgot + 1
+  end)
+  present.start()
+  T.eq("starting asks for pictures anew", forgot, 1)
+  vim.api.nvim_exec_autocmds("ColorScheme", {})
+  T.eq("and so does a new color scheme", forgot, 2)
+  press("q")
+end)

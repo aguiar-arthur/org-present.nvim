@@ -147,3 +147,30 @@ T.case("clearing the cache while pictures are being made", function()
   })
   T.eq("and the picture is not remembered as failed", cache.request(path, function() end), path)
 end)
+
+T.case("pictures made ahead of time can be forgotten", function()
+  local cache = require("org-present.cache")
+  vim.wait(5000, function()
+    return cache.pending() == 0
+  end)
+  T.stub(cache, "limit", 0)
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir, "p")
+  local function path(name)
+    return vim.fs.joinpath(dir, name .. ".png")
+  end
+  local started = {}
+  local function work(name)
+    return function()
+      started[#started + 1] = name
+    end
+  end
+  cache.request(path("later"), work("later"), nil, "later")
+  cache.request(path("now"), work("now"))
+  T.eq("both wait", cache.pending(), 2)
+  cache.forget_later()
+  T.eq("the one a slide waits for stays", cache.pending(), 1)
+  cache.request(path("later"), work("later again"), nil, "later")
+  T.eq("and a forgotten one can be asked for again", cache.pending(), 2)
+  cache.clear()
+end)

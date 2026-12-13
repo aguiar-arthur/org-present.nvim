@@ -316,12 +316,26 @@ local function make_titles(state, slide, width, pen)
   end
 end
 
+-- prefetch, once the window has stopped changing size: dragging it fires
+-- a resize for every step, and each asks for new pictures.
+function M.prefetch_soon(state)
+  local token = {}
+  state.prefetching = token
+  vim.defer_fn(function()
+    if state.prefetching == token and not state.closed and state.win:valid() then
+      M.prefetch(state)
+    end
+  end, 300)
+end
+
 -- Starts making the pictures of every slide: large titles and headings,
 -- formulas and diagrams. They are made in the background, a few at a time,
 -- from the slide on screen onward and then the ones before it, and a
 -- picture the slide being shown needs jumps the line. Moving to a slide
 -- finds its pictures made.
 function M.prefetch(state)
+  -- What waited from before is for another size or other colors.
+  cache.forget_later()
   local width = vim.api.nvim_win_get_width(state.win.win) - 4
   local formula, pen = formulas.pen(state, "later"), titles.pen(state, "later")
   if not (formula or pen) then

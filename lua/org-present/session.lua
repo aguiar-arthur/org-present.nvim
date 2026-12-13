@@ -33,6 +33,7 @@ local M = {}
 ---@field math boolean formulas drawn as pictures where they show
 ---@field header string the file's #+LATEX_HEADER lines
 ---@field closed? boolean
+---@field prefetching? table the latest wish for pictures ahead of time, to tell it from older ones
 
 -- What the file says of itself, read again whenever it is saved.
 local function read(state, lines)
@@ -66,6 +67,7 @@ local function open(state, name, deck, group, restore)
     keys = actions.keys(state),
     on_resize = function()
       render.render(state)
+      render.prefetch_soon(state)
     end,
     on_close = function()
       state.timer:stop()
