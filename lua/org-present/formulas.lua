@@ -42,6 +42,12 @@ local function inline_cols(cols)
   return cols >= 4 and cols or cols + 2
 end
 
+---@param row? string
+---@return boolean whether it is a row with something written on it
+local function has_text(row)
+  return row ~= nil and row:match("%S") ~= nil
+end
+
 ---@class OrgPresentFormula
 ---@field path string the picture
 ---@field inline boolean in a line of text, or on its own rows
@@ -110,15 +116,12 @@ function M.write(rows, pen, width, redraw, found)
         }
         -- A picture is no text: a line that touches it above or below
         -- reads as part of it, so one that does gets a row of air.
-        local function air(text)
-          return text ~= nil and text:match("%S") ~= nil
-        end
-        if air(out[#out]) then
+        if has_text(out[#out]) then
           out[#out + 1] = ""
         end
         -- One row: snacks.nvim adds the picture's other rows below it.
         out[#out + 1] = vim.fn.nr2char(MARK + #found)
-        if air(rows[last + 1]) then
+        if has_text(rows[last + 1]) then
           out[#out + 1] = ""
         end
       else

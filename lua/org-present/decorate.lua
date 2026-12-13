@@ -57,6 +57,11 @@ end
 
 -- A block's rows on a panel with a shadow, its language on the first. It is
 -- as wide as its longest row, within the slide, and no narrower than `least`.
+-- The right edge of a panel: its shadow, after a fill of its color.
+local function edge(fill)
+  return { { fill, "OrgPresentCode" }, { "▌", "OrgPresentShadow" } }
+end
+
 local function panel(canvas, from, to, label, width, least)
   local lines = canvas.lines
   local widest = 0
@@ -68,24 +73,21 @@ local function panel(canvas, from, to, label, width, least)
   local top = label == "" and {} or { { " " .. label .. " ", "OrgPresentLabel" } }
   top[#top + 1] = { pad(w - (label == "" and 0 or cells(label) + 2)), "OrgPresentCode" }
   -- Under the language's name, a row of panel before the code starts.
-  local gap = label ~= "" and { { { pad(w), "OrgPresentCode" }, { "▌", "OrgPresentShadow" } } }
+  local gap = label ~= "" and { edge(pad(w)) }
   canvas:mark(from, 0, { virt_text = top, virt_text_pos = "inline", virt_lines = gap or nil })
   for k = from + 1, to - 1 do
-    local line, fill = lines[k], { pad(w - 2 - cells(lines[k])), "OrgPresentCode" }
+    local line, fill = lines[k], pad(w - 2 - cells(lines[k]))
     if cells(line) > w - 2 then
       canvas:hide(k, draw.cut(line, w - 3), #line)
-      fill = { "…", "OrgPresentCode" }
+      fill = "…"
     end
     canvas:paint(k, "OrgPresentCode")
     canvas:mark(k, 0, { virt_text = { { "  ", "OrgPresentCode" } }, virt_text_pos = "inline" })
-    canvas:mark(k, #line, {
-      virt_text = { fill, { "▌", "OrgPresentShadow" } },
-      virt_text_pos = "inline",
-    })
+    canvas:mark(k, #line, { virt_text = edge(fill), virt_text_pos = "inline" })
   end
   canvas:hide(to, 0, #lines[to])
   canvas:mark(to, 0, {
-    virt_text = { { pad(w), "OrgPresentCode" }, { "▌", "OrgPresentShadow" } },
+    virt_text = edge(pad(w)),
     virt_text_pos = "inline",
     virt_lines = { { { " " }, { string.rep("▀", w - 1) .. "▘", "OrgPresentShadow" } } },
   })
