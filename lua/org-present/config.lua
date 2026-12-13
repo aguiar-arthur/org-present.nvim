@@ -90,6 +90,14 @@ local function list_of_strings(value)
     end)
 end
 
+-- An option that is a number past zero, as a size or a scale must be.
+local function above_zero(name, value)
+  vim.validate(name, value, "number", true)
+  if value ~= nil and not (value > 0 and value < math.huge) then
+    error(("org-present: %s must be a number above 0, not %s"):format(name, value), 0)
+  end
+end
+
 ---@param opts? OrgPresentConfig
 ---@return OrgPresentConfig
 function M.merge(opts)
@@ -100,7 +108,7 @@ function M.merge(opts)
       error(("org-present: unknown option %q"):format(key), 0)
     end
   end
-  vim.validate("width", opts.width, "number", true)
+  above_zero("width", opts.width)
   vim.validate("margin", opts.margin, "number", true)
   vim.validate("level", opts.level, "number", true)
   vim.validate("keys", opts.keys, "table", true)
@@ -111,10 +119,7 @@ function M.merge(opts)
   vim.validate("images", opts.images, "boolean", true)
   vim.validate("title_font", opts.title_font, "string", true)
   vim.validate("math", opts.math, "boolean", true)
-  vim.validate("math_scale", opts.math_scale, "number", true)
-  if opts.math_scale ~= nil and not (opts.math_scale > 0 and opts.math_scale < math.huge) then
-    error(("org-present: math_scale must be a number above 0, not %s"):format(opts.math_scale), 0)
-  end
+  above_zero("math_scale", opts.math_scale)
   if opts.titles ~= nil and opts.titles ~= "large" and opts.titles ~= "text" then
     error(
       ('org-present: titles must be "large" or "text", not %q'):format(tostring(opts.titles)),

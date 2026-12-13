@@ -39,4 +39,12 @@ T.case("present options", function()
     failure({ math_scale = 0 }),
     "org-present: math_scale must be a number above 0, not 0"
   )
+  T.eq(
+    "present: and so is a slide width of zero or less",
+    { failure({ width = 0 }), failure({ width = -4 }) },
+    {
+      "org-present: width must be a number above 0, not 0",
+      "org-present: width must be a number above 0, not -4",
+    }
+  )
 end)
