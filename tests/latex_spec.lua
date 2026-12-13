@@ -92,6 +92,22 @@ T.case("LaTeX formulas", function()
     tall[12],
   }, { "216", "%[fx:ceil((w+32)/16)*16]x%[fx:ceil(h/36)*36]" })
   T.eq("present: each formula has its picture", latex.path(spec) == latex.path(display), false)
+  local large = vim.tbl_extend("force", display, { scale = 1.5 })
+  T.eq(
+    "present: a larger display formula is drawn at a larger density",
+    latex.args(large, "/f.pdf", "/out.png")[3],
+    "324"
+  )
+  T.eq(
+    "present: and kept apart from the one at the text's size",
+    latex.path(large) == latex.path(display),
+    false
+  )
+  T.eq(
+    "present: a scale of one is the text's size, and its pictures stay",
+    latex.path(vim.tbl_extend("force", display, { scale = 1 })),
+    latex.path(display)
+  )
 
   local tools = {}
   T.stub(vim.fn, "executable", function(name)

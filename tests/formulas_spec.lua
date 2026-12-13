@@ -10,7 +10,9 @@ local function math_deck(lines, opts, ready)
   T.stub(require("org-present.lettering"), "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
+  local specs = {}
   T.stub(latex, "get", function(spec)
+    specs[#specs + 1] = spec
     if not spec.tex:find("broken", 1, true) then
       return "/math/" .. spec.tex
     end
@@ -39,7 +41,7 @@ local function math_deck(lines, opts, ready)
     local o = p.opts
     return { file = p.file, range = o.range, w = o.max_width, h = o.max_height }
   end, placements)
-  return placed, text, labels
+  return placed, text, labels, specs
 end
 
 T.case("formulas as pictures", function()
@@ -73,6 +75,22 @@ T.case("formulas as pictures", function()
   }, { 1, 4 * 6, 4 })
   T.eq("the display one is as many rows as it needs", placed[2].h, 3)
   T.eq("a formula in code stays code", vim.tbl_contains(text, "print('$a$')"), true)
+end)
+
+T.case("formulas drawn larger", function()
+  local _, _, _, specs = math_deck(
+    { "* Math", "Energy $E$ and", "\\[ \\int x \\]" },
+    { math_scale = 1.5 },
+    true
+  )
+  T.eq("every formula is asked for", #specs >= 2, true)
+  T.eq(
+    "the scale reaches the picture of every formula",
+    vim.iter(specs):all(function(spec)
+      return spec.scale == 1.5
+    end),
+    true
+  )
 end)
 
 T.case("formulas as text", function()

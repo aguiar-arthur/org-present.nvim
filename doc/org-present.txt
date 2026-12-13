@@ -125,6 +125,7 @@ Calling `setup` is optional.
     titles = "large", -- or "text", see below
     title_font = "",  -- a font file or name, see below
     math = true,      -- LaTeX math as pictures, see below
+    math_scale = 1,   -- how large formulas and diagrams are, see below
   })
 <
 Actions: `next`, `prev`, `first`, `last`, `next_block`, `prev_block`,
@@ -177,6 +178,13 @@ made, and for a formula LaTeX cannot draw, a formula is text: one in a line
 loses its `$` and writes the commands that have a Unicode character with it
 (`$\alpha^2 \le \frac{a}{b}$` reads `α² ≤ a/b`), and one on its own rows
 is its LaTeX on a `math` panel.
+
+`math_scale` makes formulas and diagrams larger than the text (1.5 is half
+again as large; default 1). A display formula or a diagram grows with it
+until it fills the slide's width, or about two thirds of its height, and is
+shrunk to fit past that. A formula in a line of text stays one row tall: it
+grows only from its default (four fifths of a row) up to the row, which is
+a `math_scale` of 1.25.
 
 `math = false` keeps every formula as text. As in Org mode, a file's
 `#+STARTUP: latexpreview` draws them over that, and `#+STARTUP:

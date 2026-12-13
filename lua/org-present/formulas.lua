@@ -10,7 +10,7 @@ local M = {}
 
 -- What formulas are drawn with, or nil when they are text: asked for, or
 -- the only way here (no pictures, LaTeX or ImageMagick).
----@return { cell: { width: integer, height: integer, scale: number }, fg: integer }?
+---@return { cell: { width: integer, height: integer, scale: number }, fg: integer, scale: number }?
 function M.pen(state)
   if not (state.config.images and state.math and latex.ready()) then
     return nil
@@ -20,6 +20,7 @@ function M.pen(state)
   return {
     cell = lettering.cell(),
     fg = hl.fg or normal.fg or 0xffffff,
+    scale = state.config.math_scale,
     header = state.header,
     -- A tall diagram is shrunk to leave room for its slide's title and text.
     rows = math.max(1, math.floor(vim.api.nvim_win_get_height(state.win.win) * 0.65)),
@@ -66,6 +67,7 @@ function M.write(rows, pen, width, redraw, found)
         env = env,
         header = pen.header,
         fg = pen.fg,
+        scale = pen.scale,
         cell = pen.cell,
       }
     -- A diagram that fails redraws too, to say why.

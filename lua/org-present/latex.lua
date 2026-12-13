@@ -14,6 +14,7 @@ local M = {}
 ---@field env? string the environment a display formula is written in, such as `align`
 ---@field header? string the file's #+LATEX_HEADER lines
 ---@field fg integer color of the formula
+---@field scale? number how much larger than the text it is drawn (default 1)
 ---@field cell { width: integer, height: integer, scale: number } a terminal cell, in pixels
 
 -- The formula's font size, as a share of a row's height.
@@ -325,7 +326,7 @@ end
 ---@return string[] the magick command
 function M.args(spec, pdf, out)
   local cw, ch = spec.cell.width, spec.cell.height
-  local size = spec.display and M.display_size or M.inline_size
+  local size = (spec.display and M.display_size or M.inline_size) * (spec.scale or 1)
   local args = { "magick", "-density", tostring(math.floor(6 * ch * size)), pdf .. "[0]" }
   vim.list_extend(args, { "-trim", "+repage" })
   local extent

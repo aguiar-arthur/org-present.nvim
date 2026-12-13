@@ -28,4 +28,15 @@ T.case("present options", function()
     "org-present: keys.next must be a list of keys"
   )
   T.eq("present: a wrong type is refused", failure({ width = "wide" }) ~= nil, true)
+  T.eq("present: formulas are drawn at the text's size by default", configure.merge().math_scale, 1)
+  T.eq(
+    "present: formulas can be drawn larger",
+    configure.merge({ math_scale = 1.5 }).math_scale,
+    1.5
+  )
+  T.eq(
+    "present: a formula size of zero is refused",
+    failure({ math_scale = 0 }),
+    "org-present: math_scale must be a number above 0, not 0"
+  )
 end)
