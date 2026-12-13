@@ -57,7 +57,8 @@ it out, so you see which block `r` runs. It is always there outside the slide.
 
 The footer shows the time since the start, a progress bar, `↓` / `↑` when the
 slide goes past the window, `✎` when it has notes, its steps as dots, and the
-slide count. Saving the file rebuilds the slides in place.
+slide count. `◌ 12` means 12 pictures are still being made in the background;
+it goes away once they are all done. Saving the file rebuilds the slides in place.
 
 ==============================================================================
 3. WRITING SLIDES                                       *org-present-slides*

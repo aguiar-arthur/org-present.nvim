@@ -6,6 +6,7 @@ local cursor = require("org-present.cursor")
 local decorate = require("org-present.decorate")
 local draw = require("org-present.draw")
 local formulas = require("org-present.formulas")
+local lettering = require("org-present.lettering")
 local outputs = require("org-present.outputs")
 local pictures = require("org-present.pictures")
 local slides = require("org-present.slides")
@@ -49,6 +50,7 @@ function M.footer(state)
     steps = #slide.steps,
     elapsed = math.floor((vim.uv.hrtime() - state.started) / 1e9),
     notes = #slide.notes > 0,
+    making = lettering.pending(),
     more = below and above and "↕" or below and "↓" or above and "↑" or nil,
     width = vim.api.nvim_win_get_width(win),
   }))

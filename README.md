@@ -288,7 +288,7 @@ text on a colored band with a drop shadow. To choose that anyway:
 | while presenting | `T` |
 
 **The cache.** Titles, formulas and diagrams are all made in the background when the presentation
-starts, a few at a time, from the slide on screen onward (a slide you jump to goes first). They are
+starts, a few at a time, from the slide on screen onward (a slide you jump to goes first); the footer shows `◌ 12` while 12 are still being made. They are
 kept in `~/.cache/nvim/org-present`, one small PNG per title, color, font and size. A new color
 scheme or font makes new ones. `:OrgPresentClearCache` removes them, and also retries a font or
 ImageMagick installed since.

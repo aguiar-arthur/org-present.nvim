@@ -86,6 +86,16 @@ T.case("slide titles and the footer", function()
       ~= nil,
     true
   )
+  T.eq(
+    "present: pictures still being made are counted, then the count goes",
+    { footer({ making = 12 }):match("◌ 12 "), footer({ making = 0 }):match("◌") },
+    { "◌ 12 ", nil }
+  )
+  T.eq(
+    "present: the count leaves the footer as wide as before",
+    vim.fn.strdisplaywidth(footer({ making = 12 })),
+    58
+  )
   T.eq("present: the bar is full on the last slide", footer({ index = 4 }):match("─"), nil)
 end)
 

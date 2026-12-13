@@ -122,6 +122,9 @@ end
 
 function M.footer(o)
   local right = {}
+  if o.making and o.making > 0 then
+    right[#right + 1] = { (" ◌ %d "):format(o.making), "OrgPresentTime" }
+  end
   if o.more then
     right[#right + 1] = { " " .. o.more .. " ", "OrgPresentMore" }
   end
