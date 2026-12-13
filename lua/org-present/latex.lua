@@ -3,6 +3,7 @@
 -- rows as it needs. Where pictures do not show, a formula is text, with the
 -- commands that have a Unicode character written with it.
 
+local cache = require("org-present.cache")
 local lettering = require("org-present.lettering")
 local markup = require("org-present.markup")
 
@@ -15,7 +16,7 @@ local M = {}
 ---@field header? string the file's #+LATEX_HEADER lines
 ---@field fg integer color of the formula
 ---@field scale? number how much larger than the text it is drawn (default 1)
----@field background? boolean made ahead of time, after the pictures a slide waits for
+---@field priority? OrgPresentPriority
 ---@field cell { width: integer, height: integer, scale: number } a terminal cell, in pixels
 
 -- The formula's font size, as a share of a row's height.
@@ -358,7 +359,7 @@ end
 function M.path(spec)
   local engine = M.engine() or {}
   local key = table.concat(M.args(spec, "", ""), "\n") .. "\n" .. (engine[1] or "") .. "\n"
-  return vim.fs.joinpath(lettering.dir(), vim.fn.sha256(key .. M.source(spec)):sub(1, 32) .. ".png")
+  return vim.fs.joinpath(cache.dir(), vim.fn.sha256(key .. M.source(spec)):sub(1, 32) .. ".png")
 end
 
 local failures = {}
@@ -377,7 +378,7 @@ function M.get(spec, done)
   if not engine then
     return nil
   end
-  return lettering.make(M.path(spec), function(tmp, finish)
+  return cache.request(M.path(spec), function(tmp, finish)
     local dir = vim.fn.tempname()
     vim.fn.mkdir(dir, "p")
     vim.fn.writefile(
@@ -405,7 +406,7 @@ function M.get(spec, done)
         end)
       end)
     end)
-  end, done, spec.background)
+  end, done, spec.priority)
 end
 
 ---@param path string a PNG file

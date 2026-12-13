@@ -158,14 +158,14 @@ T.case("formulas made ahead of time", function()
   }, {}, true, 3)
   T.eq("the slide shown asks for its formula to be made now", {
     specs[1].tex,
-    specs[1].background,
+    specs[1].priority,
   }, { "b", nil })
   local ahead = vim.tbl_map(
     function(spec)
       return spec.tex
     end,
     vim.tbl_filter(function(spec)
-      return spec.background
+      return spec.priority == "later"
     end, specs)
   )
   T.eq("the others are made in the background, from that slide on", ahead, { "b", "c", "a" })

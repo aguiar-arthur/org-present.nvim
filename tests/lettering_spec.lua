@@ -112,7 +112,7 @@ T.case("large titles", function()
   lettering.get(broken)
   T.eq("present: and not tried again", calls, 2)
   T.eq("present: clearing the cache removes its pictures", lettering.clear(), 1)
-  T.eq("present: and the folder", vim.uv.fs_stat(lettering.dir()), nil)
+  T.eq("present: and the folder", vim.uv.fs_stat(require("org-present.cache").dir()), nil)
   lettering.get(broken)
   T.eq("present: and forgets what failed, to try it again", calls, 3)
 end)
@@ -176,22 +176,22 @@ T.case("the font for large titles", function()
 end)
 
 T.case("pictures made a few at a time, the slide's first", function()
-  local lettering = require("org-present.lettering")
+  local cache = require("org-present.cache")
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
   vim.wait(5000, function()
-    return lettering.pending() == 0
+    return cache.pending() == 0
   end)
-  T.stub(lettering, "limit", 2)
+  T.stub(cache, "limit", 2)
   local started, finish = {}, {}
-  local function make(name, background)
-    return lettering.make(vim.fs.joinpath(dir, name .. ".png"), function(tmp, done)
+  local function make(name, priority)
+    return cache.request(vim.fs.joinpath(dir, name .. ".png"), function(tmp, done)
       started[#started + 1] = name
       finish[name] = function()
         vim.fn.writefile({ "png" }, tmp)
         done(true)
       end
-    end, nil, background)
+    end, nil, priority)
   end
   local function finished(name, count)
     finish[name]()
@@ -200,7 +200,7 @@ T.case("pictures made a few at a time, the slide's first", function()
     end)
   end
   for _, name in ipairs({ "a", "b", "c", "d" }) do
-    make(name, true)
+    make(name, "later")
   end
   make("now")
   T.eq("present: only as many as the limit start at once", started, { "a", "b" })

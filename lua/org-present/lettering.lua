@@ -2,6 +2,8 @@
 -- that snacks.nvim shows like any other. Terminals draw every character at
 -- one size; a picture is the only way to a bigger one.
 
+local cache = require("org-present.cache")
+
 local M = {}
 
 ---@class OrgPresentLettering
@@ -11,7 +13,7 @@ local M = {}
 ---@field bg integer color behind it
 ---@field rows integer rows of the terminal the text is tall
 ---@field cell { width: integer, height: integer, scale: number } a terminal cell, in pixels
----@field background? boolean made ahead of time, after the pictures a slide waits for
+---@field priority? OrgPresentPriority
 
 -- The font's size, as a share of the picture's height: room for capitals
 -- and descenders, with a margin above and below.
@@ -127,111 +129,26 @@ end
 ---@return string where the picture is kept
 function M.path(spec)
   local key = vim.fn.sha256(table.concat(M.args(spec, ""), "\n") .. "\n" .. spec.text)
-  return vim.fs.joinpath(M.dir(), key:sub(1, 32) .. ".png")
+  return vim.fs.joinpath(cache.dir(), key:sub(1, 32) .. ".png")
 end
-
----@return string the folder pictures are kept in
-function M.dir()
-  return vim.fs.joinpath(vim.fn.stdpath("cache"), "org-present")
-end
-
--- What waits to be made: a picture a slide asks for now goes before the
--- ones made ahead of time, which wait their turn.
-local urgent, ahead, running, waiting, failed = {}, {}, 0, {}, {}
-
--- How many pictures are made at once: LaTeX and ImageMagick each take a
--- core, so one is left to the editor.
-M.limit = math.max(1, math.min(4, vim.uv.available_parallelism() - 1))
 
 -- Forgets every picture, and what was learned about fonts and failures,
 -- so that a new font or ImageMagick is tried again.
 ---@return integer pictures removed
 function M.clear()
-  local dir = M.dir()
-  local count = #vim.fn.glob(vim.fs.joinpath(dir, "*.png"), false, true)
-  vim.fn.delete(dir, "rf")
-  fonts, failed = {}, {}
-  return count
-end
-
----@return integer pictures being made or waiting to be
-function M.pending()
-  return running + #urgent + #ahead
-end
-
-local pump
-
-local function start(job)
-  running = running + 1
-  local tmp = job.path .. ".tmp.png"
-  vim.fn.mkdir(vim.fs.dirname(job.path), "p")
-  job.work(tmp, function(ok)
-    ok = ok and vim.uv.fs_rename(tmp, job.path) or false
-    vim.schedule(function()
-      running = running - 1
-      failed[job.path] = not ok or nil
-      local callbacks = waiting[job.path] or {}
-      waiting[job.path] = nil
-      for _, done in ipairs(callbacks) do
-        done(ok and job.path or nil)
-      end
-      pump()
-    end)
-  end)
-end
-
-function pump()
-  while running < M.limit do
-    local job = table.remove(urgent, 1) or table.remove(ahead, 1)
-    if not job then
-      return
-    end
-    start(job)
-  end
-end
-
--- Pictures are made a few at a time, each once: a slide asks again for one
--- on its way rather than starting it twice. One asked for now that is
--- waiting among those made ahead of time moves up to the front.
----@param path string where the picture is kept
----@param work fun(tmp: string, finish: fun(ok: boolean)) makes the picture at tmp
----@param done? fun(path?: string) called once the picture is made, or failed (nil)
----@param background? boolean made ahead of time, after the ones a slide is waiting for
----@return string? the picture, if it is made already
-function M.make(path, work, done, background)
-  if vim.uv.fs_stat(path) then
-    return path
-  end
-  if failed[path] then
-    return nil
-  end
-  if waiting[path] then
-    waiting[path][#waiting[path] + 1] = done
-    if not background then
-      for i, job in ipairs(ahead) do
-        if job.path == path then
-          urgent[#urgent + 1] = table.remove(ahead, i)
-          break
-        end
-      end
-    end
-    return nil
-  end
-  waiting[path] = { done }
-  table.insert(background and ahead or urgent, { work = work, path = path })
-  pump()
-  return nil
+  fonts = {}
+  return cache.clear()
 end
 
 ---@param spec OrgPresentLettering
 ---@param done? fun(path?: string) called once the picture is made, or failed (nil)
 ---@return string? the picture, if it is made already
 function M.get(spec, done)
-  return M.make(M.path(spec), function(tmp, finish)
+  return cache.request(M.path(spec), function(tmp, finish)
     vim.system(M.args(spec, tmp), { stdin = spec.text }, function(result)
       finish(result.code == 0)
     end)
-  end, done, spec.background)
+  end, done, spec.priority)
 end
 
 return M

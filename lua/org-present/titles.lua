@@ -13,7 +13,7 @@ M.rows = { title = 3, heading = 2, cover = 4, meta = 2 }
 ---@class OrgPresentPen
 ---@field cell { width: integer, height: integer, scale: number }
 ---@field font string
----@field background? boolean pictures are made ahead of time, after the ones a slide waits for
+---@field priority? OrgPresentPriority
 
 local function letters(text, rows, group, pen)
   local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
@@ -25,19 +25,20 @@ local function letters(text, rows, group, pen)
     bg = hl.bg or normal.bg or 0,
     rows = rows,
     cell = pen.cell,
-    background = pen.background,
+    priority = pen.priority,
   }
 end
 
 -- What large titles are drawn with, or nil when titles are text: asked
 -- for, or the only way here (no pictures, ImageMagick or font).
+---@param priority? OrgPresentPriority
 ---@return OrgPresentPen?
-function M.pen(state)
+function M.pen(state, priority)
   if not (state.config.images and state.titles == "large" and lettering.ready()) then
     return nil
   end
   local font = lettering.font(state.config.title_font)
-  return font and { cell = lettering.cell(), font = font } or nil
+  return font and { cell = lettering.cell(), font = font, priority = priority } or nil
 end
 
 -- The title's lines as pictures, or nil while one is not made yet (it is

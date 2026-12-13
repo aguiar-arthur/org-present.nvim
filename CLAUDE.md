@@ -52,8 +52,9 @@ lua/org-present/draw.lua    pure layout: wrap, bands, footer, output rows, pictu
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …)
 lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
 lua/org-present/colors.lua  highlight groups derived from the color scheme
-lua/org-present/lettering.lua  large titles: text drawn by magick into a cached picture; the
-                            queue that makes every cached picture
+lua/org-present/cache.lua   where pictures are kept, and the queue that makes them, a few at a
+                            time, the ones a slide waits for first
+lua/org-present/lettering.lua  large titles: text drawn by magick into a cached picture
 lua/org-present/latex.lua   LaTeX math and diagrams: find them, draw them (LaTeX, then magick),
                             or text
 doc/org-present.txt         :help org-present
