@@ -23,7 +23,7 @@ function M.block(state)
     state.outputs[index] = state.outputs[index] or {}
     state.outputs[index][key] = rows
     if not state.closed and state.index == index then
-      render.render(state, true)
+      render.render(state, "keep")
     end
   end
   if not runner then

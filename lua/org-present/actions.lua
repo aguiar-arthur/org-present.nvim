@@ -15,7 +15,9 @@ local function jump(state, forward)
     return
   end
   local win = state.win.win
-  local row = vim.api.nvim_win_get_cursor(win)[1]
+  -- A cursor the presenter has not moved is at the slide's start, wherever
+  -- the window has been scrolled to.
+  local row = state.moved and vim.api.nvim_win_get_cursor(win)[1] or state.first
   local target
   for k = forward and 1 or #stops, forward and #stops or 1, forward and 1 or -1 do
     local stop = stops[k]
@@ -102,7 +104,7 @@ local function by_name(state)
     clear = function()
       state.outputs[state.index] = nil
       state.runs = {}
-      render.render(state, true)
+      render.render(state, "keep")
     end,
     edit = function(win)
       local slide = state.slides[state.index]

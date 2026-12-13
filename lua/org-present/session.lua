@@ -94,7 +94,7 @@ local function watch(state, group)
     callback = function()
       colors.apply(state.config.highlights)
       if state.win:valid() then
-        render.render(state, true)
+        render.render(state, "keep")
         render.prefetch(state)
       end
     end,

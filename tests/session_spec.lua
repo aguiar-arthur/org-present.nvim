@@ -261,10 +261,11 @@ T.case("a step that goes past the window is scrolled into view", function()
   present.setup({})
   vim.cmd.enew()
   vim.bo.filetype = "org"
-  local deck = { "* Long", "short", "#+PAUSE" }
+  local deck = { "* Long", "#+begin_src lua", "x", "#+end_src", "#+PAUSE" }
   for i = 1, vim.o.lines + 10 do
     deck[#deck + 1] = "row " .. i
   end
+  vim.list_extend(deck, { "#+begin_src lua", "y", "#+end_src" })
   vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
   present.start()
@@ -276,6 +277,16 @@ T.case("a step that goes past the window is scrolled into view", function()
   T.eq("the first step is shown from its top", vim.fn.line("w0"), 1)
   press("n")
   T.eq("the next one shows its last row", bottom(), true)
+  vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
+  T.eq(
+    "scrolling is not the presenter moving the cursor: it stays out of sight",
+    vim.o.guicursor:find("OrgPresentHiddenCursor", 1, true) ~= nil,
+    true
+  )
+  press("<Tab>")
+  T.eq("and Tab still goes to the first block of the slide", vim.fn.getline("."), "x")
+  press("gg")
+  press("n")
   press("p")
   T.eq("and going back shows the slide from the top again", vim.fn.line("w0"), 1)
   press("q")
