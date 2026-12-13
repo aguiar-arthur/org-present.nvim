@@ -6,9 +6,10 @@ local M = {}
 ---@alias OrgPresentPriority "now"|"later" now: a slide waits for it; later: made ahead of time
 
 -- What waits to be made. A picture a slide asks for now goes before the
--- ones made ahead of time, which wait their turn.
+-- ones made ahead of time, which wait their turn. A job is { path, work,
+-- callbacks }; the one for a path, queued or running, is in `jobs`.
 local queue = { now = {}, later = {} }
-local running, callbacks, failed = 0, {}, {}
+local jobs, running, failed = {}, 0, {}
 
 -- How many pictures are made at once: LaTeX and ImageMagick each take a
 -- core, so one is left to the editor.
@@ -19,14 +20,15 @@ function M.dir()
   return vim.fs.joinpath(vim.fn.stdpath("cache"), "org-present")
 end
 
--- Forgets every picture, and which ones failed, so that a new ImageMagick
--- is tried again.
+-- Forgets every picture, which ones failed and what waits to be made, so
+-- that a new ImageMagick is tried again. A picture being made goes on, and
+-- finds it is not wanted any more.
 ---@return integer pictures removed
 function M.clear()
   local dir = M.dir()
   local count = #vim.fn.glob(vim.fs.joinpath(dir, "*.png"), false, true)
   vim.fn.delete(dir, "rf")
-  failed = {}
+  queue, jobs, failed = { now = {}, later = {} }, {}, {}
   return count
 end
 
@@ -35,25 +37,46 @@ function M.pending()
   return running + #queue.now + #queue.later
 end
 
+-- Drops what was queued to be made ahead of time and has not started: a
+-- new look (colors, size) asks for its own.
+function M.forget_later()
+  for _, job in ipairs(queue.later) do
+    jobs[job.path] = nil
+  end
+  queue.later = {}
+end
+
 local pump
 
 local function start(job)
   running = running + 1
   local tmp = job.path .. ".tmp.png"
-  vim.fn.mkdir(vim.fs.dirname(job.path), "p")
-  job.work(tmp, function(ok)
+  local over = false
+  local function finish(ok)
+    if over then
+      return
+    end
+    over = true
     ok = ok and vim.uv.fs_rename(tmp, job.path) or false
     vim.schedule(function()
       running = running - 1
-      failed[job.path] = not ok or nil
-      local told = callbacks[job.path] or {}
-      callbacks[job.path] = nil
-      for _, done in ipairs(told) do
+      -- Not the job for this path any more: the cache was cleared meanwhile.
+      if jobs[job.path] == job then
+        jobs[job.path] = nil
+        failed[job.path] = not ok or nil
+      else
+        ok = false
+      end
+      for _, done in ipairs(job.callbacks) do
         done(ok and job.path or nil)
       end
       pump()
     end)
-  end)
+  end
+  vim.fn.mkdir(vim.fs.dirname(job.path), "p")
+  if not pcall(job.work, tmp, finish) then
+    finish(false)
+  end
 end
 
 function pump()
@@ -81,11 +104,12 @@ function M.request(path, work, done, priority)
   if failed[path] then
     return nil
   end
-  if callbacks[path] then
-    callbacks[path][#callbacks[path] + 1] = done
+  local job = jobs[path]
+  if job then
+    job.callbacks[#job.callbacks + 1] = done
     if priority ~= "later" then
-      for i, job in ipairs(queue.later) do
-        if job.path == path then
+      for i, queued in ipairs(queue.later) do
+        if queued == job then
           queue.now[#queue.now + 1] = table.remove(queue.later, i)
           break
         end
@@ -93,8 +117,9 @@ function M.request(path, work, done, priority)
     end
     return nil
   end
-  callbacks[path] = { done }
-  table.insert(queue[priority or "now"], { work = work, path = path })
+  job = { path = path, work = work, callbacks = { done } }
+  jobs[path] = job
+  table.insert(queue[priority or "now"], job)
   pump()
   return nil
 end
