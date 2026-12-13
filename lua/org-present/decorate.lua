@@ -67,7 +67,9 @@ local function panel(canvas, from, to, label, width, least)
   canvas:hide(from, 0, #lines[from])
   local top = label == "" and {} or { { " " .. label .. " ", "OrgPresentLabel" } }
   top[#top + 1] = { pad(w - (label == "" and 0 or cells(label) + 2)), "OrgPresentCode" }
-  canvas:mark(from, 0, { virt_text = top, virt_text_pos = "inline" })
+  -- Under the language's name, a row of panel before the code starts.
+  local gap = label ~= "" and { { { pad(w), "OrgPresentCode" }, { "▌", "OrgPresentShadow" } } }
+  canvas:mark(from, 0, { virt_text = top, virt_text_pos = "inline", virt_lines = gap or nil })
   for k = from + 1, to - 1 do
     local line, fill = lines[k], { pad(w - 2 - cells(lines[k])), "OrgPresentCode" }
     if cells(line) > w - 2 then

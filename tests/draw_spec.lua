@@ -209,6 +209,11 @@ T.case("slide blocks", function()
   T.eq("present: a ticked box is a check mark in place of the bullet", rows[2].text, "✔")
   T.eq("present: a nested item gets a hollow bullet", rows[3].text, "◦")
   T.eq("present: a code block's first line is its language", vim.trim(rows[4].text), "lua")
+  T.eq(
+    "present: a row of panel separates the language from the code",
+    vim.fn.strdisplaywidth(rows[4].below),
+    panels[1].w + 1
+  )
   T.eq("present: and its fences are hidden", rows[4].hidden and rows[6].hidden, true)
   T.eq("present: code sits on a panel with a shadow on its right", {
     rows[5].hl,
