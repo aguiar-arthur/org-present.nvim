@@ -64,6 +64,26 @@ function M.meta(meta, pen, redraw)
   return missing == 0 and files or nil
 end
 
+-- The cover's author and date, the lines that are not empty.
+---@return string[]
+function M.meta_lines(slide)
+  return vim.tbl_filter(function(line)
+    return line ~= ""
+  end, slide.meta or {})
+end
+
+-- What a slide shows large above its text: its title, and a cover's author
+-- and date. Each is nil as for title and meta. Asking is also how they get
+-- made, so render draws with it and prefetch uses it ahead of time.
+---@return string[]? title
+---@return string[]? meta
+function M.slide(slide, width, pen, redraw)
+  local title =
+    M.title(slide.title, width, pen, redraw, slide.cover and M.rows.cover or M.rows.title)
+  local lines = M.meta_lines(slide)
+  return title, slide.cover and #lines > 0 and M.meta(lines, pen, redraw) or nil
+end
+
 ---@return string? the heading as a picture, or nil while it is being made
 function M.heading(text, pen, redraw)
   return lettering.get(letters(text, M.rows.heading, "OrgPresentBigHeading", pen), redraw)

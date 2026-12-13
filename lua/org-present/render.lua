@@ -60,7 +60,10 @@ end
 -- for virtual text or a picture to fill.
 local function heading(state, slide, width, pen, redraw)
   local rows = slide.cover and titles.rows.cover or titles.rows.title
-  local made = pen and titles.title(slide.title, width, pen, redraw, rows)
+  local made, metas
+  if pen then
+    made, metas = titles.slide(slide, width, pen, redraw)
+  end
   local title = draw.heading(slide.title, width)
   local page = { lines = {}, decor = {}, lettered = {} }
   local function add(chunks)
@@ -88,10 +91,8 @@ local function heading(state, slide, width, pen, redraw)
     add()
     return page
   end
-  local meta = vim.tbl_filter(function(m)
-    return m ~= ""
-  end, slide.meta)
-  local metas = made and #meta > 0 and titles.meta(meta, pen, redraw) or nil
+  local meta = titles.meta_lines(slide)
+  metas = made and metas or nil
   local tall = made and #made * rows or #title
   local height = tall + (#meta > 0 and 1 + (metas and #metas * titles.rows.meta or #meta) or 0)
   for _ = 1, math.max(0, math.floor((vim.api.nvim_win_get_height(state.win.win) - height) / 2)) do
@@ -122,6 +123,12 @@ local function body(state, slide, page, width, redraw)
   return found, regions
 end
 
+-- The text of a headline one level below the slide's, which is drawn large.
+local function large_heading(state, line)
+  local depth, text = slides.heading(line)
+  return depth == state.config.level + 1 and text ~= "" and text or nil
+end
+
 -- A headline one level below the slide's, large, outside the blocks.
 local function large_headings(state, page, first, pen, redraw)
   local in_block = {}
@@ -132,13 +139,8 @@ local function large_headings(state, page, first, pen, redraw)
   end
   local buf = state.win.buf
   for row = first, pen and #page.lines or 0 do
-    local depth, text
-    if not in_block[row] then
-      depth, text = slides.heading(page.lines[row])
-    end
-    local path = depth == state.config.level + 1
-      and text ~= ""
-      and titles.heading(text, pen, redraw)
+    local text = not in_block[row] and large_heading(state, page.lines[row])
+    local path = text and titles.heading(text, pen, redraw)
     if path then
       vim.api.nvim_buf_clear_namespace(buf, ns, row - 1, row)
       page.lettered[#page.lettered + 1] =
@@ -295,22 +297,12 @@ end
 
 -- The large title and headings of a slide, made ahead of time.
 local function make_titles(state, slide, width, pen)
-  local made
-  if slide.cover then
-    local meta = vim.tbl_filter(function(m)
-      return m ~= ""
-    end, slide.meta or {})
-    made = vim.list_extend(
-      titles.title(slide.title, width, pen, pictures.load, titles.rows.cover) or {},
-      titles.meta(meta, pen, pictures.load) or {}
-    )
-  else
-    made = titles.title(slide.title, width, pen, pictures.load) or {}
-  end
-  vim.iter(made):each(pictures.load)
+  local title, meta = titles.slide(slide, width, pen, pictures.load)
+  vim.iter(title or {}):each(pictures.load)
+  vim.iter(meta or {}):each(pictures.load)
   for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
-    local depth, text = slides.heading(line)
-    if depth == state.config.level + 1 and text ~= "" then
+    local text = large_heading(state, line)
+    if text then
       pictures.load(titles.heading(text, pen, pictures.load))
     end
   end
