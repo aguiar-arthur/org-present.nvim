@@ -98,15 +98,16 @@ local function heading(canvas, i, stars)
   })
 end
 
+-- A list item. A checkbox takes the place of the bullet: both would say
+-- the same thing twice.
 local function bullet(canvas, i, indent)
+  local before, box, after = canvas.lines[i]:match("^(%s*[-+*]%s+)%[([ xX%-])%](%s*)")
   canvas:mark(i, #indent, {
-    virt_text = { { #indent == 0 and "•" or "◦", "OrgPresentBullet" } },
+    virt_text = { box and boxes[box] or { #indent == 0 and "•" or "◦", "OrgPresentBullet" } },
     virt_text_pos = "overlay",
   })
-  local before, box = canvas.lines[i]:match("^(%s*[-+*]%s+)%[([ xX%-])%]")
   if box then
-    canvas:hide(i, #before, #before + 3)
-    canvas:mark(i, #before, { virt_text = { boxes[box] }, virt_text_pos = "inline" })
+    canvas:hide(i, #before, #before + 3 + math.min(#after, 1))
   end
 end
 

@@ -68,7 +68,8 @@ A headline marked `COMMENT` or tagged `:noexport:` is left out. A TODO
 keyword, priority, cookie (`[1/3]`) and emphasis markers are left out of a
 title.
 
-A line `#+PAUSE` splits a slide into steps: `n` shows the next part.
+A line `#+PAUSE` splits a slide into steps: `n` shows the next part, and
+scrolls to it when it goes past the window.
 A `:NOTES:` drawer holds the speaker notes; other drawers and `#+KEY:` lines
 are not shown.
 
@@ -183,12 +184,10 @@ loses its `$` and writes the commands that have a Unicode character with it
 (`$\alpha^2 \le \frac{a}{b}$` reads `α² ≤ a/b`), and one on its own rows
 is its LaTeX on a `math` panel.
 
-`math_scale` makes formulas and diagrams larger than the text (1.5 is half
-again as large; default 1). A display formula or a diagram grows with it
-until it fills the slide's width, or about two thirds of its height, and is
-shrunk to fit past that. A formula in a line of text stays one row tall: it
-grows only from its default (four fifths of a row) up to the row, which is
-a `math_scale` of 1.25.
+`math_scale` makes formulas and diagrams on their own rows larger than the
+text (1.5 is half again as large; default 1). One grows with it until it
+fills the slide's width, or about two thirds of its height, and is shrunk to
+fit past that. A formula in a line of text keeps the text's size.
 
 `math = false` keeps every formula as text. As in Org mode, a file's
 `#+STARTUP: latexpreview` draws them over that, and `#+STARTUP:

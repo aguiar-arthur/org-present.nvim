@@ -350,7 +350,7 @@ Without LaTeX or pictures, a formula in a line is text with Unicode where it has
 line short: a fraction there comes out small.
 
 `math_scale = 1.5` draws display formulas and diagrams half again as large (they shrink to fit the
-slide). A formula in a line of text stays one row tall, so it stops growing at `1.25`.
+slide). A formula in a line of text keeps the text's size.
 
 </details>
 
@@ -537,7 +537,7 @@ require("org-present").setup({
   titles = "large", -- or "text"
   title_font = "", -- a font file or a fontconfig name; "" is monospace bold
   math = true, -- LaTeX as pictures, or false for text
-  math_scale = 1, -- formulas and diagrams this much larger than the text, such as 1.5
+  math_scale = 1, -- display formulas and diagrams this much larger than the text, such as 1.5
   images = true, -- false: no pictures at all, titles and math as text
   keys = {}, -- by action name, such as { run = { "r", "<CR>" } }; replaces that action's keys
   highlights = {}, -- such as { title = { bg = "#ff79c6", fg = "#282a36", bold = true } }

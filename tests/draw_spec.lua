@@ -82,7 +82,7 @@ T.case("slide titles and the footer", function()
   )
   T.eq(
     "present: the steps as dots, notes and more below marked",
-    footer({ step = 2, steps = 3, notes = true, more = "↓" }):match("↓ .*✎ .*●●○")
+    footer({ step = 2, steps = 3, notes = true, more = "↓" }):match("↓ .*✎ .*● ● ○")
       ~= nil,
     true
   )
@@ -206,7 +206,7 @@ T.case("slide blocks", function()
     text = "◆ ",
     hidden = true,
   })
-  T.eq("present: a ticked box is a check mark after a bullet", rows[2].text, "•✔")
+  T.eq("present: a ticked box is a check mark in place of the bullet", rows[2].text, "✔")
   T.eq("present: a nested item gets a hollow bullet", rows[3].text, "◦")
   T.eq("present: a code block's first line is its language", vim.trim(rows[4].text), "lua")
   T.eq("present: and its fences are hidden", rows[4].hidden and rows[6].hidden, true)

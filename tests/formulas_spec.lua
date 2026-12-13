@@ -88,11 +88,62 @@ T.case("formulas drawn larger", function()
   )
   T.eq("every formula is asked for", #specs >= 2, true)
   T.eq(
-    "the scale reaches the picture of every formula",
-    vim.iter(specs):all(function(spec)
-      return spec.scale == 1.5
-    end),
+    "the scale reaches every display formula",
+    vim
+      .iter(specs)
+      :filter(function(spec)
+        return spec.display
+      end)
+      :all(function(spec)
+        return spec.scale == 1.5
+      end),
     true
+  )
+  T.eq(
+    "and a formula in a line keeps the text's size",
+    vim
+      .iter(specs)
+      :filter(function(spec)
+        return not spec.display
+      end)
+      :all(function(spec)
+        return spec.scale == nil
+      end),
+    true
+  )
+end)
+
+T.case("air around a formula on its own rows", function()
+  local function gap(lines)
+    local _, text = math_deck(lines, {}, true)
+    local first, last
+    for i, line in ipairs(text) do
+      first = line == "before" and i or first
+      last = line == "after" and i or last
+    end
+    return last - first
+  end
+  T.eq(
+    "text touching it above and below is set apart by a row each",
+    gap({
+      "* Math",
+      "before",
+      "\\[ \\int x \\]",
+      "after",
+    }),
+    4
+  )
+  T.eq(
+    "and a blank row already there is left alone",
+    gap({
+      "* Math",
+      "before",
+      "",
+      "\\[ \\int x \\]",
+      "",
+      "after",
+    }),
+    4
   )
 end)
 

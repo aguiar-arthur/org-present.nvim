@@ -132,7 +132,11 @@ function M.footer(o)
     right[#right + 1] = { " ✎ ", "OrgPresentTime" }
   end
   if o.steps > 1 then
-    local dots = string.rep("●", o.step) .. string.rep("○", o.steps - o.step)
+    local marks = {}
+    for k = 1, o.steps do
+      marks[k] = k <= o.step and "●" or "○"
+    end
+    local dots = table.concat(marks, " ")
     right[#right + 1] = { " " .. dots .. " ", "OrgPresentStep" }
   end
   right[#right + 1] = { (" %d / %d "):format(o.index, o.total), "OrgPresentCount" }

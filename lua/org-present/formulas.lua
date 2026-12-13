@@ -67,7 +67,7 @@ function M.write(rows, pen, width, redraw, found)
         env = env,
         header = pen.header,
         fg = pen.fg,
-        scale = pen.scale,
+        scale = display and pen.scale or nil,
         background = pen.background,
         cell = pen.cell,
       }
@@ -106,8 +106,19 @@ function M.write(rows, pen, width, redraw, found)
           cols = math.ceil(made.size.width * scale / cell.width),
           rows = math.max(1, math.ceil(made.size.height * scale / cell.height)),
         }
+        -- A picture is no text: a line that touches it above or below
+        -- reads as part of it, so one that does gets a row of air.
+        local function air(text)
+          return text ~= nil and text:match("%S") ~= nil
+        end
+        if air(out[#out]) then
+          out[#out + 1] = ""
+        end
         -- One row: snacks.nvim adds the picture's other rows below it.
         out[#out + 1] = vim.fn.nr2char(MARK + #found)
+        if air(rows[last + 1]) then
+          out[#out + 1] = ""
+        end
       else
         local kind = latex.diagrams[env or ""] and "diagram" or "math"
         local from = #out + 1

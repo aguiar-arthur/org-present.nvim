@@ -39,12 +39,12 @@ T.case("a presentation, from start to end", function()
   require("org-present").start()
   T.eq("it starts at the slide under the cursor, counting the cover", count(), "2 / 3")
   T.eq("it hides the statusline", vim.o.laststatus, 0)
-  T.eq("the first step of a paced slide", footer():match("●○") ~= nil, true)
+  T.eq("the first step of a paced slide", footer():match("● ○") ~= nil, true)
   T.eq("the notes are marked", footer():find("✎", 1, true) ~= nil, true)
   press("n")
   T.eq(
     "n shows the next step first",
-    { count(), footer():match("●●") ~= nil },
+    { count(), footer():match("● ●") ~= nil },
     { "2 / 3", true }
   )
   press("<Tab>")
@@ -68,7 +68,7 @@ T.case("a presentation, from start to end", function()
   press("p")
   T.eq(
     "p goes back with every step shown",
-    { count(), footer():match("●●") ~= nil },
+    { count(), footer():match("● ●") ~= nil },
     { "2 / 3", true }
   )
   press("1G")
@@ -253,5 +253,44 @@ T.case("a block shows that it is running", function()
     { output():find("done-at-last", 1, true), output():find("running", 1, true) },
     {}
   )
+  press("q")
+end)
+
+T.case("a step that goes past the window is scrolled into view", function()
+  local present = require("org-present")
+  present.setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  local deck = { "* Long", "short", "#+PAUSE" }
+  for i = 1, vim.o.lines + 10 do
+    deck[#deck + 1] = "row " .. i
+  end
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  present.start()
+  local function bottom()
+    return vim.api.nvim_win_call(0, function()
+      return vim.fn.line("w$") == vim.api.nvim_buf_line_count(0)
+    end)
+  end
+  T.eq("the first step is shown from its top", vim.fn.line("w0"), 1)
+  press("n")
+  T.eq("the next one shows its last row", bottom(), true)
+  press("p")
+  T.eq("and going back shows the slide from the top again", vim.fn.line("w0"), 1)
+  press("q")
+end)
+
+T.case("the shade behind a slide hides the editor", function()
+  require("org-present").setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Slide", "text" })
+  require("org-present").start()
+  local shade = vim.iter(vim.api.nvim_list_wins()):find(function(win)
+    local config = vim.api.nvim_win_get_config(win)
+    return config.relative ~= "" and config.focusable == false and config.width == vim.o.columns
+  end)
+  T.eq("it is there, and nothing of the editor shows through", shade and vim.wo[shade].winblend, 0)
   press("q")
 end)

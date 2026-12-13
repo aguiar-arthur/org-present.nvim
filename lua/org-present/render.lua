@@ -258,13 +258,38 @@ function M.render(state, keep)
   M.footer(state)
 end
 
+-- A step that adds more than the window holds leaves its new rows below it:
+-- scroll just far enough that the last of them shows.
+local function reveal(state)
+  local win = state.win.win
+  local height = vim.api.nvim_win_get_height(win)
+  local function fits(top)
+    return vim.api.nvim_win_text_height(win, { start_row = top - 1 }).all <= height
+  end
+  local top = vim.api.nvim_buf_line_count(state.win.buf)
+  if fits(1) then
+    return
+  end
+  while top > 1 and fits(top - 1) do
+    top = top - 1
+  end
+  vim.api.nvim_win_call(win, function()
+    vim.fn.winrestview({ topline = top, lnum = top })
+  end)
+end
+
 ---Goes to a slide and a step of it, "last" for its last.
 ---@param step? integer|"last"
 function M.go(state, index, step)
+  local before = { state.index, state.step }
   state.index = math.max(1, math.min(#state.slides, index))
   local steps = #state.slides[state.index].steps
   state.step = math.max(1, math.min(steps, step == "last" and steps or step or 1))
   M.render(state)
+  if before[1] == state.index and state.step > before[2] then
+    reveal(state)
+    M.footer(state)
+  end
   M.emit("OrgPresentSlide", state)
 end
 
