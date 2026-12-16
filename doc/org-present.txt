@@ -70,8 +70,8 @@ title.
 
 A line `#+PAUSE` splits a slide into steps: `n` shows the next part, and
 scrolls to it when it goes past the window.
-A `:NOTES:` drawer holds the speaker notes; other drawers and `#+KEY:` lines
-are not shown.
+A `:NOTES:` drawer holds the speaker notes; other drawers, `#+KEY:` lines
+and `#+begin_comment` blocks are not shown.
 
 Inside a slide: deeper headlines get `◆` / `◇`, bullets `•` / `◦`,
 checkboxes `✔` / `☐`, a block sits on a panel with a shadow (a source block

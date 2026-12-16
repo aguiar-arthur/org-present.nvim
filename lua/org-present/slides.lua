@@ -1,3 +1,4 @@
+local blocks = require("org-present.blocks")
 local markup = require("org-present.markup")
 
 local M = {}
@@ -72,14 +73,26 @@ end
 
 local function body(lines, from, to)
   local out, notes, i = {}, {}, from
+  -- Org never exports a comment block, and neither does a slide.
+  local comments = {}
+  for _, region in ipairs(blocks.regions(vim.list_slice(lines, from, to))) do
+    if region.kind == "comment" then
+      for row = region.from, region.to do
+        comments[from + row - 1] = true
+      end
+    end
+  end
   while i <= to do
-    local last, name = drawer(lines, i, to)
+    local last, name
+    if not comments[i] then
+      last, name = drawer(lines, i, to)
+    end
     if last then
       if name == "NOTES" then
         vim.list_extend(notes, vim.list_slice(lines, i + 1, last - 1))
       end
       i = last
-    elseif not keyword(lines[i]) then
+    elseif not comments[i] and not keyword(lines[i]) then
       out[#out + 1] = lines[i]
     end
     i = i + 1

@@ -145,3 +145,23 @@ T.case("block fences", function()
     { { from = 3, to = 5, kind = "src", lang = "" } },
   })
 end)
+
+T.case("comment blocks", function()
+  local slides = require("org-present.slides").parse({
+    "* One",
+    "before",
+    "#+begin_comment",
+    "a note to myself",
+    "text that looks like [[a link]] and *bold*",
+    "#+end_comment",
+    "#+begin_example",
+    "kept",
+    "#+end_example",
+    "after",
+  })
+  T.eq(
+    "present: a comment block is not drawn on the slide, an example block is",
+    slides[1].steps,
+    { { "before", "#+begin_example", "kept", "#+end_example", "after" } }
+  )
+end)
