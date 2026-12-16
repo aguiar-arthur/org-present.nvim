@@ -161,9 +161,11 @@ Bullets show as `•`, nested ones as `◦`, checkboxes as `✔`, `◐` and `☐
 | south  |    9 400 | 210 ms |
 ```
 
-The row above the first rule is the header. Align the columns in the file, since the slide shows
-them as written. A table is never wrapped: keep it narrower than the slide. Math is not drawn in a
-cell.
+The slide draws the table as a grid, so you do not need to align the columns in the file. Rows
+above the first rule are the header, and every further `|---|` rule draws a line between rows.
+A column where at least half the cells are numbers is right-aligned, as in Org, and emphasis
+(`*bold*`) works in a cell. A table wider than the slide shrinks its widest columns and ends their
+cells in `…`; it is never wrapped. Math is not drawn in a cell.
 
 ### Quotes, examples and other blocks
 

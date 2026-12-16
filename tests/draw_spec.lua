@@ -222,9 +222,16 @@ T.case("slide blocks", function()
   T.eq("present: and a shadow below it", vim.trim(rows[6].below):sub(-3), "▘")
   T.eq("present: a quote gets a bar", rows[8].text, "▌ ")
   T.eq("present: its fences too, hidden", { rows[7].text, rows[7].hidden }, { "▌ ", true })
-  T.eq("present: a table's header row stands out", rows[10].hl, "OrgPresentTableHead")
-  T.eq("present: and its rule fades", rows[11].hl, "OrgPresentTableRule")
-  T.eq("present: its other rows are left to orgmode", rows[12], nil)
+  T.eq("present: a table's rows are drawn as a grid over the hidden text", {
+    rows[10].text,
+    rows[10].hidden,
+  }, { "│ a │", true })
+  T.eq("present: a border opens the table above its first row", rows[10].below, "┌───┐")
+  T.eq("present: its rule joins the columns", rows[11].text, "├───┤")
+  T.eq("present: and the last row closes it", { rows[12].text, rows[12].below }, {
+    "│ b │",
+    "└───┘",
+  })
   T.eq("present: a picture's line is hidden and handed over", {
     rows[13].hidden,
     images,
@@ -268,4 +275,89 @@ T.case("present custom blocks", function()
   T.eq("present: only the other block is a panel, wide enough for its output", panels, {
     { from = 4, to = 6, w = 30, lang = "lua" },
   })
+end)
+
+T.case("a table as a grid", function()
+  local draw = require("org-present.draw")
+  local function text(chunks)
+    return table.concat(vim.tbl_map(function(chunk)
+      return chunk[1]
+    end, chunks))
+  end
+  local function drawn(lines, width)
+    local grid = draw.grid(lines, width or 80)
+    local out = { text(grid.top) }
+    for _, row in ipairs(grid.rows) do
+      out[#out + 1] = text(row)
+    end
+    out[#out + 1] = text(grid.bottom)
+    return out
+  end
+
+  T.eq(
+    "table: columns take their widest cell, a rule joins header and body",
+    drawn({
+      "| Key | Does |",
+      "|-----+------|",
+      "| n | next step |",
+    }),
+    {
+      "┌─────┬───────────┐",
+      "│ Key │ Does      │",
+      "├─────┼───────────┤",
+      "│ n   │ next step │",
+      "└─────┴───────────┘",
+    }
+  )
+  T.eq(
+    "table: a column of numbers is right-aligned, as Org does",
+    drawn({
+      "| Region | Requests |",
+      "|--------+----------|",
+      "| north | 12 000 |",
+      "| south | 9400 |",
+    })[4],
+    "│ north  │   12 000 │"
+  )
+  T.eq(
+    "table: a row with fewer cells is padded, one without a last pipe is read",
+    drawn({
+      "| a | b",
+      "| c",
+    }),
+    {
+      "┌───┬───┐",
+      "│ a │ b │",
+      "│ c │   │",
+      "└───┴───┘",
+    }
+  )
+  T.eq("table: an indented table keeps its indent", drawn({ "  | a |" }), {
+    "  ┌───┐",
+    "  │ a │",
+    "  └───┘",
+  })
+  T.eq(
+    "table: a wide column shrinks and ends in an ellipsis to fit the width",
+    drawn({
+      "| a | a very long cell indeed |",
+    }, 20),
+    {
+      "┌───┬──────────────┐",
+      "│ a │ a very long… │",
+      "└───┴──────────────┘",
+    }
+  )
+
+  local grid = draw.grid({ "| *Name* | b |", "|---+---|", "| /x/ | y |" }, 80)
+  T.eq("table: the header takes its color and the borders theirs", {
+    grid.rows[1][1],
+    grid.rows[1][3],
+    grid.rows[3][3],
+  }, {
+    { "│", "OrgPresentTableRule" },
+    { "Name", { "OrgPresentTableHead", "@org.bold" } },
+    { "x", "@org.italic" },
+  })
+  T.eq("table: emphasis markers take no room", text(grid.rows[1]):find("*", 1, true), nil)
 end)

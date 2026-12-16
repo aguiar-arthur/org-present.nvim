@@ -115,10 +115,8 @@ local function bullet(canvas, i, indent)
   end
 end
 
--- A row of text. `head` is false once a table's rule has been seen, so that
--- the rows under it are not painted as its header.
----@return false? head for the next row
-local function text(canvas, i, head)
+-- A row of text.
+local function text(canvas, i)
   local line = canvas.lines[i]
   emphasis(canvas, i)
   local stars = line:match("^(%*%*+)%s")
@@ -129,20 +127,12 @@ local function text(canvas, i, head)
     bullet(canvas, i, indent)
   elseif line:match("^%s*%d+[.)]%s") then
     canvas:mark(i, 0, { end_col = #line:match("^%s*%d+[.)]"), hl_group = "OrgPresentNumber" })
-  elseif line:match("^%s*|[-+]") then
-    canvas:paint(i, "OrgPresentTableRule")
-    return false
-  elseif line:match("^%s*|") then
-    if head == nil and (canvas.lines[i + 1] or ""):match("^%s*|[-+]") then
-      canvas:paint(i, "OrgPresentTableHead")
-    end
-    return head
   end
 end
 
 -- The last row of the table starting at row i, or nil when none starts there.
 local function table_end(lines, i)
-  if not lines[i]:match("^%s*|") or (lines[i - 1] or ""):match("^%s*|") then
+  if not lines[i]:match("^%s*|") then
     return nil
   end
   local last = i
@@ -150,6 +140,21 @@ local function table_end(lines, i)
     last = last + 1
   end
   return last
+end
+
+-- A table's rows drawn as a grid over the text, which is hidden: borders in
+-- the rules' color above and below, and between the rows where a rule is.
+local function grid(canvas, from, to, width)
+  local drawn = draw.grid(vim.list_slice(canvas.lines, from, to), width)
+  canvas:mark(from, 0, { virt_lines = { drawn.top }, virt_lines_above = true })
+  for k = from, to do
+    canvas:hide(k, 0, #canvas.lines[k])
+    canvas:mark(k, 0, {
+      virt_text = drawn.rows[k - from + 1],
+      virt_text_pos = "inline",
+      virt_lines = k == to and { drawn.bottom } or nil,
+    })
+  end
 end
 
 ---@param first integer the row the slide's text starts at
@@ -203,24 +208,24 @@ function M.apply(buf, ns, lines, first, width, dir, custom, widths, regions)
     end
   end
 
-  local i, head = first, nil
+  local i = first
   while i <= #lines do
     local region = starts[i]
     local image = not region and draw.image(lines[i], dir)
+    local last = not region and not image and table_end(lines, i)
     if region then
       block(region)
-      i, head = region.to, nil
+      i = region.to
     elseif image then
       canvas:hide(i, 0, #lines[i])
       images[#images + 1] = { row = i, path = image, width = #lines[i] }
       stops[#stops + 1] = { row = i, last = i }
-      head = nil
+    elseif last then
+      stops[#stops + 1] = { row = i, last = last }
+      grid(canvas, i, last, width - 2)
+      i = last
     else
-      local last = table_end(lines, i)
-      if last then
-        stops[#stops + 1] = { row = i, last = last }
-      end
-      head = text(canvas, i, head)
+      text(canvas, i)
     end
     i = i + 1
   end

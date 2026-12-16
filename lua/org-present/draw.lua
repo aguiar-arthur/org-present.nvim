@@ -1,4 +1,5 @@
 local blocks = require("org-present.blocks")
+local markup = require("org-present.markup")
 
 local M = {}
 
@@ -79,6 +80,131 @@ function M.reflow(rows, width, regions)
     vim.tbl_map(function(region)
       return vim.tbl_extend("force", region, { from = now[region.from], to = now[region.to] })
     end, regions)
+end
+
+-- The cells of a table row, trimmed: `| a | b |` gives { "a", "b" }.
+local function split(line)
+  local body = line:match("^%s*|(.*)$")
+  local out = {}
+  for text in (body .. "|"):gmatch("([^|]*)|") do
+    out[#out + 1] = vim.trim(text)
+  end
+  if body:match("|%s*$") then
+    out[#out] = nil
+  end
+  return out
+end
+
+-- Org's own rule for a number: it decides the column's alignment.
+local function numeric(text)
+  local bare = text:gsub("%s+", "")
+  return bare:match("^[<>]?[-+^.0-9]*[0-9][-+^.0-9eEdDx()%%]*$") ~= nil
+end
+
+-- A cell's text as chunks of `width` columns, aligned, with its emphasis.
+local function cell(text, width, right, head)
+  local base = head and "OrgPresentTableHead" or nil
+  local plain, chunks = markup.plain(text), {}
+  if cells(plain) > width then
+    chunks[1] = { plain:sub(1, cut(plain, width - 1)) .. "…", base }
+  else
+    local from = 1
+    for _, span in ipairs(markup.spans(text)) do
+      if span.first > from then
+        chunks[#chunks + 1] = { text:sub(from, span.first - 1), base }
+      end
+      local emphasis = "@org." .. span.kind
+      chunks[#chunks + 1] = {
+        text:sub(span.first + 1, span.last - 1),
+        base and { base, emphasis } or emphasis,
+      }
+      from = span.last + 1
+    end
+    if from <= #text then
+      chunks[#chunks + 1] = { text:sub(from), base }
+    end
+  end
+  local used = 0
+  for _, chunk in ipairs(chunks) do
+    used = used + cells(chunk[1])
+  end
+  table.insert(chunks, right and 1 or #chunks + 1, { pad(width - used) })
+  return chunks
+end
+
+-- A table's rows as chunks of virtual text, drawn as a grid in place of the
+-- `| a | b |` that is written. Columns take the width of their widest cell and
+-- shrink, the widest first, until the grid fits in `width`.
+---@param lines string[] the rows of one table
+---@param width integer columns the grid can use
+---@return { top: table[], rows: table[][], bottom: table[] } rows holds one entry per line
+function M.grid(lines, width)
+  local indent = lines[1]:match("^%s*")
+  local rows, ncols, first_rule = {}, 1, nil
+  for i, line in ipairs(lines) do
+    local is_rule = line:match("^%s*|[-+]") ~= nil
+    rows[i] = { rule = is_rule, cells = is_rule and {} or split(line) }
+    ncols = math.max(ncols, #rows[i].cells)
+    first_rule = first_rule or (is_rule and i or nil)
+  end
+
+  local widths, right = {}, {}
+  for c = 1, ncols do
+    local widest, count, numbers = 1, 0, 0
+    for _, row in ipairs(rows) do
+      local text = row.cells[c] or ""
+      widest = math.max(widest, cells(markup.plain(text)))
+      if text ~= "" then
+        count = count + 1
+        numbers = numbers + (numeric(text) and 1 or 0)
+      end
+    end
+    widths[c], right[c] = widest, count > 0 and numbers / count >= 0.5
+  end
+  local function total()
+    local sum = cells(indent) + 1
+    for _, w in ipairs(widths) do
+      sum = sum + w + 3
+    end
+    return sum
+  end
+  while total() > width do
+    local at = 1
+    for c, w in ipairs(widths) do
+      at = w > widths[at] and c or at
+    end
+    if widths[at] <= 3 then
+      break
+    end
+    widths[at] = widths[at] - 1
+  end
+
+  local line_hl = "OrgPresentTableRule"
+  local function border(left, mid, last)
+    local parts = {}
+    for c, w in ipairs(widths) do
+      parts[c] = string.rep("─", w + 2)
+    end
+    return { { indent .. left .. table.concat(parts, mid) .. last, line_hl } }
+  end
+  local grid =
+    { top = border("┌", "┬", "┐"), rows = {}, bottom = border("└", "┴", "┘") }
+  for i, row in ipairs(rows) do
+    if row.rule then
+      grid.rows[i] = border("├", "┼", "┤")
+    else
+      local head = first_rule ~= nil and i < first_rule
+      local out = { { indent .. "│", line_hl } }
+      for c, w in ipairs(widths) do
+        out[#out + 1] = { " " }
+        vim.list_extend(out, cell(row.cells[c] or "", w, right[c], head))
+        out[#out + 1] = { " " }
+        out[#out + 1] = { "│", line_hl }
+      end
+      grid.rows[i] = out
+    end
+  end
+  return grid
 end
 
 ---@param wide integer columns of what is centered

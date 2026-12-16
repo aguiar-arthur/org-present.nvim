@@ -231,7 +231,7 @@ Each level-1 headline is a slide; the presentation starts at the one under the c
 | `- item`, `+ item`, `1. item`, nested | bullets and numbers |
 | `- [ ]`, `- [X]`, `- [-]` | checkboxes |
 | `*bold*`, `/italic/`, `_underline_`, `=verbatim=`, `~code~`, `+strike+` | styled, without the markers |
-| `\| a \| b \|` with a `\|---\|` rule | a table |
+| `\| a \| b \|` with a `\|---\|` rule | a table, drawn as a grid |
 | `#+begin_src lang` … `#+end_src` | a code panel you can run |
 | `#+begin_quote` … `#+end_quote` | a quote with a bar |
 | any other `#+begin_…` block | a panel |

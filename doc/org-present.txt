@@ -76,8 +76,9 @@ are not shown.
 Inside a slide: deeper headlines get `◆` / `◇`, bullets `•` / `◦`,
 checkboxes `✔` / `☐`, a block sits on a panel with a shadow (a source block
 with its language; a line too long for it ends in `…`), a quote gets a bar,
-a table's header and rule are colored, and emphasis loses its markers. Long
-lines of text and of quotes break between words; those of other blocks stay
+a table is drawn as a grid (columns fit their widest cell, number columns are
+right-aligned, a wide table cuts its cells with `…`), and emphasis loses its
+markers. Long lines of text and of quotes break between words; those of other blocks stay
 as written. A line holding only a link to a picture
 (`[[file:a.png]]`, relative to the file) shows the picture, centered, where
 the terminal speaks the kitty graphics protocol, and a label with its name,
@@ -231,7 +232,7 @@ and every shadow are `Normal`'s background made darker. They are set as
   OrgPresentMath                       a formula drawn as a picture (`Normal`)
   OrgPresentBullet, OrgPresentNumber   list markers
   OrgPresentCheck, OrgPresentUncheck   checkboxes
-  OrgPresentTableHead, OrgPresentTableRule
+  OrgPresentTableHead, OrgPresentTableRule  a table's header text and its grid lines
   OrgPresentDone, OrgPresentLeft       the progress bar
   OrgPresentCount, OrgPresentDeck      the slide count and the deck's name
   OrgPresentTime, OrgPresentMore, OrgPresentStep
