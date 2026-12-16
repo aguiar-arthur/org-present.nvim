@@ -146,14 +146,30 @@ end
 -- the rules' color above and below, and between the rows where a rule is.
 local function grid(canvas, from, to, width)
   local drawn = draw.grid(vim.list_slice(canvas.lines, from, to), width)
-  canvas:mark(from, 0, { virt_lines = { drawn.top }, virt_lines_above = true })
+  local function shown(k)
+    return not drawn.hidden[k - from + 1]
+  end
+  local first, last = from, to
+  while first < to and not shown(first) do
+    first = first + 1
+  end
+  while last > from and not shown(last) do
+    last = last - 1
+  end
   for k = from, to do
-    canvas:hide(k, 0, #canvas.lines[k])
-    canvas:mark(k, 0, {
-      virt_text = drawn.rows[k - from + 1],
-      virt_text_pos = "inline",
-      virt_lines = k == to and { drawn.bottom } or nil,
-    })
+    if shown(k) then
+      canvas:hide(k, 0, #canvas.lines[k])
+      canvas:mark(k, 0, {
+        virt_text = drawn.rows[k - from + 1],
+        virt_text_pos = "inline",
+        virt_lines = k == last and { drawn.bottom } or nil,
+      })
+      if k == first then
+        canvas:mark(k, 0, { virt_lines = { drawn.top }, virt_lines_above = true })
+      end
+    else
+      canvas:mark(k, 0, { conceal_lines = "" })
+    end
   end
 end
 

@@ -77,8 +77,9 @@ Inside a slide: deeper headlines get `◆` / `◇`, bullets `•` / `◦`,
 checkboxes `✔` / `☐`, a block sits on a panel with a shadow (a source block
 with its language; a line too long for it ends in `…`), a quote gets a bar,
 a table is drawn as a grid (columns fit their widest cell, number columns are
-right-aligned, a wide table cuts its cells with `…`), and emphasis loses its
-markers. Long lines of text and of quotes break between words; those of other blocks stay
+right-aligned, a wide table cuts its cells with `…`; a row of `<l>` `<r>` `<c>`
+cookies, with a width such as `<r10>`, sets the sides and widths and is not
+shown), and emphasis loses its markers. Long lines of text and of quotes break between words; those of other blocks stay
 as written. A line holding only a link to a picture
 (`[[file:a.png]]`, relative to the file) shows the picture, centered, where
 the terminal speaks the kitty graphics protocol, and a label with its name,

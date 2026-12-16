@@ -360,4 +360,78 @@ T.case("a table as a grid", function()
     { "x", "@org.italic" },
   })
   T.eq("table: emphasis markers take no room", text(grid.rows[1]):find("*", 1, true), nil)
+  T.eq(
+    "table: an alignment row sets each column's side and takes no room",
+    drawn({
+      "| Name | Qty | Note |",
+      "| <l> | <c> | <r> |",
+      "|---+---+---|",
+      "| apple | 3 | ok |",
+    }),
+    {
+      "┌───────┬─────┬──────┐",
+      "│ Name  │ Qty │ Note │",
+      "",
+      "├───────┼─────┼──────┤",
+      "│ apple │  3  │   ok │",
+      "└───────┴─────┴──────┘",
+    }
+  )
+  T.eq("table: and is handed over as hidden", draw.grid({ "| a |", "| <r> |" }, 80).hidden, {
+    [2] = true,
+  })
+  T.eq("table: a side overrules a column of numbers", drawn({ "| 1 |", "| <l> |", "| 22 |" }), {
+    "┌────┐",
+    "│ 1  │",
+    "",
+    "│ 22 │",
+    "└────┘",
+  })
+  T.eq(
+    "table: a width cuts the column, with or without a side",
+    drawn({
+      "| alexander | a long text |",
+      "| <5> | <r6> |",
+    }),
+    {
+      "┌───────┬────────┐",
+      "│ alex… │ a lon… │",
+      "",
+      "└───────┴────────┘",
+    }
+  )
+  T.eq(
+    "table: a row with a cookie among other text is a row of data",
+    drawn({
+      "| a | <5> |",
+    }),
+    {
+      "┌───┬─────┐",
+      "│ a │ <5> │",
+      "└───┴─────┘",
+    }
+  )
+end)
+
+T.case("a table's alignment row is concealed", function()
+  local lines = { "| a |", "| <r> |", "|---|", "| b |" }
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  local ns = vim.api.nvim_create_namespace("test_org_present_cookies")
+  require("org-present.decorate").apply(buf, ns, lines, 1, 40, "/deck")
+  local marks = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
+    marks[m[2] + 1] = vim.list_extend(marks[m[2] + 1] or {}, { m[4] })
+  end
+  local function has(row, field)
+    for _, details in ipairs(marks[row] or {}) do
+      if details[field] ~= nil then
+        return details[field]
+      end
+    end
+  end
+  T.eq("table: the whole line goes, leaving no empty row", has(2, "conceal_lines"), "")
+  T.eq("table: it draws nothing in its place", has(2, "virt_text"), nil)
+  T.eq("table: the border above sits on the first row shown", has(1, "virt_lines_above"), true)
+  T.eq("table: the next rows are drawn as usual", has(4, "virt_text") ~= nil, true)
 end)

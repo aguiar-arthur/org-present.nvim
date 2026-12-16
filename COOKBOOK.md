@@ -167,6 +167,19 @@ A column where at least half the cells are numbers is right-aligned, as in Org, 
 (`*bold*`) works in a cell. A table wider than the slide shrinks its widest columns and ends their
 cells in `…`; it is never wrapped. Math is not drawn in a cell.
 
+To choose a column's side yourself, add a row of alignment cookies, as Org does: `<l>`, `<r>` or
+`<c>`. A number after it (`<r10>`, or `<10>` alone) cuts the column to that many columns. The row
+is not shown on the slide.
+
+```org
+* Latency
+| Region | Requests | p99    |
+| <l>    | <r>      | <r>    |
+|--------+----------+--------|
+| north  | 12 000   | 80 ms  |
+| south  | 9 400    | 210 ms |
+```
+
 ### Quotes, examples and other blocks
 
 ```org

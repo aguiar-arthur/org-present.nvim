@@ -101,8 +101,25 @@ local function numeric(text)
   return bare:match("^[<>]?[-+^.0-9]*[0-9][-+^.0-9eEdDx()%%]*$") ~= nil
 end
 
+-- What an alignment row says, by column: `<l>`, `<r>`, `<c>`, a width (`<10>`),
+-- or both (`<r10>`). Nil when the row holds anything else.
+local function cookies(row)
+  local out, any = {}, false
+  for c, text in ipairs(row) do
+    if text ~= "" then
+      local side, width = text:match("^<([lrc]?)(%d*)>$")
+      if not side or (side == "" and width == "") then
+        return nil
+      end
+      out[c] = { side = side ~= "" and side or nil, width = tonumber(width) }
+      any = true
+    end
+  end
+  return any and out or nil
+end
+
 -- A cell's text as chunks of `width` columns, aligned, with its emphasis.
-local function cell(text, width, right, head)
+local function cell(text, width, align, head)
   local base = head and "OrgPresentTableHead" or nil
   local plain, chunks = markup.plain(text), {}
   if cells(plain) > width then
@@ -128,7 +145,15 @@ local function cell(text, width, right, head)
   for _, chunk in ipairs(chunks) do
     used = used + cells(chunk[1])
   end
-  table.insert(chunks, right and 1 or #chunks + 1, { pad(width - used) })
+  local gap = width - used
+  if align == "r" then
+    table.insert(chunks, 1, { pad(gap) })
+  elseif align == "c" then
+    table.insert(chunks, 1, { pad(math.floor(gap / 2)) })
+    chunks[#chunks + 1] = { pad(gap - math.floor(gap / 2)) }
+  else
+    chunks[#chunks + 1] = { pad(gap) }
+  end
   return chunks
 end
 
@@ -137,29 +162,40 @@ end
 -- shrink, the widest first, until the grid fits in `width`.
 ---@param lines string[] the rows of one table
 ---@param width integer columns the grid can use
----@return { top: table[], rows: table[][], bottom: table[] } rows holds one entry per line
+---@return { top: table[], rows: table[][], bottom: table[], hidden: table<integer, true> } rows holds one entry per line; hidden says which are alignment rows, drawn as nothing
 function M.grid(lines, width)
   local indent = lines[1]:match("^%s*")
   local rows, ncols, first_rule = {}, 1, nil
+  local said, hidden = {}, {}
   for i, line in ipairs(lines) do
     local is_rule = line:match("^%s*|[-+]") ~= nil
     rows[i] = { rule = is_rule, cells = is_rule and {} or split(line) }
-    ncols = math.max(ncols, #rows[i].cells)
+    local row_cookies = not is_rule and cookies(rows[i].cells)
+    if row_cookies then
+      hidden[i] = true
+      for c, cookie in pairs(row_cookies) do
+        said[c] = vim.tbl_extend("force", said[c] or {}, cookie)
+      end
+    else
+      ncols = math.max(ncols, #rows[i].cells)
+    end
     first_rule = first_rule or (is_rule and i or nil)
   end
 
-  local widths, right = {}, {}
+  local widths, align = {}, {}
   for c = 1, ncols do
     local widest, count, numbers = 1, 0, 0
-    for _, row in ipairs(rows) do
-      local text = row.cells[c] or ""
+    for i, row in ipairs(rows) do
+      local text = hidden[i] and "" or row.cells[c] or ""
       widest = math.max(widest, cells(markup.plain(text)))
       if text ~= "" then
         count = count + 1
         numbers = numbers + (numeric(text) and 1 or 0)
       end
     end
-    widths[c], right[c] = widest, count > 0 and numbers / count >= 0.5
+    local cookie = said[c] or {}
+    widths[c] = cookie.width and cookie.width > 0 and math.min(widest, cookie.width) or widest
+    align[c] = cookie.side or (count > 0 and numbers / count >= 0.5 and "r" or "l")
   end
   local function total()
     local sum = cells(indent) + 1
@@ -187,17 +223,23 @@ function M.grid(lines, width)
     end
     return { { indent .. left .. table.concat(parts, mid) .. last, line_hl } }
   end
-  local grid =
-    { top = border("┌", "┬", "┐"), rows = {}, bottom = border("└", "┴", "┘") }
+  local grid = {
+    top = border("┌", "┬", "┐"),
+    rows = {},
+    bottom = border("└", "┴", "┘"),
+    hidden = hidden,
+  }
   for i, row in ipairs(rows) do
-    if row.rule then
+    if hidden[i] then
+      grid.rows[i] = {}
+    elseif row.rule then
       grid.rows[i] = border("├", "┼", "┤")
     else
       local head = first_rule ~= nil and i < first_rule
       local out = { { indent .. "│", line_hl } }
       for c, w in ipairs(widths) do
         out[#out + 1] = { " " }
-        vim.list_extend(out, cell(row.cells[c] or "", w, right[c], head))
+        vim.list_extend(out, cell(row.cells[c] or "", w, align[c], head))
         out[#out + 1] = { " " }
         out[#out + 1] = { "│", line_hl }
       end
