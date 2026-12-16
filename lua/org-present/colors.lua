@@ -53,6 +53,7 @@ function M.palette()
     OrgPresentMeta = { fg = special, italic = true },
     OrgPresentCode = { bg = panel },
     OrgPresentLabel = { fg = bg, bg = special, bold = true },
+    OrgPresentDim = { fg = muted, bg = panel },
     OrgPresentOutput = { fg = ok, bg = panel },
     OrgPresentError = { fg = err, bg = panel },
     OrgPresentQuote = { fg = special },

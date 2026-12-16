@@ -128,7 +128,7 @@ local function edge(fill)
   return { { fill, "OrgPresentCode" }, { "▌", "OrgPresentShadow" } }
 end
 
-local function panel(canvas, from, to, label, width, least)
+local function panel(canvas, from, to, label, width, least, lit)
   local lines = canvas.lines
   local widest = 0
   for k = from + 1, to - 1 do
@@ -148,6 +148,9 @@ local function panel(canvas, from, to, label, width, least)
       fill = "…"
     end
     canvas:paint(k, "OrgPresentCode")
+    if lit and not lit[k - from] then
+      canvas:paint(k, "OrgPresentDim")
+    end
     canvas:mark(k, 0, { virt_text = { { "  ", "OrgPresentCode" } }, virt_text_pos = "inline" })
     canvas:mark(k, #line, { virt_text = edge(fill), virt_text_pos = "inline" })
   end
@@ -326,7 +329,8 @@ function M.apply(buf, ns, lines, first, width, dir, custom, widths, regions)
     else
       local named = (kind == "math" or kind == "diagram") and kind or ""
       local label = kind == "src" and region.lang or named
-      panels[#panels + 1] = panel(canvas, from, to, label, width, (widths or {})[from])
+      local lit = region.hl and blocks.focus(blocks.groups(region.hl)[1] or "")
+      panels[#panels + 1] = panel(canvas, from, to, label, width, (widths or {})[from], lit)
     end
   end
 

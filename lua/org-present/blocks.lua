@@ -9,6 +9,7 @@ local M = {}
 ---@field kind string `src`, `quote`, `example`, …, lowercase; or `math`, `diagram`
 ---@field lang string the language of a src block, or ""
 ---@field open? boolean it has no #+end: it is left as written, up to the last row
+---@field hl? string the lines to light, as `:hl` gives them on the #+begin line: `1,3-4;6`
 
 ---@param lines string[]
 ---@return OrgPresentRegion[] in the order they start
@@ -30,12 +31,39 @@ function M.regions(lines)
         kind = kind,
         lang = kind == "src" and lang or "",
         open = not to or nil,
+        hl = lines[i]:match("%s:hl%s+(%S+)"),
       }
       i = to or i
     end
     i = i + 1
   end
   return regions
+end
+
+-- The lines a `:hl` names, one group at a time: in `1,3-4;6` the groups are
+-- `1,3-4` and `6`, and a block with several is shown a group per step.
+---@param spec string
+---@return string[]
+function M.groups(spec)
+  return vim.split(spec, ";", { plain = true, trimempty = true })
+end
+
+---@param group string one group of a `:hl`, such as `1,3-4`
+---@return table<integer, true> the lines in it, counted from the block's first line of text
+function M.focus(group)
+  local set = {}
+  for item in group:gmatch("[^,]+") do
+    local first, last = item:match("^(%d+)%-(%d+)$")
+    first, last = tonumber(first), tonumber(last)
+    if first and last then
+      for n = first, math.min(last, first + 10000) do
+        set[n] = true
+      end
+    elseif item:match("^%d+$") then
+      set[tonumber(item)] = true
+    end
+  end
+  return set
 end
 
 ---@param regions OrgPresentRegion[]

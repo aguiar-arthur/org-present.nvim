@@ -336,6 +336,25 @@ Other languages show their code and do not run, unless the presenter adds a
 - It runs in the deck's folder, with a 30 second limit and no input.
 - A line wider than the panel is cut with `…`. Keep code lines under 80 columns.
 
+### Lighting lines
+
+`:hl` on the `#+begin_src` line names the lines to keep bright; the rest of the panel dims. Lines
+count from the first line of code, and a group is single lines and ranges, `1,3-4`. Groups
+separated by `;` are shown one per step, so `n` walks through the code:
+
+```org
+* Walking through it
+#+begin_src lua :hl 1;2-3;4
+local a = 1
+local b = 2
+local c = a + b
+print(c)
+#+end_src
+```
+
+A slide with a block like that has one step per group, with whatever else it holds in each. Org
+ignores the `:hl` argument.
+
 ## Math
 
 Needs a LaTeX and a terminal that shows pictures; elsewhere it is shown as text.

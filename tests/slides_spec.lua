@@ -302,3 +302,61 @@ T.case("a step for each list item", function()
     1
   )
 end)
+
+T.case("lit lines of a block", function()
+  local blocks = require("org-present.blocks")
+  local regions = blocks.regions({
+    "#+begin_src lua :hl 1,3-4;6",
+    "x",
+    "#+end_src",
+    "#+begin_src lua",
+    "y",
+    "#+end_src",
+  })
+  T.eq(
+    "present: :hl on the #+begin line is read",
+    { regions[1].hl, regions[2].hl },
+    { "1,3-4;6", nil }
+  )
+  T.eq("present: a language is still the first word", regions[1].lang, "lua")
+  T.eq("present: groups are told apart by a semicolon", blocks.groups("1,3-4;6"), { "1,3-4", "6" })
+  T.eq("present: a group names single lines and ranges", blocks.focus("1,3-4"), {
+    [1] = true,
+    [3] = true,
+    [4] = true,
+  })
+  T.eq("present: what is not a number is ignored", blocks.focus("a,2,x-3,"), { [2] = true })
+
+  local slides = require("org-present.slides")
+  local steps = slides.steps({
+    "intro",
+    "#+begin_src lua :hl 1;2-3",
+    "a",
+    "b",
+    "c",
+    "#+end_src",
+    "after",
+  })
+  T.eq("present: a block with two groups is shown twice, a group each", steps, {
+    { "intro", "#+begin_src lua :hl 1", "a", "b", "c", "#+end_src" },
+    { "intro", "#+begin_src lua :hl 2-3", "a", "b", "c", "#+end_src", "after" },
+  })
+  T.eq("present: a block with one group is one step", #slides.steps({
+    "#+begin_src lua :hl 2",
+    "a",
+    "b",
+    "#+end_src",
+  }), 1)
+  T.eq("present: with a #+PAUSE after it, its steps come first", #slides.steps({
+    "#+begin_src lua :hl 1;2",
+    "a",
+    "b",
+    "#+end_src",
+    "#+PAUSE",
+    "more",
+  }), 3)
+  T.eq("present: a block that is not closed is left alone", #slides.steps({
+    "#+begin_src lua :hl 1;2",
+    "a",
+  }), 1)
+end)

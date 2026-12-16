@@ -111,17 +111,39 @@ end
 ---@return string[][] each step's rows, a step holding what the ones before it did
 function M.steps(rows, each)
   local steps, current = {}, {}
-  local inside = blocks.rows(blocks.regions(rows))
-  local function push()
-    local rows_now = trim(vim.deepcopy(current))
+  local regions = blocks.regions(rows)
+  local inside, starts = blocks.rows(regions), {}
+  for _, region in ipairs(regions) do
+    starts[region.from] = region
+  end
+  local function push(more)
+    local rows_now = trim(vim.list_extend(vim.deepcopy(current), more or {}))
     if not vim.deep_equal(rows_now, steps[#steps]) then
       steps[#steps + 1] = rows_now
     end
   end
   -- The indent of the list being read, and how many of its items have come.
   local base, seen = nil, 0
-  for i, row in ipairs(rows) do
-    if row:lower():match("^%s*#%+pause%s*$") then
+  local i = 1
+  while i <= #rows do
+    local row = rows[i]
+    local region = starts[i]
+    local groups = region and not region.open and region.hl and blocks.groups(region.hl) or {}
+    if #groups > 1 then
+      -- A block that lights its lines a group at a time is shown once per group.
+      for g, group in ipairs(groups) do
+        local block = vim.list_slice(rows, i, region.to)
+        block[1] = block[1]:gsub(":hl%s+%S+", function()
+          return ":hl " .. group
+        end)
+        if g < #groups then
+          push(block)
+        else
+          vim.list_extend(current, block)
+        end
+      end
+      i = region.to
+    elseif row:lower():match("^%s*#%+pause%s*$") then
       steps[#steps + 1] = trim(vim.deepcopy(current))
     else
       local indent = each and not inside[i] and item_indent(row)
@@ -138,6 +160,7 @@ function M.steps(rows, each)
       end
       current[#current + 1] = row
     end
+    i = i + 1
   end
   steps[#steps + 1] = trim(current)
   return steps

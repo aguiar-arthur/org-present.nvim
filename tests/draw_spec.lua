@@ -686,3 +686,26 @@ T.case("symbols on a slide", function()
     { "α", "x₂" }
   )
 end)
+
+T.case("lit lines of a code panel", function()
+  local rows = marks_of({
+    "#+begin_src lua :hl 2-3",
+    "one",
+    "two",
+    "three",
+    "four",
+    "#+end_src",
+    "#+begin_src lua",
+    "plain",
+    "#+end_src",
+  }, 40)
+  local function dim(row)
+    return mark_with(rows[row], "OrgPresentDim") ~= nil
+  end
+  T.eq(
+    "present: the lines that are not named are dimmed",
+    { dim(2), dim(3), dim(4), dim(5) },
+    { true, false, false, true }
+  )
+  T.eq("present: a block with no :hl is not", dim(8), false)
+end)

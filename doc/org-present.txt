@@ -116,6 +116,11 @@ Output another plugin draws as virtual lines under a block (sniprun's
 VirtualLine display, for one) is drawn into the panel too, when its
 namespace is in `output.namespaces`.
 
+Lines ~
+`:hl 1,3-4;6` on the `#+begin_src` line keeps those lines of the code bright
+and dims the others (OrgPresentDim). Each group between `;` is a step, so `n`
+walks through the code.
+
 ==============================================================================
 5. SETUP                                                *org-present-setup*
 
@@ -239,6 +244,7 @@ and every shadow are `Normal`'s background made darker. They are set as
   OrgPresentMeta                       author and date on the cover
   OrgPresentCode, OrgPresentLabel      a block's panel and its language
   OrgPresentOutput, OrgPresentError    code output
+  OrgPresentDim                        the lines of a block that `:hl` does not name
   OrgPresentQuote, OrgPresentQuoteText a quote's bar and text
   OrgPresentMath                       a formula drawn as a picture (`Normal`)
   OrgPresentBullet, OrgPresentNumber   list markers
