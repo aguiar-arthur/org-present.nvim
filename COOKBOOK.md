@@ -268,6 +268,16 @@ or put this at the top of the file:
 The first item shows with the text before it, and each of the other items of the list is a step,
 with its sub-items. `#+STARTUP: nosteplists` turns it off for a file when the option is on.
 
+### Keeping time
+
+```org
+#+DURATION: 30
+```
+
+Before the first headline, `#+DURATION:` says how long the talk should take, in minutes (`30`,
+`30 min`) or as `1:30`. The footer's clock then reads `12:30 / 30:00`, and turns to the warning
+color when the time is up or when more of it has gone than of the slides.
+
 ### Speaker notes
 
 ```org

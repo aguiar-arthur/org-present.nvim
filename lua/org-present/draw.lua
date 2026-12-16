@@ -311,6 +311,7 @@ function M.heading(title, width)
   return M.band(M.wrap(title, width - 10), "OrgPresentTitle", width)
 end
 
+---@param o { index: integer, total: integer, step: integer, steps: integer, elapsed: integer, duration?: integer, width: integer, notes?: boolean, pending?: integer, more?: string }
 function M.footer(o)
   local right = {}
   if o.pending and o.pending > 0 then
@@ -331,13 +332,22 @@ function M.footer(o)
     right[#right + 1] = { " " .. dots .. " ", "OrgPresentStep" }
   end
   right[#right + 1] = { (" %d / %d "):format(o.index, o.total), "OrgPresentCount" }
+  local progress = (o.index - 1 + o.step / o.steps) / o.total
   local left = { " " .. M.clock(o.elapsed) .. " ", "OrgPresentTime" }
+  if o.duration then
+    -- Late: the time is up, or more of it has gone than of the talk.
+    local late = o.elapsed > o.duration or o.elapsed / o.duration > progress + 0.1
+    left = {
+      (" %s / %s "):format(M.clock(o.elapsed), M.clock(o.duration)),
+      late and "OrgPresentMore" or "OrgPresentTime",
+    }
+  end
   local used = cells(left[1])
   for _, chunk in ipairs(right) do
     used = used + cells(chunk[1])
   end
   local bar = math.max(0, o.width - 4 - used)
-  local done = math.floor(bar * (o.index - 1 + o.step / o.steps) / o.total + 0.5)
+  local done = math.floor(bar * progress + 0.5)
   local out = {
     left,
     { " " .. string.rep("━", done), "OrgPresentDone" },

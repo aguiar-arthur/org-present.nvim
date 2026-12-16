@@ -436,3 +436,29 @@ T.case("a step is scrolled again when its pictures take their rows", function()
   )
   press("q")
 end)
+
+T.case("a deck with a duration", function()
+  T.deck({ "#+DURATION: 30", "* One", "text", "* Two", "text" })
+  require("org-present").start()
+  T.eq(
+    "the footer shows the clock against the time asked for",
+    footer():match("^ %d%d:%d%d / 30:00 ") ~= nil,
+    true
+  )
+  press("q")
+  T.deck({ "* One", "text" })
+  require("org-present").start()
+  T.eq("without one it shows the clock alone", footer():match("^ %d%d:%d%d / ") == nil, true)
+  press("q")
+end)
+
+T.case("a deck's list steps", function()
+  T.deck({ "#+STARTUP: steplists", "* One", "- a", "- b", "- c" })
+  require("org-present").start()
+  T.eq(
+    "#+STARTUP: steplists makes a step for each item",
+    footer():match("● ○ ○") ~= nil,
+    true
+  )
+  press("q")
+end)

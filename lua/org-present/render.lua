@@ -49,6 +49,7 @@ function M.footer(state)
     step = state.step,
     steps = #slide.steps,
     elapsed = math.floor((vim.uv.hrtime() - state.started) / 1e9),
+    duration = state.duration,
     notes = #slide.notes > 0,
     pending = cache.pending(),
     more = below and above and "↕" or below and "↓" or above and "↑" or nil,

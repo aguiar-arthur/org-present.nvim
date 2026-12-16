@@ -360,3 +360,20 @@ T.case("lit lines of a block", function()
     "a",
   }), 1)
 end)
+
+T.case("duration", function()
+  local duration = require("org-present.slides").duration
+  T.eq("present: a number is minutes", duration({ "#+DURATION: 30" }), 1800)
+  T.eq(
+    "present: with a unit",
+    { duration({ "#+DURATION: 45 min" }), duration({ "#+duration: 5m" }) },
+    { 2700, 300 }
+  )
+  T.eq("present: hours and minutes", duration({ "#+DURATION: 1:30" }), 5400)
+  T.eq("present: nothing, zero or nonsense is no duration", {
+    duration({ "* x" }),
+    duration({ "#+DURATION: 0" }),
+    duration({ "#+DURATION: soon" }),
+    duration({ "#+DURATION: 20 hours" }),
+  }, {})
+end)

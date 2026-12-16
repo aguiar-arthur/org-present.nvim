@@ -709,3 +709,59 @@ T.case("lit lines of a code panel", function()
   )
   T.eq("present: a block with no :hl is not", dim(8), false)
 end)
+
+T.case("footer with a duration", function()
+  local draw = require("org-present.draw")
+  local function chunks(o)
+    local opts = vim.tbl_extend("force", {
+      index = 2,
+      total = 4,
+      step = 1,
+      steps = 1,
+      elapsed = 300,
+      duration = 1800,
+      width = 70,
+    }, o or {})
+    if opts.duration == false then
+      opts.duration = nil
+    end
+    return draw.footer(opts)
+  end
+  local function text(c)
+    return table.concat(vim.tbl_map(function(chunk)
+      return chunk[1]
+    end, c))
+  end
+  T.eq(
+    "present: the clock says how long the talk is meant to take",
+    text(chunks()):sub(1, 15),
+    " 05:00 / 30:00 "
+  )
+  T.eq("present: on time, it is the plain clock's color", chunks()[1][2], "OrgPresentTime")
+  T.eq(
+    "present: a quarter of the time gone, a quarter of the way: on time",
+    chunks({ index = 2, elapsed = 450 })[1][2],
+    "OrgPresentTime"
+  )
+  T.eq(
+    "present: far more time gone than talk: late",
+    chunks({ elapsed = 1200 })[1][2],
+    "OrgPresentMore"
+  )
+  T.eq(
+    "present: past the time is late whatever the slide",
+    chunks({ index = 4, elapsed = 1900 })[1][2],
+    "OrgPresentMore"
+  )
+  T.eq(
+    "present: ahead of the time is not late",
+    chunks({ index = 4, elapsed = 100 })[1][2],
+    "OrgPresentTime"
+  )
+  T.eq("present: it fits between the corners", vim.fn.strdisplaywidth(text(chunks())), 68)
+  T.eq(
+    "present: with no duration it is the clock alone, as before",
+    text(chunks({ duration = false })):sub(1, 7),
+    " 05:00 "
+  )
+end)

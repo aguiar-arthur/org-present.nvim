@@ -32,6 +32,7 @@ local M = {}
 ---@field titles "large"|"text"
 ---@field math boolean formulas drawn as pictures where they show
 ---@field header string the file's #+LATEX_HEADER lines
+---@field duration? integer seconds the file's #+DURATION asks the talk to take
 ---@field closed? boolean
 ---@field revealing? table the step being scrolled to its end, to tell it from an older one
 ---@field prefetching? table the latest wish for pictures ahead of time, to tell it from older ones
@@ -42,6 +43,7 @@ local function read(state, lines)
   local startup = slides.startup(lines)
   state.math = not startup.nolatexpreview and (startup.latexpreview or state.config.math)
   state.header = slides.latex_headers(lines)
+  state.duration = slides.duration(lines)
 end
 
 local function open(state, name, deck, group, restore)

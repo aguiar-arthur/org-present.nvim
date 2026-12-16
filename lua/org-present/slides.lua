@@ -181,6 +181,27 @@ function M.startup(lines)
   return words
 end
 
+local minute_units =
+  { [""] = true, m = true, min = true, mins = true, minute = true, minutes = true }
+
+---@param lines string[]
+---@return integer? seconds the file's `#+DURATION:` asks for: `30` or `30 min` are minutes, `1:30` hours and minutes
+function M.duration(lines)
+  for _, line in ipairs(lines) do
+    local key, value = keyword(line)
+    if key == "duration" then
+      local hours, minutes = value:match("^(%d+):(%d%d)$")
+      if hours then
+        return tonumber(hours) * 3600 + tonumber(minutes) * 60
+      end
+      local number, unit = value:lower():match("^(%d+)%s*(%a*)$")
+      if number and tonumber(number) > 0 and minute_units[unit] then
+        return tonumber(number) * 60
+      end
+    end
+  end
+end
+
 ---@param lines string[]
 ---@return string the file's #+LATEX_HEADER lines, which Org adds to what LaTeX typesets
 function M.latex_headers(lines)
