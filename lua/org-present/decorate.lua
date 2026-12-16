@@ -4,6 +4,7 @@
 local blocks = require("org-present.blocks")
 local draw = require("org-present.draw")
 local markup = require("org-present.markup")
+local slides = require("org-present.slides")
 
 local M = {}
 
@@ -94,12 +95,36 @@ local function panel(canvas, from, to, label, width, least)
   return { from = from, to = to, w = w, lang = label }
 end
 
+local finished = { DONE = true, CANCELLED = true, CANCELED = true }
+
+-- A headline's keyword, priority and tags, each in a color of its own.
+local function marks(canvas, i, from)
+  local line = canvas.lines[i]
+  local word = line:match("^%u+", from + 1)
+  if word and slides.todo[word] then
+    local hl = finished[word] and "OrgPresentTaskDone" or "OrgPresentTodo"
+    canvas:mark(i, from, { end_col = from + #word, hl_group = hl })
+    from = from + #word
+  end
+  local space, priority = line:match("^(%s*)(%[#%w%])", from + 1)
+  if priority then
+    local at = from + #space
+    canvas:mark(i, at, { end_col = at + #priority, hl_group = "OrgPresentPriority" })
+  end
+  local tags = line:match("%s(:[%w_@#%%:]+:)%s*$")
+  if tags then
+    local at = #line:match("^(.*)%s:[%w_@#%%:]+:%s*$")
+    canvas:mark(i, at + 1, { end_col = at + 1 + #tags, hl_group = "OrgPresentTag" })
+  end
+end
+
 local function heading(canvas, i, stars)
   canvas:hide(i, 0, #stars + 1)
   canvas:mark(i, 0, {
     virt_text = { { glyphs[math.min(#stars - 1, 3)] .. " ", "@org.headline.level" .. #stars } },
     virt_text_pos = "inline",
   })
+  marks(canvas, i, #canvas.lines[i]:match("^%*+%s+"))
 end
 
 -- A list item. A checkbox takes the place of the bullet: both would say
@@ -113,15 +138,27 @@ local function bullet(canvas, i, indent)
   if box then
     canvas:hide(i, #before, #before + 3 + math.min(#after, 1))
   end
+  local lead, term = canvas.lines[i]:match("^(%s*[-+]%s+)(.-)%s::%f[%s%z]")
+  if term and term ~= "" then
+    local at = #lead + #term
+    canvas:mark(i, #lead, { end_col = at, hl_group = "OrgPresentTerm" })
+    canvas:mark(i, at + 1, { end_col = at + 3, conceal = "–" })
+  end
 end
 
 -- A row of text.
-local function text(canvas, i)
+local function text(canvas, i, width)
   local line = canvas.lines[i]
   emphasis(canvas, i)
   local stars = line:match("^(%*%*+)%s")
   local indent, marker = line:match("^(%s*)([-+*])%s")
-  if stars then
+  if line:match("^%s*%-%-%-%-%-+%s*$") then
+    canvas:hide(i, 0, #line)
+    canvas:mark(i, 0, {
+      virt_text = { { string.rep("─", width), "OrgPresentRule" } },
+      virt_text_pos = "inline",
+    })
+  elseif stars then
     heading(canvas, i, stars)
   elseif marker then
     bullet(canvas, i, indent)
@@ -241,7 +278,7 @@ function M.apply(buf, ns, lines, first, width, dir, custom, widths, regions)
       grid(canvas, i, last, width - 2)
       i = last
     else
-      text(canvas, i)
+      text(canvas, i, width - 2)
     end
     i = i + 1
   end

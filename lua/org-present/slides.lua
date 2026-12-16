@@ -3,7 +3,7 @@ local markup = require("org-present.markup")
 
 local M = {}
 
-local todo = {
+M.todo = {
   TODO = true,
   DONE = true,
   NEXT = true,
@@ -29,7 +29,7 @@ end
 
 local function without_todo(text)
   local word, rest = text:match("^(%u+)%s+(.*)$")
-  return word and todo[word] and rest or text
+  return word and M.todo[word] and rest or text
 end
 
 function M.title(text)

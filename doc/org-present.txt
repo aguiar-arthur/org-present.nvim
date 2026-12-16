@@ -76,6 +76,8 @@ and `#+begin_comment` blocks are not shown.
 Inside a slide: deeper headlines get `◆` / `◇`, bullets `•` / `◦`,
 checkboxes `✔` / `☐`, a block sits on a panel with a shadow (a source block
 with its language; a line too long for it ends in `…`), a quote gets a bar,
+a description item (`- term :: text`) shows its term in color, `-----` is a
+rule across the slide, a headline's keyword, priority and tags are colored,
 a table is drawn as a grid (columns fit their widest cell, number columns are
 right-aligned, a wide table cuts its cells with `…`; a row of `<l>` `<r>` `<c>`
 cookies, with a width such as `<r10>`, sets the sides and widths and is not
@@ -233,6 +235,10 @@ and every shadow are `Normal`'s background made darker. They are set as
   OrgPresentMath                       a formula drawn as a picture (`Normal`)
   OrgPresentBullet, OrgPresentNumber   list markers
   OrgPresentCheck, OrgPresentUncheck   checkboxes
+  OrgPresentTodo, OrgPresentTaskDone   a headline's TODO and DONE keywords
+  OrgPresentPriority, OrgPresentTag    a headline's `[#A]` and `:tags:`
+  OrgPresentTerm                       the term of a description list item
+  OrgPresentRule                       a `-----` rule
   OrgPresentTableHead, OrgPresentTableRule  a table's header text and its grid lines
   OrgPresentDone, OrgPresentLeft       the progress bar
   OrgPresentCount, OrgPresentDeck      the slide count and the deck's name

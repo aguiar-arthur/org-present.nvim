@@ -105,6 +105,8 @@ Text under it.
   between words.
 - Not shown in a title: `TODO` keywords, `[#A]` priorities, `[1/3]` cookies, tags and emphasis
   markers.
+- In a heading below the title (`***` and deeper), a `TODO` or `DONE` keyword, the `[#A]` priority
+  and the `:tags:` are colored.
 - Math is not drawn in titles or headings. Write `Little's law`, not `$L = \lambda W$`.
 
 ### Leaving slides out
@@ -150,6 +152,15 @@ punctuation: `a*b*c` stays as written. Emphasis does not nest.
 ```
 
 Bullets show as `•`, nested ones as `◦`, checkboxes as `✔`, `◐` and `☐`.
+
+A description list shows its term in color, with a dash for the `::`:
+
+```org
+- latency :: time from request to response
+- throughput :: requests served per second
+```
+
+A line of five or more dashes, `-----`, is drawn as a rule across the slide.
 
 ### Tables
 
@@ -500,7 +511,6 @@ split what does not fit into two slides instead of shrinking it.
 | In the file | On the slide | Instead |
 |---|---|---|
 | a link in a sentence, `[[url][name]]` | the name with nvim-orgmode, the raw markup without; not clickable | write the name, put the address in the notes |
-| `- term :: definition` | a bullet with `::` | a table, or `- *term*: definition` |
 | footnotes, macros `{{{…}}}`, `#+INCLUDE` | as written, or nothing | write the text in place |
 | math in a title, heading, table or block | its source | put it in a sentence or on its own |
 | two columns | not supported | a table, or two slides |

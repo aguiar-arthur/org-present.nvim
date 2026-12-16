@@ -435,3 +435,105 @@ T.case("a table's alignment row is concealed", function()
   T.eq("table: the border above sits on the first row shown", has(1, "virt_lines_above"), true)
   T.eq("table: the next rows are drawn as usual", has(4, "virt_text") ~= nil, true)
 end)
+
+-- The marks `decorate` made, by row: { col, end_col, hl, conceal, text }.
+local function marks_of(lines, width)
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  local ns = vim.api.nvim_create_namespace("test_org_present_marks")
+  require("org-present.decorate").apply(buf, ns, lines, 1, width or 40, "/deck")
+  local rows = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
+    local d = m[4]
+    local text
+    if d.virt_text then
+      text = table.concat(vim.tbl_map(function(chunk)
+        return chunk[1]
+      end, d.virt_text))
+    end
+    rows[m[2] + 1] = rows[m[2] + 1] or {}
+    table.insert(rows[m[2] + 1], {
+      col = m[3],
+      end_col = d.end_col,
+      hl = d.hl_group,
+      conceal = d.conceal,
+      text = text,
+    })
+  end
+  return rows
+end
+
+local function mark_with(row, hl)
+  for _, m in ipairs(row or {}) do
+    if m.hl == hl then
+      return m
+    end
+  end
+end
+
+T.case("headline keywords, priority and tags", function()
+  local rows = marks_of({
+    "** TODO [#A] Write it :work:urgent:",
+    "** DONE Shipped",
+    "** CANCELLED Dropped",
+    "** Plain heading",
+    "** TODOLIST is not a keyword",
+  })
+  local todo = mark_with(rows[1], "OrgPresentTodo")
+  T.eq("present: a TODO keyword has its own color", todo and { todo.col, todo.end_col }, { 3, 7 })
+  local priority = mark_with(rows[1], "OrgPresentPriority")
+  T.eq("present: so does a priority", priority and { priority.col, priority.end_col }, { 8, 12 })
+  local tags = mark_with(rows[1], "OrgPresentTag")
+  T.eq("present: and the tags, fading", tags and { tags.col, tags.end_col }, { 22, 35 })
+  T.eq("present: DONE is the color of done", mark_with(rows[2], "OrgPresentTaskDone") ~= nil, true)
+  T.eq("present: CANCELLED too", mark_with(rows[3], "OrgPresentTaskDone") ~= nil, true)
+  T.eq("present: a plain heading has none of it", {
+    mark_with(rows[4], "OrgPresentTodo"),
+    mark_with(rows[4], "OrgPresentTag"),
+  }, {})
+  T.eq(
+    "present: nor a word that only starts like a keyword",
+    mark_with(rows[5], "OrgPresentTodo"),
+    nil
+  )
+end)
+
+T.case("description lists", function()
+  local rows =
+    marks_of({ "- term :: what it means", "  - inner one :: nested", "- plain item", "- a::b" })
+  local term = mark_with(rows[1], "OrgPresentTerm")
+  T.eq(
+    "present: the term of a description item has its own color",
+    term and { term.col, term.end_col },
+    { 2, 6 }
+  )
+  local sep = vim.tbl_filter(function(m)
+    return m.conceal
+  end, rows[1])[1]
+  T.eq(
+    "present: the :: becomes a dash",
+    sep and { sep.col, sep.end_col, sep.conceal },
+    { 7, 9, "–" }
+  )
+  T.eq("present: a nested one too", mark_with(rows[2], "OrgPresentTerm") ~= nil, true)
+  T.eq("present: a plain item has no term", mark_with(rows[3], "OrgPresentTerm"), nil)
+  T.eq("present: nor does a:: with no space around it", mark_with(rows[4], "OrgPresentTerm"), nil)
+end)
+
+T.case("horizontal rules", function()
+  local rows = marks_of({ "above", "-----", "--------", "----", "- - -" }, 20)
+  local rule = vim.tbl_filter(function(m)
+    return m.text
+  end, rows[2])[1]
+  T.eq(
+    "present: five dashes are a line across the slide",
+    rule and vim.fn.strdisplaywidth(rule.text),
+    18
+  )
+  T.eq("present: and hidden", vim.tbl_filter(function(m)
+    return m.conceal ~= nil
+  end, rows[2])[1] ~= nil, true)
+  T.eq("present: more dashes are the same line", rows[3] ~= nil, true)
+  T.eq("present: four are not a rule", rows[4], nil)
+  T.eq("present: a list of dashes is not one", mark_with(rows[5], "OrgPresentRule"), nil)
+end)
