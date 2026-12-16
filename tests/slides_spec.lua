@@ -377,3 +377,131 @@ T.case("duration", function()
     duration({ "#+DURATION: 20 hours" }),
   }, {})
 end)
+
+T.case("#+INCLUDE", function()
+  local slides = require("org-present.slides")
+  local dir = vim.fn.tempname()
+  vim.fn.mkdir(dir .. "/parts/deeper", "p")
+  vim.fn.writefile({ "* Included", "text from a file" }, dir .. "/parts/part.org")
+  vim.fn.writefile({ "alpha", "beta", "gamma", "delta" }, dir .. "/letters.txt")
+  vim.fn.writefile({ '#+INCLUDE: "deeper/leaf.org"', "after the leaf" }, dir .. "/parts/nested.org")
+  vim.fn.writefile({ "* Leaf" }, dir .. "/parts/deeper/leaf.org")
+  vim.fn.writefile({ '#+INCLUDE: "loop.org"' }, dir .. "/loop.org")
+
+  local function parse(lines)
+    return slides.parse(lines, 1, { dir = dir })
+  end
+  local deck = parse({
+    "* One",
+    '#+INCLUDE: "parts/part.org"',
+    "* Two",
+    "text",
+  })
+  T.eq(
+    "present: an included file's headlines are slides, in place",
+    vim.tbl_map(function(slide)
+      return slide.title
+    end, deck),
+    { "One", "Included", "Two" }
+  )
+  T.eq(
+    "present: and a slide's row is a row of the file that is open",
+    vim.tbl_map(function(slide)
+      return slide.row
+    end, deck),
+    { 1, 2, 3 }
+  )
+  T.eq("present: the included text is the slide's", deck[2].steps[1], { "text from a file" })
+
+  local function first_step(lines)
+    return parse(vim.list_extend({ "* S" }, lines))[1].steps[1]
+  end
+  T.eq(
+    "present: src puts a file in a block of that language",
+    first_step({
+      '#+INCLUDE: "letters.txt" src text',
+    }),
+    { "#+begin_src text", "alpha", "beta", "gamma", "delta", "#+end_src" }
+  )
+  T.eq(
+    "present: example and quote do too",
+    first_step({
+      '#+INCLUDE: "letters.txt" example',
+    })[1],
+    "#+begin_example"
+  )
+  T.eq(
+    "present: :lines names the lines, the last one left out",
+    first_step({
+      '#+INCLUDE: "letters.txt" example :lines "2-4"',
+    }),
+    { "#+begin_example", "beta", "gamma", "#+end_example" }
+  )
+  T.eq("present: a range can be open at either end", {
+    first_step({ '#+INCLUDE: "letters.txt" example :lines "3-"' })[2],
+    first_step({ '#+INCLUDE: "letters.txt" example :lines "-2"' })[2],
+  }, { "gamma", "alpha" })
+  T.eq(
+    "present: an included file's own includes are relative to it",
+    vim.tbl_map(function(slide)
+      return slide.title
+    end, parse({ '#+INCLUDE: "parts/nested.org"' })),
+    { "Leaf" }
+  )
+  T.eq(
+    "present: a file that is not there says so",
+    first_step({
+      '#+INCLUDE: "nowhere.org"',
+    }),
+    { "[#+INCLUDE: nowhere.org not found]" }
+  )
+  T.eq("present: a file that includes itself does not loop", first_step({
+    '#+INCLUDE: "loop.org"',
+  })[1]:find("includes itself", 1, true) ~= nil, true)
+  T.eq(
+    "present: an absolute path works",
+    first_step({
+      '#+INCLUDE: "' .. dir .. '/letters.txt" example :lines "1-2"',
+    })[2],
+    "alpha"
+  )
+  T.eq(
+    "present: an include shown inside a block is text, not an include",
+    first_step({
+      "#+begin_src org",
+      '#+INCLUDE: "letters.txt"',
+      "#+end_src",
+    }),
+    { "#+begin_src org", '#+INCLUDE: "letters.txt"', "#+end_src" }
+  )
+  T.eq(
+    "present: without a folder, an include line is left out as any keyword is",
+    slides.parse({
+      "* S",
+      '#+INCLUDE: "letters.txt"',
+      "text",
+    })[1].steps[1],
+    { "text" }
+  )
+end)
+
+T.case("what a block holds", function()
+  local slides = require("org-present.slides")
+  T.eq(
+    "present: keywords and drawers inside a block are shown, outside they are not",
+    slides.parse({
+      "* S",
+      "#+NAME: gone",
+      "#+begin_src org",
+      "#+TITLE: shown",
+      ":PROPERTIES:",
+      ":ID: 1",
+      ":END:",
+      "#+end_src",
+      ":LOGBOOK:",
+      "gone too",
+      ":END:",
+    })[1].steps[1],
+    { "#+begin_src org", "#+TITLE: shown", ":PROPERTIES:", ":ID: 1", ":END:", "#+end_src" }
+  )
+end)

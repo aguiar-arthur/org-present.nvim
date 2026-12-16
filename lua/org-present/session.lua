@@ -115,7 +115,10 @@ local function watch(state, group)
     callback = function()
       local title = state.slides[state.index].title
       local saved = vim.api.nvim_buf_get_lines(state.source_buf, 0, -1, false)
-      state.slides = slides.parse(saved, state.config.level, state.config)
+      state.slides = slides.parse(saved, state.config.level, {
+        step_lists = state.config.step_lists,
+        dir = state.dir,
+      })
       read(state, saved)
       if #state.slides == 0 then
         state.win:close()
@@ -158,7 +161,10 @@ function M.start(config, opts, previous, opened)
   local source_buf = vim.api.nvim_get_current_buf()
   local name = vim.api.nvim_buf_get_name(0)
   local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  local parsed, deck = slides.parse(lines, config.level, config)
+  local parsed, deck = slides.parse(lines, config.level, {
+    step_lists = config.step_lists,
+    dir = vim.fn.fnamemodify(name, ":p:h"),
+  })
   if #parsed == 0 then
     vim.notify(
       ("No slides: a slide is a level-%d headline"):format(config.level),

@@ -74,17 +74,17 @@ end
 local function body(lines, from, to)
   local out, notes, i = {}, {}, from
   -- Org never exports a comment block, and neither does a slide.
-  local comments = {}
+  local comments, kept = {}, {}
   for _, region in ipairs(blocks.regions(vim.list_slice(lines, from, to))) do
-    if region.kind == "comment" then
-      for row = region.from, region.to do
-        comments[from + row - 1] = true
-      end
+    for row = region.from, region.to do
+      -- What a block shows, drawers and #+KEY: lines among it, is its own.
+      local set = region.kind == "comment" and comments or kept
+      set[from + row - 1] = true
     end
   end
   while i <= to do
     local last, name
-    if not comments[i] then
+    if not comments[i] and not kept[i] then
       last, name = drawer(lines, i, to)
     end
     if last then
@@ -92,7 +92,7 @@ local function body(lines, from, to)
         vim.list_extend(notes, vim.list_slice(lines, i + 1, last - 1))
       end
       i = last
-    elseif not comments[i] and not keyword(lines[i]) then
+    elseif not comments[i] and (kept[i] or not keyword(lines[i])) then
       out[#out + 1] = lines[i]
     end
     i = i + 1
@@ -215,11 +215,97 @@ function M.latex_headers(lines)
   return table.concat(headers, "\n")
 end
 
+local wrapped = { src = true, example = true, quote = true }
+
+-- `"file" src lua :lines "5-10"` as a path, a block kind, its argument and a
+-- range of lines.
+local function include_args(value)
+  local path, rest = value:match('^"([^"]+)"%s*(.*)$')
+  if not path then
+    path, rest = value:match("^(%S+)%s*(.*)$")
+  end
+  if not path then
+    return nil
+  end
+  local from, to = rest:match(':lines%s+"(%d*)%-(%d*)"')
+  local kind, arg = rest:match("^(%a+)%s*(%S*)")
+  if arg and arg:sub(1, 1) == ":" then
+    arg = ""
+  end
+  return path, kind and kind:lower(), arg, tonumber(from), tonumber(to)
+end
+
+-- The lines of a file, or nil when it cannot be read.
+local function read_lines(path)
+  local ok, lines = pcall(vim.fn.readfile, path)
+  return ok and lines or nil
+end
+
+local max_depth = 5
+
+-- A deck with each `#+INCLUDE: "file"` line replaced by the file's lines: as
+-- Org text, or in a block with `src lang`, `example` or `quote`, and the lines
+-- `:lines "5-10"` names (the last one left out, as Org does). A file that is
+-- not there, includes itself or is nested too deep is a line saying so.
+---@param lines string[]
+---@param dir string the folder paths are relative to
+---@param trail? string[] the files being included, outermost first
+---@return string[] lines
+---@return integer[] origin the row of `lines` each of them came from
+function M.include(lines, dir, trail)
+  trail = trail or {}
+  local out, origin = {}, {}
+  local inside = blocks.rows(blocks.regions(lines))
+  local function put(text, row)
+    out[#out + 1] = text
+    origin[#out] = row
+  end
+  for i, line in ipairs(lines) do
+    local key, value = keyword(line)
+    if key ~= "include" or inside[i] then
+      put(line, i)
+    else
+      local path, kind, arg, from, to = include_args(value)
+      local full = path
+        and vim.fs.normalize(path:match("^[/~]") and path or vim.fs.joinpath(dir, path))
+      local content = { "[#+INCLUDE: nothing to include]" }
+      if full and (vim.tbl_contains(trail, full) or #trail >= max_depth) then
+        content = { ("[#+INCLUDE: %s includes itself, or is nested too deep]"):format(path) }
+      elseif full then
+        local got = read_lines(full)
+        if not got then
+          content = { ("[#+INCLUDE: %s not found]"):format(path) }
+        else
+          if from or to then
+            got = vim.list_slice(got, from or 1, (to or #got + 1) - 1)
+          end
+          if wrapped[kind] then
+            content = { "#+begin_" .. kind .. (kind == "src" and arg ~= "" and " " .. arg or "") }
+            vim.list_extend(content, got)
+            content[#content + 1] = "#+end_" .. kind
+          else
+            content =
+              M.include(got, vim.fs.dirname(full), vim.list_extend(vim.deepcopy(trail), { full }))
+          end
+        end
+      end
+      for _, text in ipairs(content) do
+        put(text, i)
+      end
+    end
+  end
+  return out, origin
+end
+
 ---@param lines string[]
 ---@param level? integer
----@param opts? { step_lists?: boolean } step_lists: a step for each item of a list, unless the file says `#+STARTUP: nosteplists`
+---@param opts? { step_lists?: boolean, dir?: string } step_lists: a step for each item of a list, unless the file says `#+STARTUP: nosteplists`; dir: the folder `#+INCLUDE:` paths are relative to, and where includes are read
 function M.parse(lines, level, opts)
   level = level or 1
+  local origin
+  if opts and opts.dir then
+    lines, origin = M.include(lines, opts.dir)
+  end
   local startup = M.startup(lines)
   local each = startup.steplists or (opts and opts.step_lists and not startup.nosteplists) or false
   local first = #lines + 1
@@ -261,8 +347,12 @@ function M.parse(lines, level, opts)
     local commented = without_todo(title):match("^COMMENT%f[%W]")
     if depth == level and not commented and not tags:find(":noexport:", 1, true) then
       local rows, notes = body(lines, i + 1, j - 1)
-      slides[#slides + 1] =
-        { title = M.title(title), steps = M.steps(rows, each), notes = notes, row = i }
+      slides[#slides + 1] = {
+        title = M.title(title),
+        steps = M.steps(rows, each),
+        notes = notes,
+        row = origin and origin[i] or i,
+      }
     end
     i = j
   end

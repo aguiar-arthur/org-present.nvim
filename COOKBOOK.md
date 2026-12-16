@@ -582,10 +582,31 @@ split what does not fit into two slides instead of shrinking it.
 
 | In the file | On the slide | Instead |
 |---|---|---|
-| footnotes, macros `{{{…}}}`, `#+INCLUDE` | as written, or nothing | write the text in place |
+| footnotes, macros `{{{…}}}` | as written, or nothing | write the text in place |
 | math in a title, heading, table or block | its source | put it in a sentence or on its own |
 | two columns | not supported | a table, or two slides |
 | animations, transitions, backgrounds | not supported | steps with `#+PAUSE` |
+
+## Splitting a deck
+
+```org
+#+TITLE: A long talk
+
+#+INCLUDE: "parts/intro.org"
+#+INCLUDE: "parts/results.org"
+
+* Code from a file
+#+INCLUDE: "src/add.lua" src lua :lines "1-6"
+```
+
+`#+INCLUDE: "file"` is replaced by the file's lines: its headlines are slides, in place. With
+`src lua`, `example` or `quote` the file goes inside such a block instead, and `:lines "5-10"`
+takes lines 5 to 9 (the last one is left out, as in Org). A path is relative to the file that
+names it, `~` and absolute paths work, and includes can nest up to five deep. A file that is not
+there, or that includes itself, shows a line saying so. An include shown inside a block is text.
+
+The slides are rebuilt when the deck is saved, not when an included file is: after changing a
+part, save the deck too. `e` on a slide from an included file goes to its `#+INCLUDE:` line.
 
 ## Presenting
 

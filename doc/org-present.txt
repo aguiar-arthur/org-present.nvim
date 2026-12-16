@@ -75,6 +75,9 @@ title.
 A line `#+PAUSE` splits a slide into steps (so does each list item after the
 first, with the `step_lists` option or `#+STARTUP: steplists`): `n` shows the next part, and
 scrolls to it when it goes past the window.
+`#+INCLUDE: "parts/a.org"` is replaced by that file's lines; add `src lua`,
+`example` or `quote` to put it in a block, and `:lines "5-10"` to take some of
+it. A path is relative to the file that names it.
 `#+DURATION: 30` (minutes, or `1:30`) puts the time asked for next to the
 footer's clock, in the color of `OrgPresentMore` when it is late.
 A `:NOTES:` drawer holds the speaker notes; other drawers, `#+KEY:` lines
