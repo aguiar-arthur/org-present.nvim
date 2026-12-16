@@ -165,3 +165,30 @@ T.case("comment blocks", function()
     { { "before", "#+begin_example", "kept", "#+end_example", "after" } }
   )
 end)
+
+T.case("links", function()
+  local markup = require("org-present.markup")
+  local line = "see [[https://a.org/x_y_z][the *docs*]] and [[https://b.org]] or [[broken"
+  local found = markup.links(line)
+  T.eq(
+    "present: a link with a description and one without are found, a broken one is not",
+    #found,
+    2
+  )
+  T.eq(
+    "present: a described link shows its description",
+    line:sub(found[1].shown, found[1].shown_last),
+    "the *docs*"
+  )
+  T.eq(
+    "present: one without shows its target",
+    line:sub(found[2].shown, found[2].shown_last),
+    "https://b.org"
+  )
+  T.eq(
+    "present: unlink leaves what shows",
+    markup.unlink(line),
+    "see the *docs* and https://b.org or [[broken"
+  )
+  T.eq("present: a line with no link is itself", markup.unlink("plain [text]"), "plain [text]")
+end)

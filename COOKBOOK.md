@@ -137,6 +137,17 @@ A new line in the file is a new line on the slide.
 A marker opens after a space or `(`, `{`, `'`, `"`, `-`, and closes before a space or
 punctuation: `a*b*c` stays as written. Emphasis does not nest.
 
+### Links
+
+```org
+* Links
+Read [[https://orgmode.org/manual/][the Org manual]] or just [[https://orgmode.org]].
+```
+
+A link shows its description, or its address when it has none, underlined in the link's color.
+The target and the brackets are hidden, and a line breaks only between words of what shows. A link
+is not clickable: it is for the audience to read.
+
 ### Lists and checkboxes
 
 ```org
@@ -510,7 +521,6 @@ split what does not fit into two slides instead of shrinking it.
 
 | In the file | On the slide | Instead |
 |---|---|---|
-| a link in a sentence, `[[url][name]]` | the name with nvim-orgmode, the raw markup without; not clickable | write the name, put the address in the notes |
 | footnotes, macros `{{{…}}}`, `#+INCLUDE` | as written, or nothing | write the text in place |
 | math in a title, heading, table or block | its source | put it in a sentence or on its own |
 | two columns | not supported | a table, or two slides |

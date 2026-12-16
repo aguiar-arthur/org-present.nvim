@@ -537,3 +537,53 @@ T.case("horizontal rules", function()
   T.eq("present: four are not a rule", rows[4], nil)
   T.eq("present: a list of dashes is not one", mark_with(rows[5], "OrgPresentRule"), nil)
 end)
+
+T.case("links on a slide", function()
+  local draw = require("org-present.draw")
+  T.eq(
+    "present: a link is a word: it is not broken at the spaces of its description",
+    draw.wrap("go to [[https://orgmode.org/manual][the Org manual]] now", 18),
+    { "go to", "[[https://orgmode.org/manual][the Org manual]] now" }
+  )
+  T.eq(
+    "present: only what shows counts toward the width, not the address",
+    draw.wrap("see [[https://a-very-long-address.example.org/with/a/path][docs]] here", 13),
+    { "see [[https://a-very-long-address.example.org/with/a/path][docs]] here" }
+  )
+
+  local rows =
+    marks_of({ "see [[https://a.org/x_y_z][the *docs* page]] ok", "[[https://b.org]]" }, 60)
+  local link = mark_with(rows[1], "OrgPresentLink")
+  T.eq(
+    "present: the description has the link's color",
+    link and { link.col, link.end_col },
+    { 27, 42 }
+  )
+  local hidden = vim.tbl_filter(function(m)
+    return m.conceal ~= nil
+  end, rows[1])
+  table.sort(hidden, function(a, b)
+    return a.col < b.col
+  end)
+  T.eq(
+    "present: its target and brackets are hidden, and the emphasis inside still works",
+    vim.tbl_map(function(m)
+      return { m.col, m.end_col }
+    end, hidden),
+    { { 4, 27 }, { 31, 32 }, { 36, 37 }, { 42, 44 } }
+  )
+  T.eq(
+    "present: the underscores of an address are not emphasis",
+    mark_with(rows[1], "@org.underline"),
+    nil
+  )
+  local bare = mark_with(rows[2], "OrgPresentLink")
+  T.eq(
+    "present: a link with no description shows its address",
+    bare and { bare.col, bare.end_col },
+    { 2, 15 }
+  )
+
+  local grid = draw.grid({ "| [[https://a.org][docs]] | b |" }, 80)
+  T.eq("present: a table cell shows a link's text", grid.rows[1][3][1], "docs")
+end)

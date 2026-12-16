@@ -62,6 +62,7 @@ function M.palette()
     OrgPresentNumber = { fg = accent, bold = true },
     OrgPresentCheck = { fg = ok, bold = true },
     OrgPresentUncheck = { fg = muted },
+    OrgPresentLink = { fg = first(color("Underlined", "fg"), special), underline = true },
     OrgPresentTodo = { fg = warn, bold = true },
     OrgPresentTaskDone = { fg = ok, bold = true },
     OrgPresentPriority = { fg = accent },

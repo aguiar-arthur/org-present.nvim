@@ -36,11 +36,32 @@ function Canvas:paint(i, hl)
   end
 end
 
+-- The part of a link that does not show: its target and brackets.
+local function hidden_in(links, pos)
+  for _, link in ipairs(links) do
+    if pos >= link.first and pos <= link.last and (pos < link.shown or pos > link.shown_last) then
+      return true
+    end
+  end
+  return false
+end
+
+local function links(canvas, i)
+  for _, link in ipairs(markup.links(canvas.lines[i])) do
+    canvas:hide(i, link.first - 1, link.shown - 1)
+    canvas:hide(i, link.shown_last, link.last)
+    canvas:mark(i, link.shown - 1, { end_col = link.shown_last, hl_group = "OrgPresentLink" })
+  end
+end
+
 local function emphasis(canvas, i)
+  local hidden = markup.links(canvas.lines[i])
   for _, span in ipairs(markup.spans(canvas.lines[i])) do
-    canvas:hide(i, span.first - 1, span.first)
-    canvas:hide(i, span.last - 1, span.last)
-    canvas:mark(i, span.first, { end_col = span.last - 1, hl_group = "@org." .. span.kind })
+    if not (hidden_in(hidden, span.first) or hidden_in(hidden, span.last)) then
+      canvas:hide(i, span.first - 1, span.first)
+      canvas:hide(i, span.last - 1, span.last)
+      canvas:mark(i, span.first, { end_col = span.last - 1, hl_group = "@org." .. span.kind })
+    end
   end
 end
 
@@ -52,6 +73,7 @@ local function quote(canvas, from, to)
     else
       canvas:paint(k, "OrgPresentQuoteText")
       emphasis(canvas, k)
+      links(canvas, k)
     end
   end
 end
@@ -150,6 +172,7 @@ end
 local function text(canvas, i, width)
   local line = canvas.lines[i]
   emphasis(canvas, i)
+  links(canvas, i)
   local stars = line:match("^(%*%*+)%s")
   local indent, marker = line:match("^(%s*)([-+*])%s")
   if line:match("^%s*%-%-%-%-%-+%s*$") then

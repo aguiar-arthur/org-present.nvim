@@ -31,10 +31,31 @@ function M.clock(seconds)
   return h > 0 and ("%d:%02d:%02d"):format(h, m, s) or ("%02d:%02d"):format(m, s)
 end
 
+-- The words of a text. A link is one word, whatever spaces its description has.
+local function words(text)
+  local masked, from = {}, 1
+  for _, link in ipairs(markup.links(text)) do
+    masked[#masked + 1] = text:sub(from, link.first - 1)
+    masked[#masked + 1] = text:sub(link.first, link.last):gsub(" ", "\1")
+    from = link.last + 1
+  end
+  masked[#masked + 1] = text:sub(from)
+  local out = {}
+  for word in table.concat(masked):gmatch("%S+") do
+    out[#out + 1] = word:gsub("\1", " ")
+  end
+  return out
+end
+
+-- Columns a text takes on the slide: a link shows only its text.
+local function shown(text)
+  return cells(markup.unlink(text))
+end
+
 function M.wrap(text, width)
   local rows, row = {}, nil
-  for word in text:gmatch("%S+") do
-    if row and cells(row .. " " .. word) <= width then
+  for _, word in ipairs(words(text)) do
+    if row and shown(row .. " " .. word) <= width then
       row = row .. " " .. word
     else
       rows[#rows + 1] = row
@@ -66,7 +87,7 @@ function M.reflow(rows, width, regions)
     now[i] = #out + 1
     -- The bar before a quote's line takes two columns.
     local room = quoted[i] and width - 2 or width
-    if kept[i] or cells(row) <= room or row:match("^%s*|") then
+    if kept[i] or shown(row) <= room or row:match("^%s*|") then
       out[#out + 1] = row
     else
       local lead = row:match("^%s*[-+*]%s+") or row:match("^%s*%d+[.)]%s+") or row:match("^%s*")
@@ -87,7 +108,7 @@ local function split(line)
   local body = line:match("^%s*|(.*)$")
   local out = {}
   for text in (body .. "|"):gmatch("([^|]*)|") do
-    out[#out + 1] = vim.trim(text)
+    out[#out + 1] = vim.trim(markup.unlink(text))
   end
   if body:match("|%s*$") then
     out[#out] = nil
