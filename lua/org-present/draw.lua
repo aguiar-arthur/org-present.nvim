@@ -47,9 +47,10 @@ local function words(text)
   return out
 end
 
--- Columns a text takes on the slide: a link shows only its text.
+-- Columns a text takes on the slide: a link shows only its text, and a
+-- symbol is the one character it stands for.
 local function shown(text)
-  return cells(markup.unlink(text))
+  return cells(markup.pretty(text))
 end
 
 function M.wrap(text, width)
@@ -109,7 +110,7 @@ local function split(line)
   local body = line:match("^%s*|(.*)$")
   local out = {}
   for text in (body .. "|"):gmatch("([^|]*)|") do
-    out[#out + 1] = vim.trim(markup.unlink(text))
+    out[#out + 1] = vim.trim(markup.pretty(text))
   end
   if body:match("|%s*$") then
     out[#out] = nil

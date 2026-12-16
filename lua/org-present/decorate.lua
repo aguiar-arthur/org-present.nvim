@@ -54,6 +54,30 @@ local function links(canvas, i)
   end
 end
 
+-- Entities and scripts, drawn as the symbols they stand for. Code and verbatim
+-- text is left as it was written.
+local function symbols(canvas, i)
+  local line = canvas.lines[i]
+  local skip = markup.links(line)
+  for _, span in ipairs(markup.spans(line)) do
+    if span.kind == "code" or span.kind == "verbatim" then
+      skip[#skip + 1] =
+        { first = span.first, last = span.last, shown = span.last + 1, shown_last = 0 }
+    end
+  end
+  for _, symbol in ipairs(markup.symbols(line)) do
+    if not (hidden_in(skip, symbol.first) or hidden_in(skip, symbol.last)) then
+      canvas:hide(i, symbol.first - 1, symbol.last)
+      if symbol.text ~= "" then
+        canvas:mark(i, symbol.first - 1, {
+          virt_text = { { symbol.text } },
+          virt_text_pos = "inline",
+        })
+      end
+    end
+  end
+end
+
 local function emphasis(canvas, i)
   local hidden = markup.links(canvas.lines[i])
   for _, span in ipairs(markup.spans(canvas.lines[i])) do
@@ -74,6 +98,7 @@ local function quote(canvas, from, to)
       canvas:paint(k, "OrgPresentQuoteText")
       emphasis(canvas, k)
       links(canvas, k)
+      symbols(canvas, k)
     end
   end
 end
@@ -85,13 +110,14 @@ local function center(canvas, from, to, width)
     canvas:mark(row, 0, { conceal_lines = "" })
   end
   for k = from + 1, to - 1 do
-    local line = markup.plain(markup.unlink(canvas.lines[k]))
+    local line = markup.plain(markup.pretty(canvas.lines[k]))
     local left = draw.indent(cells(line), width)
     if left > 0 then
       canvas:mark(k, 0, { virt_text = { { pad(left) } }, virt_text_pos = "inline" })
     end
     emphasis(canvas, k)
     links(canvas, k)
+    symbols(canvas, k)
   end
 end
 
@@ -190,6 +216,7 @@ local function text(canvas, i, width)
   local line = canvas.lines[i]
   emphasis(canvas, i)
   links(canvas, i)
+  symbols(canvas, i)
   local stars = line:match("^(%*%*+)%s")
   local indent, marker = line:match("^(%s*)([-+*])%s")
   if line:match("^%s*%-%-%-%-%-+%s*$") then

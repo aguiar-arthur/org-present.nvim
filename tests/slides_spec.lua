@@ -192,3 +192,34 @@ T.case("links", function()
   )
   T.eq("present: a line with no link is itself", markup.unlink("plain [text]"), "plain [text]")
 end)
+
+T.case("symbols", function()
+  local markup = require("org-present.markup")
+  T.eq(
+    "present: entities, braced scripts and a trailing line break are written as what they stand for",
+    markup.pretty("H_{2}O costs \\alpha\\to\\beta, E=mc^{2}, x_{i+1} \\\\"),
+    "H₂O costs α→β, E=mc², xᵢ₊₁ "
+  )
+  T.eq(
+    "present: an underscore with no brace, a name that is no entity and a script with a letter that has no small form stay",
+    markup.pretty("snake_case \\nonsense a_{zz} 10^{q}"),
+    "snake_case \\nonsense a_{zz} 10^{q}"
+  )
+  T.eq(
+    "present: a name is read whole: \\top is not \\to",
+    markup.pretty("\\top and \\to"),
+    "\\top and →"
+  )
+  T.eq("present: a brace pair after an entity goes with it", markup.pretty("\\alpha{}x"), "αx")
+  T.eq(
+    "present: a script needs something before it",
+    markup.pretty("_{2} and ^{2}"),
+    "_{2} and ^{2}"
+  )
+  local found = markup.symbols("a \\to b")
+  T.eq(
+    "present: each symbol says where it is",
+    { found[1].first, found[1].last, found[1].text },
+    { 3, 5, "→" }
+  )
+end)

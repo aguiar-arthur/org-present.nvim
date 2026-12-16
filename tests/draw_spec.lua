@@ -640,3 +640,49 @@ T.case("centered blocks", function()
   )
   T.eq("present: text outside the block is not moved", detail(1, "virt_text"), nil)
 end)
+
+T.case("symbols on a slide", function()
+  local draw = require("org-present.draw")
+  local rows = marks_of(
+    { "H_{2}O and \\alpha, ~\\alpha~ and snake_case", "see [[https://a.org/\\to][x]]" },
+    60
+  )
+  local shown = vim.tbl_filter(function(m)
+    return m.text
+  end, rows[1])
+  T.eq(
+    "present: a script and an entity are drawn in place of what is written",
+    vim.tbl_map(function(m)
+      return { m.col, m.text }
+    end, shown),
+    { { 1, "₂" }, { 11, "α" } }
+  )
+  local hidden = vim.tbl_filter(function(m)
+    return m.conceal ~= nil
+  end, rows[1])
+  T.eq(
+    "present: what is written is hidden; code only loses its ~ markers, its text is left",
+    vim.tbl_map(function(m)
+      return { m.col, m.end_col }
+    end, hidden),
+    { { 1, 5 }, { 11, 17 }, { 19, 20 }, { 26, 27 } }
+  )
+  T.eq(
+    "present: nor is an address",
+    vim.tbl_filter(function(m)
+      return m.text
+    end, rows[2])[1],
+    nil
+  )
+  T.eq(
+    "present: a symbol is one column when a line breaks",
+    draw.wrap("\\alpha \\beta \\gamma \\delta", 6),
+    { "\\alpha \\beta \\gamma", "\\delta" }
+  )
+  local grid = draw.grid({ "| \\alpha | x_{2} |" }, 80)
+  T.eq(
+    "present: a table cell shows the symbols",
+    { grid.rows[1][3][1], grid.rows[1][8][1] },
+    { "α", "x₂" }
+  )
+end)
