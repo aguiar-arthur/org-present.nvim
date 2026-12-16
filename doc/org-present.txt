@@ -33,6 +33,10 @@ drawn with Neovim's own text, colors and virtual text, so it looks the same
 in any terminal. Requires Neovim 0.11 or newer. nvim-orgmode, when installed,
 colors the slides' Org text; snacks.nvim, when installed, shows pictures.
 
+                                                        *org-present-health*
+`:checkhealth org-present` says what is found and what a slide loses without
+what is not: pictures, large titles, math and diagrams.
+
 ==============================================================================
 2. KEYS                                                 *org-present-keys*
 
