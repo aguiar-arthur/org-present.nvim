@@ -227,13 +227,21 @@ Each level-1 headline is a slide; the presentation starts at the one under the c
 | `* Headline` | a slide and its title (`level` changes which depth is a slide) |
 | `** Subheading`, `*** …` | headings inside the slide; the first depth is drawn large |
 | `#+PAUSE` | the rest of the slide waits for the next `n` |
+| `#+STARTUP: steplists` | each item of a list after the first is a step, as if a `#+PAUSE` followed it (or the `step_lists` option) |
 | `:NOTES:` … `:END:` | speaker notes, shown with `N` |
 | `- item`, `+ item`, `1. item`, nested | bullets and numbers |
 | `- [ ]`, `- [X]`, `- [-]` | checkboxes |
+| `- term :: text` | a description item: the term in color, the `::` a dash |
+| `-----` | a rule across the slide |
 | `*bold*`, `/italic/`, `_underline_`, `=verbatim=`, `~code~`, `+strike+` | styled, without the markers |
-| `\| a \| b \|` with a `\|---\|` rule | a table, drawn as a grid |
+| `\| a \| b \|` with a `\|---\|` rule | a table, drawn as a grid; a row of `<l>` `<r>` `<c>` or `<r10>` sets sides and widths |
+| `[[url][name]]`, `[[url]]` | the name, or the address, underlined; not clickable |
+| `\alpha`, `\to`, `H_{2}O`, `m^{2}` | the symbols α, →, H₂O, m² |
 | `#+begin_src lang` … `#+end_src` | a code panel you can run |
+| `#+begin_src lang :hl 1,3-4;6` | the named lines bright and the rest dimmed; each `;` group is a step |
 | `#+begin_quote` … `#+end_quote` | a quote with a bar |
+| `#+begin_center` … `#+end_center` | its lines in the middle of the slide |
+| `#+begin_comment` … `#+end_comment` | left out |
 | any other `#+begin_…` block | a panel |
 | `[[file:diagram.png]]` alone on a line | the picture (png, jpg, gif, webp), path relative to the file |
 | `$e^{i\pi}$`, `\(…\)` | math in a line of text |
@@ -241,7 +249,10 @@ Each level-1 headline is a slide; the presentation starts at the one under the c
 | `\begin{tikzpicture}` … | a [diagram](#diagrams-and-charts-with-latex) |
 | `#+LATEX_HEADER: …` | added to what LaTeX typesets |
 | `COMMENT` headline, `:noexport:` tag | left out of the deck |
-| other drawers, `#+KEY:` lines, TODO keywords, priorities | not shown |
+| `#+INCLUDE: "part.org"` | that file's lines, so a talk can live in several files; `src lang`, `example`, `quote` and `:lines "5-10"` work too |
+| `#+DURATION: 30` | the footer's clock reads `12:30 / 30:00`, in the warning color when you are late |
+| `TODO`, `[#A]`, `:tags:` on a subheading | colored; left out of a slide's title |
+| other drawers, `#+KEY:` lines | not shown |
 | `#+STARTUP: latexpreview` / `nolatexpreview` | math drawn, or kept as text, for this file |
 
 ## What you get
@@ -311,12 +322,82 @@ ImageMagick installed since.
 `#+PAUSE` reveals a slide in steps, `#+begin_quote` gets a bar, and the footer keeps the time, the
 progress, the step and the slide count.
 
+**A list one item at a time.** Writing a `#+PAUSE` after every item is tedious. Turn on
+`step_lists` in `setup`, or put `#+STARTUP: steplists` at the top of one file
+(`nosteplists` turns it off there): the first item shows with the text before it, and each of the
+others, with its sub-items, is a step.
+
+**Keeping time.** `#+DURATION: 30` (minutes, or `1:30`) makes the footer's clock read
+`12:30 / 30:00`. It takes the warning color when the time is up or when more of it has gone than
+of the slides.
+
+**Description lists and rules.** `- latency :: time from request to response` shows its term in
+color with a dash for the `::`, and a line of five dashes, `-----`, is drawn across the slide.
+
+**Headlines.** Below the slide's title, a `TODO` or `DONE` keyword, a `[#A]` priority and the
+`:tags:` each get a color.
+
+### Tables
+
+```org
+| Region | Requests | p99    |
+| <l>    | <r>      | <r>    |
+|--------+----------+--------|
+| north  | 12 000   | 80 ms  |
+| south  | 9 400    | 210 ms |
+```
+
+A table is drawn as a grid with borders, so the columns need not line up in the file. Rows above
+the first rule are the header, and each further rule is a line between rows. A column where half
+the cells are numbers is right-aligned, as in Org. A row of alignment cookies, `<l>`, `<r>` or
+`<c>`, sets a column's side, and a number (`<r10>`) cuts it to that width; the row itself is not
+shown. A table wider than the slide shrinks its widest columns and ends their cells in `…`.
+Emphasis, links and symbols work in a cell.
+
+### Links and symbols
+
+```org
+Read [[https://orgmode.org/manual/][the Org manual]]; water is H_{2}O and \alpha \to \beta.
+```
+
+A link shows its description (or its address, when it has none) underlined in a link color, with
+the target and brackets hidden; lines break by what shows. It is for the audience to read, not to
+click. Org's entities, such as `\alpha`, `\to`, `\leq` and `\infty` (99 in all), are drawn as the
+symbol, and a script in braces as small digits, signs and letters. Text in `~code~` or `=verbatim=`
+is never changed, and neither is `snake_case`.
+
+### Splitting a deck
+
+```org
+#+INCLUDE: "parts/intro.org"
+#+INCLUDE: "src/add.lua" src lua :lines "1-6"
+```
+
+`#+INCLUDE:` is replaced by the file's lines, so a long talk can live in several files: headlines
+in the file are slides, in place. With `src lang`, `example` or `quote` the file goes in such a
+block, and `:lines "5-10"` takes lines 5 to 9, as in Org. Paths are relative to the file that names
+them, includes nest up to five deep, and a missing file or a loop shows a line saying so. Slides
+are rebuilt when the deck is saved, not an included file.
 ### Code that runs on the slide
 
 `Tab` goes to a block and `r` runs it. A turning mark shows it is running, then the output lands in
 the block's panel, errors in their own color, and `R` clears it. See
 [Running code](#running-code) for the languages.
 
+**Walking through code.** `:hl` on the `#+begin_src` line keeps some lines bright and dims the rest:
+
+```org
+#+begin_src lua :hl 1;2-3;4
+local a = 1
+local b = 2
+local c = a + b
+print(c)
+#+end_src
+```
+
+Lines count from the first line of code and a group is single lines and ranges (`1,3-4`). Groups
+separated by `;` are shown one per step, so `n` walks through the code. Org ignores the `:hl`
+argument.
 ### Math, in a line and on its own
 
 <table>
@@ -443,7 +524,8 @@ new colors, and `highlights` overrides any of them.
 - `o` picks a slide by its title, `5G` jumps to slide 5, `e` leaves to edit the slide you are on.
 - The cursor stays out of sight until you move it.
 - Quotes get a bar, lists get bullets, and `*emphasis*` shows without its markers.
-- `COMMENT` and `:noexport:` headlines stay out of the deck.
+- `COMMENT` and `:noexport:` headlines, and `#+begin_comment` blocks, stay out of the deck.
+- `#+begin_center` puts its lines in the middle of the slide.
 - Your file is never modified: the slides are drawn in buffers of their own.
 - `User` events and a `current()` function, for your statusline or your own automation.
 
@@ -454,6 +536,7 @@ new colors, and `highlights` overrides any of them.
 | `:OrgPresent` | present the current Org file, from the slide under the cursor |
 | `:OrgPresent text` / `large` | the same, with titles as text or large for this time |
 | `:OrgPresentClearCache` | remove the cached pictures, and try again a font or program installed since |
+| `:checkhealth org-present` | what is found, and what a slide loses without what is not |
 | `:help org-present` | the full reference |
 
 ### From Lua
@@ -534,6 +617,7 @@ require("org-present").setup({
   width = 100, -- columns of the slide window
   margin = 0, -- rows left free above and below it
   level = 1, -- stars of the headline that is a slide
+  step_lists = false, -- a step for each list item after the first (or #+STARTUP: steplists)
   titles = "large", -- or "text"
   title_font = "", -- a font file or a fontconfig name; "" is monospace bold
   math = true, -- LaTeX as pictures, or false for text
@@ -554,6 +638,7 @@ and shows how to write a `blocks` function.
 
 | What you see | What to do |
 |---|---|
+| Anything missing or plain | `:checkhealth org-present` lists what is found and what each missing piece costs |
 | Titles are text | check [Dependencies](#dependencies) and [Terminals](#terminals); `T` warns when something is missing |
 | Titles in the wrong font, or still text | compare `title_font` with `fc-list : family`, or give a font file |
 | Formulas are text | install a TeX and Ghostscript; a formula LaTeX cannot typeset stays text too |
@@ -581,6 +666,10 @@ vim.api.nvim_create_autocmd("User", {
 your usual export still works for handouts.
 
 **Does it read Markdown?** No, only Org files.
+
+**Can I put text in two columns?** Not yet. Use a table, or two slides.
+
+**Are links clickable?** No. A link shows its text for the audience to read.
 
 **Do I need nvim-orgmode?** No. With it, the Org text inside the slides is colored too.
 

@@ -10,8 +10,8 @@ Installing, options and troubleshooting are in the [README](README.md).
 [Structure](#structure) · [Text](#text) · [Steps and notes](#steps-and-notes) ·
 [Code](#code-that-runs) · [Math](#math) · [Diagrams and charts](#diagrams-and-charts) ·
 [Pictures](#pictures) · [Fitting a slide](#fitting-a-slide) ·
-[What does not render](#what-does-not-render) · [Presenting](#presenting) ·
-[For AI agents](#for-ai-agents)
+[What does not render](#what-does-not-render) · [Splitting a deck](#splitting-a-deck) ·
+[Presenting](#presenting) · [For AI agents](#for-ai-agents)
 
 ## The model
 
@@ -28,10 +28,21 @@ Installing, options and troubleshooting are in the [README](README.md).
 | a slide | `* Title` |
 | a heading in a slide | `** Heading` |
 | a list | `- item` |
+| a term and its meaning | `- term :: meaning` |
+| a line across the slide | `-----` |
 | a table | `\| a \| b \|` |
+| a table's columns aligned | `\| <l> \| <r> \|` under the header |
 | a quote | `#+begin_quote` |
+| lines in the middle | `#+begin_center` |
 | code to run | `#+begin_src lua` |
+| code with some lines lit | `#+begin_src lua :hl 1;2-3` |
 | to reveal in steps | `#+PAUSE` |
+| a list one item at a time | `#+STARTUP: steplists` |
+| the time the talk should take | `#+DURATION: 30` |
+| a link | `[[url][name]]` |
+| a symbol or a small digit | `\alpha`, `H_{2}O`, `m^{2}` |
+| a part of the talk in another file | `#+INCLUDE: "part.org"` |
+| a note to yourself, not shown | `#+begin_comment` |
 | speaker notes | `:NOTES:` … `:END:` |
 | math in a sentence | `$x^2$` |
 | math on its own | `\[ x^2 \]` |
@@ -565,7 +576,8 @@ A slide longer than the window scrolls, and the footer shows `↓`. Plan for it 
 |---|---|
 | a large title and the room around it | 5 |
 | a large heading (`**`) | 2 |
-| a line of text, a list item, a table row | 1 |
+| a line of text, a list item | 1 |
+| a table of *n* rows of data and *r* rules | *n* + *r* + 2 (the borders) |
 | a code block of *n* lines | *n* + 3 |
 | its output of *m* lines | *m* + 1 |
 | a formula on its own | 1 to 4 |
@@ -583,6 +595,8 @@ split what does not fit into two slides instead of shrinking it.
 | In the file | On the slide | Instead |
 |---|---|---|
 | footnotes, macros `{{{…}}}` | as written, or nothing | write the text in place |
+| a link's target, to click | the text only; the address is hidden | put the address in the notes, or write it as the text |
+| `#+INCLUDE` options other than `src`, `example`, `quote` and `:lines` | the file's lines as Org | include a part that is ready |
 | math in a title, heading, table or block | its source | put it in a sentence or on its own |
 | two columns | not supported | a table, or two slides |
 | animations, transitions, backgrounds | not supported | steps with `#+PAUSE` |
@@ -618,8 +632,11 @@ part, save the deck too. `e` on a slide from an included file goes to its `#+INC
 | `N`, `T` | speaker notes, large or text titles |
 | `e`, `?`, `q` | edit this slide, list the keys, end |
 
-Saving the file rebuilds the open presentation. The deck can set two things for itself:
-`#+LATEX_HEADER:` lines, and `#+STARTUP: nolatexpreview` to keep formulas as text.
+Saving the file rebuilds the open presentation. The deck can set things for itself:
+`#+LATEX_HEADER:` lines, `#+STARTUP: nolatexpreview` to keep formulas as text,
+`#+STARTUP: steplists` (or `nosteplists`) for lists one item at a time, and `#+DURATION:` for the
+footer's clock. If a slide looks plainer than it should, `:checkhealth org-present` says which
+program or plugin is missing.
 
 ## For AI agents
 
@@ -637,6 +654,13 @@ When asked to write or change a deck:
 7. **Pictures must exist.** Link only files that are there, relative to the deck.
 8. **Diagrams**: copy the closest example, keep its `#+LATEX_HEADER` line at the top of the file,
    and keep node labels short. Check one by compiling it with `pdflatex` if you can.
+9. **Reveal on purpose**: put `#+PAUSE` where the speaker should stop, or `#+STARTUP: steplists`
+   at the top for lists shown an item at a time. Light code with `:hl` instead of showing the
+   same block twice.
+10. **Links and symbols are for reading**: a link is not clickable, so write what the audience
+    should see. Use `\alpha`, `H_{2}O` or `m^{2}` for a symbol, and math (`$…$`) for anything bigger.
+11. **Do not write a note to yourself in the slide**: put it in a `#+begin_comment` block, which is
+    not shown, or in `:NOTES:` if the speaker should see it.
 
 Before handing over, check that:
 
@@ -645,3 +669,5 @@ Before handing over, check that:
 - [ ] no slide is only a title, unless it is meant to be a section break
 - [ ] no formula is inside a title, heading, table or block
 - [ ] every code block was run and prints what the text around it says
+- [ ] every `#+INCLUDE:` file exists, and no file includes itself
+- [ ] a table's cookie row (`<l>`, `<r>`, `<c>`) holds nothing else
