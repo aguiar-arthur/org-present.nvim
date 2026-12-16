@@ -60,40 +60,55 @@ That is the whole slide: no front matter, no layout, no theme file.
 
 ## Dependencies
 
-**Neovim 0.11 or newer is the only thing you must have.** Slides, code, notes, steps and themes work
-with it alone. Everything else adds a feature, and each has a fallback:
+**You need Neovim 0.11 or newer, and nothing else to start.** Text slides, code, notes, steps and
+themes work with it alone. Everything below adds one thing and has a fallback, so install only what
+you want:
 
-| For | You need | Without it |
+| You want | Add | Without it |
 |---|---|---|
 | Pictures on slides | [snacks.nvim](https://github.com/folke/snacks.nvim), ImageMagick and a [terminal that shows pictures](#terminals) | a label with the picture's name |
-| Large titles and headings | what pictures need, and a font | titles are text on a colored band |
-| LaTeX math and diagrams | what pictures need, a TeX and Ghostscript | formulas are text, diagrams show their source |
-| Running code | the language's program | the panel says it is not installed |
+| Large titles and headings | the same, and a font | titles are text on a colored band |
+| LaTeX math and diagrams | the same, a TeX and Ghostscript | formulas are text, diagrams show their source |
+| Running code with `r` | the language's program (`python3`, `node`, …) | the panel says it is not installed |
 | Org colors inside slides | [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) | plainer text |
 
-**On macOS**, everything for pictures, titles, math and diagrams with Homebrew:
+### Getting them
+
+On macOS, with Homebrew, one line for each thing you want:
 
 ```sh
-brew install imagemagick fontconfig ghostscript
-brew install --cask ghostty mactex-no-gui
-```
-
-To see what is missing:
-
-```sh
-for c in magick fc-match gs pdflatex; do command -v $c >/dev/null || echo "missing: $c"; done
+brew install imagemagick fontconfig    # pictures and large titles
+brew install ghostscript               # math and diagrams ...
+brew install --cask mactex-no-gui      # ... with a TeX
+brew install --cask ghostty            # a terminal that shows all of it
 ```
 
 On Linux, install the same programs with your package manager.
 
-### Neovim plugins
+Not sure what you have? With the plugin installed, `:checkhealth org-present` lists what is found
+and what each missing piece costs.
+
+### Terminals
+
+| Terminal | Large titles, pictures, math |
+|---|---|
+| [Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) | yes |
+| inside tmux, in one of those | yes; snacks.nvim turns tmux's passthrough on (if pictures do not show, add `set -g allow-passthrough on` to `tmux.conf`) |
+| [WezTerm](https://wezterm.org) | not supported: snacks.nvim cannot draw pictures inside text there, so set `titles = "text"` |
+| zellij | no, snacks.nvim does not support it |
+| any other | no; the deck shows as text |
+
+<details>
+<summary><b>Every plugin, program and TeX package, and what it is for</b></summary>
+
+**Neovim plugins**
 
 | Plugin | What org-present uses it for | Needed |
 |---|---|---|
 | [snacks.nvim](https://github.com/folke/snacks.nvim) | its image module puts pictures, titles and formulas on the slide, and asks the terminal what it can show | for anything drawn as a picture |
 | [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) | colors the Org text inside a slide | no |
 
-### Programs
+**Programs**
 
 | Program | Comes from | What it does here |
 |---|---|---|
@@ -108,7 +123,7 @@ On Linux, install the same programs with your package manager.
 
 Lua blocks need no program: they run inside Neovim.
 
-### Inside MacTeX
+**Inside MacTeX**
 
 For each formula or diagram, org-present writes a small LaTeX document and runs
 `pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error` on it. This is all it takes from
@@ -139,22 +154,7 @@ sudo tlmgr install standalone preview varwidth amsmath amsfonts xcolor \
 
 Your own `#+LATEX_HEADER` lines may ask for more.
 
-### For working on the plugin
-
-`make test` needs only Neovim; `make lint` needs [StyLua](https://github.com/JohnnyMorganz/StyLua).
-Recording the demo (`docs/record-ghostty.sh`) needs macOS, Ghostty with the Screen Recording
-permission, ImageMagick, `swiftc` (Xcode command line tools), and nvim-orgmode, dracula.nvim and
-snacks.nvim in `.demo/`.
-
-### Terminals
-
-| Terminal | Large titles, pictures, math |
-|---|---|
-| [Ghostty](https://ghostty.org), [Kitty](https://sw.kovidgoyal.net/kitty/) | yes |
-| inside tmux, in one of those | yes; snacks.nvim turns tmux's passthrough on (if pictures do not show, add `set -g allow-passthrough on` to `tmux.conf`) |
-| [WezTerm](https://wezterm.org) | not supported: snacks.nvim cannot draw pictures inside text there, so set `titles = "text"` |
-| zellij | no, snacks.nvim does not support it |
-| any other | no; the deck shows as text |
+</details>
 
 ## Install
 
@@ -684,9 +684,11 @@ your usual export still works for handouts.
 
 ## Contributing
 
-`make test` runs the suite in a headless Neovim and `make lint` checks the style with StyLua. The
-demo, the video and the stills come from `docs/demo.org`, recorded in Ghostty by
-`docs/record-ghostty.sh`.
+`make test` runs the suite in a headless Neovim and needs only Neovim; `make lint` checks the style
+with [StyLua](https://github.com/JohnnyMorganz/StyLua). The demo, the video and the stills come from
+`docs/demo.org`, recorded in Ghostty by `docs/record-ghostty.sh`. That needs macOS, Ghostty with the
+Screen Recording permission, ImageMagick, `swiftc` (Xcode command line tools), and nvim-orgmode,
+dracula.nvim and snacks.nvim in `.demo/`.
 
 ## License
 
