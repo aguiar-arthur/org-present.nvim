@@ -72,7 +72,8 @@ A headline marked `COMMENT` or tagged `:noexport:` is left out. A TODO
 keyword, priority, cookie (`[1/3]`) and emphasis markers are left out of a
 title.
 
-A line `#+PAUSE` splits a slide into steps: `n` shows the next part, and
+A line `#+PAUSE` splits a slide into steps (so does each list item after the
+first, with the `step_lists` option or `#+STARTUP: steplists`): `n` shows the next part, and
 scrolls to it when it goes past the window.
 A `:NOTES:` drawer holds the speaker notes; other drawers, `#+KEY:` lines
 and `#+begin_comment` blocks are not shown.
@@ -124,6 +125,7 @@ Calling `setup` is optional.
     width = 100,      -- columns of the slide window
     margin = 0,       -- rows left free above and below it
     level = 1,        -- stars of a slide's headline
+    step_lists = false, -- a step for each list item (or #+STARTUP: steplists)
     keys = { run = { "r", "<CR>" } },  -- per action, replaces its keys
     highlights = { title = { bg = "#ff79c6", fg = "#282a36", bold = true } },
     runners = {

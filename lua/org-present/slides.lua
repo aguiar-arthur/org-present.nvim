@@ -100,12 +100,42 @@ local function body(lines, from, to)
   return trim(out), trim(vim.tbl_map(vim.trim, notes))
 end
 
-function M.steps(rows)
+-- The indent of a list item at the start of a row, or nil when it is not one.
+local function item_indent(row)
+  local indent = row:match("^(%s*)[-+]%s") or row:match("^(%s*)%d+[.)]%s")
+  return indent and #indent or (row:match("^(%s+)%*%s") and #row:match("^%s+")) or nil
+end
+
+---@param rows string[] a slide's text
+---@param each? boolean also a step for each item of a list after its first
+---@return string[][] each step's rows, a step holding what the ones before it did
+function M.steps(rows, each)
   local steps, current = {}, {}
-  for _, row in ipairs(rows) do
+  local inside = blocks.rows(blocks.regions(rows))
+  local function push()
+    local rows_now = trim(vim.deepcopy(current))
+    if not vim.deep_equal(rows_now, steps[#steps]) then
+      steps[#steps + 1] = rows_now
+    end
+  end
+  -- The indent of the list being read, and how many of its items have come.
+  local base, seen = nil, 0
+  for i, row in ipairs(rows) do
     if row:lower():match("^%s*#%+pause%s*$") then
       steps[#steps + 1] = trim(vim.deepcopy(current))
     else
+      local indent = each and not inside[i] and item_indent(row)
+      if indent then
+        base = base and math.min(base, indent) or indent
+        if indent == base then
+          if seen > 0 then
+            push()
+          end
+          seen = seen + 1
+        end
+      elseif not inside[i] and not row:match("^%s*$") and #row:match("^%s*") <= (base or 0) then
+        base, seen = nil, 0
+      end
       current[#current + 1] = row
     end
   end
@@ -141,8 +171,13 @@ function M.latex_headers(lines)
   return table.concat(headers, "\n")
 end
 
-function M.parse(lines, level)
+---@param lines string[]
+---@param level? integer
+---@param opts? { step_lists?: boolean } step_lists: a step for each item of a list, unless the file says `#+STARTUP: nosteplists`
+function M.parse(lines, level, opts)
   level = level or 1
+  local startup = M.startup(lines)
+  local each = startup.steplists or (opts and opts.step_lists and not startup.nosteplists) or false
   local first = #lines + 1
   for i, line in ipairs(lines) do
     if headline(line) then
@@ -183,7 +218,7 @@ function M.parse(lines, level)
     if depth == level and not commented and not tags:find(":noexport:", 1, true) then
       local rows, notes = body(lines, i + 1, j - 1)
       slides[#slides + 1] =
-        { title = M.title(title), steps = M.steps(rows), notes = notes, row = i }
+        { title = M.title(title), steps = M.steps(rows, each), notes = notes, row = i }
     end
     i = j
   end

@@ -258,6 +258,16 @@ wrapped**. A `#+begin_comment` block is left out of the slide.
 Each step adds to the ones before it. `#+PAUSE` works between any two lines, but not inside a
 block or a diagram.
 
+To show a list one item at a time without a `#+PAUSE` after each, turn on `step_lists` in `setup`,
+or put this at the top of the file:
+
+```org
+#+STARTUP: steplists
+```
+
+The first item shows with the text before it, and each of the other items of the list is a step,
+with its sub-items. `#+STARTUP: nosteplists` turns it off for a file when the option is on.
+
 ### Speaker notes
 
 ```org

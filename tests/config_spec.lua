@@ -48,3 +48,14 @@ T.case("present options", function()
     }
   )
 end)
+
+T.case("step_lists option", function()
+  local config = require("org-present.config")
+  T.eq("present: step_lists is off by default", config.merge().step_lists, false)
+  T.eq("present: it can be turned on", config.merge({ step_lists = true }).step_lists, true)
+  T.eq(
+    "present: a value that is not a boolean is refused",
+    (pcall(config.merge, { step_lists = 1 })),
+    false
+  )
+end)

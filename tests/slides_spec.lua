@@ -223,3 +223,82 @@ T.case("symbols", function()
     { 3, 5, "→" }
   )
 end)
+
+T.case("a step for each list item", function()
+  local slides = require("org-present.slides")
+  local rows = { "intro", "- a", "- b", "  - nested", "- c", "after" }
+  T.eq("present: without the option a list is one step", #slides.steps(rows), 1)
+  T.eq(
+    "present: each item after the first is a step, with what came before and the item's own",
+    slides.steps(rows, true),
+    {
+      { "intro", "- a" },
+      { "intro", "- a", "- b", "  - nested" },
+      { "intro", "- a", "- b", "  - nested", "- c", "after" },
+    }
+  )
+  T.eq("present: numbered items too", #slides.steps({ "1. a", "2. b", "3. c" }, true), 3)
+  T.eq("present: a single item is not split", #slides.steps({ "- only" }, true), 1)
+  T.eq(
+    "present: two lists with text between are each walked",
+    slides.steps({
+      "- a",
+      "- b",
+      "text",
+      "- c",
+      "- d",
+    }, true),
+    {
+      { "- a" },
+      { "- a", "- b", "text", "- c" },
+      { "- a", "- b", "text", "- c", "- d" },
+    }
+  )
+  T.eq(
+    "present: a #+PAUSE before an item does not make an empty step",
+    slides.steps({
+      "- a",
+      "#+PAUSE",
+      "- b",
+      "- c",
+    }, true),
+    {
+      { "- a" },
+      { "- a", "- b" },
+      { "- a", "- b", "- c" },
+    }
+  )
+  T.eq("present: items in a block are code, not a list", #slides.steps({
+    "#+begin_src org",
+    "- a",
+    "- b",
+    "#+end_src",
+  }, true), 1)
+  T.eq(
+    "present: a continuation line goes with its item",
+    slides.steps({
+      "- a",
+      "- b",
+      "  more of b",
+      "- c",
+    }, true)[2],
+    { "- a", "- b", "  more of b" }
+  )
+
+  local deck = { "* One", "- a", "- b" }
+  local function count(lines, opts)
+    return #slides.parse(lines, 1, opts)[1].steps
+  end
+  T.eq("present: the option turns it on for every slide", count(deck, { step_lists = true }), 2)
+  T.eq("present: and off by default", count(deck), 1)
+  T.eq(
+    "present: #+STARTUP: steplists turns it on for a file",
+    count(vim.list_extend({ "#+STARTUP: steplists" }, deck)),
+    2
+  )
+  T.eq(
+    "present: nosteplists turns it off for a file, over the option",
+    count(vim.list_extend({ "#+STARTUP: nosteplists" }, deck), { step_lists = true }),
+    1
+  )
+end)
