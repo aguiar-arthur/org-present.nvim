@@ -43,6 +43,18 @@ and long lines break between words, so you never have to wrap them yourself.
 | r   | run the block |
 | ?   | every key     |
 
+* Tables, links and symbols
+Read [[https://orgmode.org/manual/][the Org manual]]; water is H_{2}O and \alpha \to \beta.
+
+| Region | Requests | p99    |
+| <l>    | <r>      | <r>    |
+|--------+----------+--------|
+| north  | 12 000   | 80 ms  |
+| south  | 9 400    | 210 ms |
+
+- latency :: time from request to response
+- throughput :: requests served per second
+
 * Steps and quotes
 #+begin_quote
 Plain text in git is the talk; there is nothing to export.
@@ -64,6 +76,16 @@ print(table.concat(words, " "):upper())
 
 #+begin_src bash
 sleep 2; echo "hello from $(basename "$SHELL")"
+#+end_src
+
+* Code, line by line
+=:hl= lights some lines and dims the rest; each group is a step.
+
+#+begin_src lua :hl 1;2-3;4
+local rate = 12
+local seconds = 3
+local total = rate * seconds
+print(total)
 #+end_src
 
 * In any language

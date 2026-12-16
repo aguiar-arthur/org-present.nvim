@@ -133,6 +133,7 @@ shot 1 150 cover
 send 'n'; shot 0.9 150 text           # titles, subtitles and text
 send 'N'; shot 0.6 140 notes          # speaker notes
 send 'N'; send 'n'; shot 0.9 140 lists
+send 'n'; shot 1 150 tables          # tables, links and symbols
 send '?'; shot 0.8 130                # every key
 send 'q'
 send 'n'; shot 0.8 60                 # a slide in steps
@@ -144,6 +145,9 @@ send '<Tab>'; send 'r'; shot 0.3 40   # while it runs
 shot 0.4 40
 shot 0.4 40
 shot 1.5 140 code
+send 'n'; shot 0.9 90                 # code, a group of lines at a time
+send 'n'; shot 0.9 90 lines
+send 'n'; shot 0.9 90
 send 'n'; shot 0.9 70                 # other languages
 send '<Tab>'; send 'r'; shot 0.4 40
 shot 0.4 40
@@ -164,10 +168,10 @@ send 'T'; shot 0.9 80
 send 'n'; shot 0.9 100
 send 'o'; shot 1.2 160                # pick a slide
 send '<Esc>'; send '<Esc>'
-send '9G'; shot 1 100
+send '11G'; shot 1 100
 send 'e'; shot 1 180                  # the file the slides come from
 send ':OrgPresent<CR>'; shot 2 90
-send '5G'; sleep 1; send '<Tab>'; send 'r'; shot 1 90
+send '6G'; sleep 1; send '<Tab>'; send 'r'; shot 1 90
 send ':set background=light | colorscheme default<CR>'
 sleep 2
 settle

@@ -12,9 +12,9 @@ big titles, code that runs on the slide, math, diagrams and pictures, in your ow
 [![Neovim](https://img.shields.io/badge/Neovim-0.11%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
 [![License](https://img.shields.io/github/license/aguiar-arthur/org-present.nvim)](LICENSE)
 
-![A whole talk in Ghostty, sped up: titles and subtitles, lists and tables, speaker notes, steps, code running on the slide, math, flowcharts and other diagrams, a slide picker, the file behind the slides and a light theme](docs/demo-ghostty.gif)
+![A whole talk in Ghostty, sped up: titles and subtitles, lists and tables, links and symbols, speaker notes, steps, code running on the slide and lit a few lines at a time, math, flowcharts and other diagrams, a slide picker, the file behind the slides and a light theme](docs/demo-ghostty.gif)
 
-The same 44 seconds [as a video](docs/demo.mp4), from [`docs/demo.org`](docs/demo.org).
+The same 48 seconds [as a video](docs/demo.mp4), from [`docs/demo.org`](docs/demo.org).
 
 [Dependencies](#dependencies) · [Install](#install) · [Writing a deck](#writing-a-deck) ·
 [What you get](#what-you-get) · [Commands](#commands) · [Keys](#keys) · [Configure](#configure) ·
@@ -354,6 +354,11 @@ the cells are numbers is right-aligned, as in Org. A row of alignment cookies, `
 shown. A table wider than the slide shrinks its widest columns and ends their cells in `…`.
 Emphasis, links and symbols work in a cell.
 
+![A slide with a link, symbols, a table drawn as a grid with its header and a right-aligned column, and a description list](docs/shots/slide-tables.png)
+
+The slide is the one in [`docs/demo.org`](docs/demo.org): a link, `H₂O` and `α → β`, the table above
+and a description list.
+
 ### Links and symbols
 
 ```org
@@ -398,6 +403,8 @@ print(c)
 Lines count from the first line of code and a group is single lines and ranges (`1,3-4`). Groups
 separated by `;` are shown one per step, so `n` walks through the code. Org ignores the `:hl`
 argument.
+
+![A code panel with its second and third lines bright and the others dimmed, and three step dots in the footer](docs/shots/slide-lines.png)
 ### Math, in a line and on its own
 
 <table>
