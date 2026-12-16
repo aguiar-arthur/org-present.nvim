@@ -217,8 +217,17 @@ $ uptime
 #+end_example
 ```
 
-A quote gets a bar, and its long lines break between words. Any other `#+begin_…` block sits on a
-panel, shown exactly as written: **its lines are never wrapped**.
+A quote gets a bar, and its long lines break between words. A `#+begin_center` block puts each of
+its lines in the middle of the slide, also breaking long ones between words, with no panel:
+
+```org
+#+begin_center
+*One idea* per slide.
+#+end_center
+```
+
+Any other `#+begin_…` block sits on a panel, shown exactly as written: **its lines are never
+wrapped**. A `#+begin_comment` block is left out of the slide.
 
 ## Steps and notes
 

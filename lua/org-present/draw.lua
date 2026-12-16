@@ -74,11 +74,12 @@ end
 function M.reflow(rows, width, regions)
   regions = regions or blocks.regions(rows)
   local kept, quoted = blocks.rows(regions), {}
-  -- A quote is prose, not text to keep as written: its lines break too.
+  -- A quote or a centered block is prose, not text to keep as written: its
+  -- lines break too.
   for _, region in ipairs(regions) do
-    if region.kind == "quote" and not region.open then
+    if (region.kind == "quote" or region.kind == "center") and not region.open then
       for row = region.from + 1, region.to - 1 do
-        kept[row], quoted[row] = nil, true
+        kept[row], quoted[row] = nil, region.kind == "quote"
       end
     end
   end

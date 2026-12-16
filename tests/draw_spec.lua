@@ -587,3 +587,56 @@ T.case("links on a slide", function()
   local grid = draw.grid({ "| [[https://a.org][docs]] | b |" }, 80)
   T.eq("present: a table cell shows a link's text", grid.rows[1][3][1], "docs")
 end)
+
+T.case("centered blocks", function()
+  local draw = require("org-present.draw")
+  local rows = draw.reflow({
+    "#+begin_center",
+    "a sentence that is far too long to stay on one line of this slide",
+    "#+end_center",
+    "#+begin_example",
+    "an example keeps its long line as it is, however long it may be here",
+    "#+end_example",
+  }, 30)
+  local example
+  for i, row in ipairs(rows) do
+    if row == "#+begin_example" then
+      example = rows[i + 1]
+    end
+  end
+  T.eq(
+    "present: a centered block breaks its lines between words, an example does not",
+    { #rows > 6, example },
+    { true, "an example keeps its long line as it is, however long it may be here" }
+  )
+
+  local lines =
+    { "before", "#+begin_center", "hello", "*Bold* [[u][link]]", "#+end_center", "after" }
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  local ns = vim.api.nvim_create_namespace("test_org_present_center")
+  require("org-present.decorate").apply(buf, ns, lines, 1, 40, "/deck")
+  local function detail(row, field)
+    local range = vim.api.nvim_buf_get_extmarks(buf, ns, { row - 1, 0 }, { row - 1, -1 }, {
+      details = true,
+    })
+    for _, m in ipairs(range) do
+      if m[4][field] ~= nil then
+        return m[4][field]
+      end
+    end
+  end
+  T.eq("present: the opening fence's whole line is concealed", detail(2, "conceal_lines"), "")
+  T.eq("present: and the closing one", detail(5, "conceal_lines"), "")
+  T.eq(
+    "present: a line is moved to the middle of the slide",
+    detail(3, "virt_text")[1][1],
+    string.rep(" ", 16)
+  )
+  T.eq(
+    "present: its width is what shows, with no markers or link address",
+    detail(4, "virt_text")[1][1],
+    string.rep(" ", 14)
+  )
+  T.eq("present: text outside the block is not moved", detail(1, "virt_text"), nil)
+end)

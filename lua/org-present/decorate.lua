@@ -78,6 +78,23 @@ local function quote(canvas, from, to)
   end
 end
 
+-- A block's lines in the middle of the slide, its fences gone with no empty
+-- row left behind.
+local function center(canvas, from, to, width)
+  for _, row in ipairs({ from, to }) do
+    canvas:mark(row, 0, { conceal_lines = "" })
+  end
+  for k = from + 1, to - 1 do
+    local line = markup.plain(markup.unlink(canvas.lines[k]))
+    local left = draw.indent(cells(line), width)
+    if left > 0 then
+      canvas:mark(k, 0, { virt_text = { { pad(left) } }, virt_text_pos = "inline" })
+    end
+    emphasis(canvas, k)
+    links(canvas, k)
+  end
+end
+
 -- A block's rows on a panel with a shadow, its language on the first. It is
 -- as wide as its longest row, within the slide, and no narrower than `least`.
 -- The right edge of a panel: its shadow, after a fill of its color.
@@ -277,6 +294,8 @@ function M.apply(buf, ns, lines, first, width, dir, custom, widths, regions)
     stops[#stops + 1] = { row = math.min(from + 1, to), last = to }
     if kind == "quote" then
       quote(canvas, from, to)
+    elseif kind == "center" then
+      center(canvas, from, to, width - 2)
     else
       local named = (kind == "math" or kind == "diagram") and kind or ""
       local label = kind == "src" and region.lang or named

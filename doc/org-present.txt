@@ -76,6 +76,7 @@ and `#+begin_comment` blocks are not shown.
 Inside a slide: deeper headlines get `◆` / `◇`, bullets `•` / `◦`,
 checkboxes `✔` / `☐`, a block sits on a panel with a shadow (a source block
 with its language; a line too long for it ends in `…`), a quote gets a bar,
+a `#+begin_center` block puts its lines in the middle,
 a link `[[target][text]]` shows its text underlined, a description item (`- term :: text`) shows its term in color, `-----` is a
 rule across the slide, a headline's keyword, priority and tags are colored,
 a table is drawn as a grid (columns fit their widest cell, number columns are
