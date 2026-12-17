@@ -119,8 +119,9 @@ local function body(state, slide, page, width, redraw)
   local rows, written =
     formulas.write(slide.steps[state.step], formulas.pen(state), width - 2, redraw, found)
   local wrapped, regions = draw.reflow(rows, width - 2, written)
+  local shown = blocks.unescape(wrapped, regions)
   regions = blocks.shift(regions, #page.lines)
-  vim.list_extend(page.lines, wrapped)
+  vim.list_extend(page.lines, shown)
   return found, regions
 end
 

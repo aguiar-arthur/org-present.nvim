@@ -243,6 +243,7 @@ Each level-1 headline is a slide; the presentation starts at the one under the c
 | `#+begin_center` … `#+end_center` | its lines in the middle of the slide |
 | `#+begin_comment` … `#+end_comment` | left out |
 | any other `#+begin_…` block | a panel |
+| `,*` or `,#+` starting a line of a `src` or `example` block | `*` or `#+`: the comma is how Org keeps the line from being a headline or a keyword |
 | `[[file:diagram.png]]` alone on a line | the picture (png, jpg, gif, webp), path relative to the file |
 | `$e^{i\pi}$`, `\(…\)` | math in a line of text |
 | `\[…\]`, `$$…$$`, `\begin{align}` … | math on its own rows |

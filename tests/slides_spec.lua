@@ -505,3 +505,53 @@ T.case("what a block holds", function()
     { "#+begin_src org", "#+TITLE: shown", ":PROPERTIES:", ":ID: 1", ":END:", "#+end_src" }
   )
 end)
+
+T.case("a line escaped with a comma", function()
+  local slides = require("org-present.slides")
+  local blocks = require("org-present.blocks")
+  local deck = {
+    "* S",
+    "#+begin_src org",
+    ",* Not a slide",
+    ",#+TITLE: nor a keyword",
+    ",,* two commas",
+    "  ,* indented",
+    ", * a space after the comma is not an escape",
+    "#+end_src",
+    "* Next",
+  }
+  T.eq(
+    "an escaped headline in a block does not start a slide, and is kept as written",
+    { #slides.parse(deck), slides.parse(deck)[1].steps[1] },
+    { 2, { unpack(deck, 2, 8) } }
+  )
+  local rows = { ",* outside", "#+begin_src org", ",* in", ",#+end_src", "#+end_src", ",* after" }
+  local regions = blocks.regions(rows)
+  T.eq(
+    "an escaped #+end_ does not close the block it is in",
+    { regions[1].from, regions[1].to },
+    { 2, 5 }
+  )
+  T.eq(
+    "one comma comes off a line of a src block, and no other line changes",
+    blocks.unescape(rows, regions),
+    { ",* outside", "#+begin_src org", "* in", "#+end_src", "#+end_src", ",* after" }
+  )
+  local example = {
+    "#+begin_example",
+    ",#+begin_quote",
+    ",,* x",
+    "  ,* y",
+    ", * z",
+    "#+end_example",
+  }
+  T.eq(
+    "an example block is unescaped too, one comma at a time, indent kept",
+    blocks.unescape(example, blocks.regions(example)),
+    { "#+begin_example", "#+begin_quote", ",* x", "  * y", ", * z", "#+end_example" }
+  )
+  local quote = { "#+begin_quote", ",* kept", "#+end_quote" }
+  T.eq("a quote is left as written", blocks.unescape(quote, blocks.regions(quote)), quote)
+  local open = { "#+begin_src org", ",* kept" }
+  T.eq("a block left open is left as written", blocks.unescape(open, blocks.regions(open)), open)
+end)

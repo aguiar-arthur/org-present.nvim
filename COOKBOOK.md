@@ -253,6 +253,19 @@ its lines in the middle of the slide, also breaking long ones between words, wit
 Any other `#+begin_…` block sits on a panel, shown exactly as written: **its lines are never
 wrapped**. A `#+begin_comment` block is left out of the slide.
 
+To show Org on a slide, put a comma before a `*` or `#+` that starts a line inside a `src` or
+`example` block, as Org asks, or the line would be a headline and start a new slide. The comma is
+not shown, and not run:
+
+```org
+* Writing a slide
+#+begin_src org
+,* Your first slide
+,#+PAUSE
+Some text
+#+end_src
+```
+
 ## Steps and notes
 
 ### Steps

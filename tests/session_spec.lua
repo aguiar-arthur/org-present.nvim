@@ -462,3 +462,42 @@ T.case("a deck's list steps", function()
   )
   press("q")
 end)
+
+T.case("a line of a block escaped with a comma", function()
+  require("org-present").setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  local deck = {
+    "* Escaped",
+    "#+begin_src sh",
+    "echo escaped-ran",
+    ",#+ a comment for sh",
+    "#+end_src",
+    "#+begin_src org",
+    ",* Meu slide",
+    ",#+TITLE: t",
+    "#+end_src",
+  }
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  require("org-present").start()
+  T.eq("the deck is still one slide", count(), "1 / 1")
+  local shown = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+  T.eq(
+    "a block shows the line as Org does, without the comma",
+    { shown:find("\n* Meu slide\n#+TITLE: t\n", 1, true) ~= nil, shown:find(",*", 1, true) },
+    { true }
+  )
+  press("<Tab>")
+  press("r")
+  vim.wait(3000, function()
+    return output():find("escaped-ran", 1, true) ~= nil
+  end, 20)
+  vim.wait(250)
+  T.eq(
+    "and runs it without the comma too",
+    { output():find("escaped-ran", 1, true) ~= nil, output():find("not found", 1, true) },
+    { true }
+  )
+  press("q")
+end)

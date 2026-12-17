@@ -78,6 +78,32 @@ function M.rows(regions)
   return rows
 end
 
+-- Org keeps a line of a src or example block that starts with `*` or `#+` from
+-- being read as a headline or a keyword by putting a comma before it, and one
+-- more for each comma it already had: `,* x` is shown as `* x`, `,,* x` as `,* x`.
+local function unescaped(row)
+  local indent, commas, rest = row:match("^(%s*)(,+)(%*.*)$")
+  if not indent then
+    indent, commas, rest = row:match("^(%s*)(,+)(#%+.*)$")
+  end
+  return indent and indent .. commas:sub(2) .. rest or row
+end
+
+---@param rows string[]
+---@param regions OrgPresentRegion[] the blocks in `rows`
+---@return string[] rows with the escape taken off the lines of src and example blocks
+function M.unescape(rows, regions)
+  local out = vim.list_slice(rows)
+  for _, region in ipairs(regions) do
+    if (region.kind == "src" or region.kind == "example") and not region.open then
+      for row = region.from + 1, region.to - 1 do
+        out[row] = unescaped(rows[row])
+      end
+    end
+  end
+  return out
+end
+
 ---@param regions OrgPresentRegion[]
 ---@param by integer rows added above them
 ---@return OrgPresentRegion[]

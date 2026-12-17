@@ -94,7 +94,8 @@ a table is drawn as a grid (columns fit their widest cell, number columns are
 right-aligned, a wide table cuts its cells with `…`; a row of `<l>` `<r>` `<c>`
 cookies, with a width such as `<r10>`, sets the sides and widths and is not
 shown), and emphasis loses its markers. Long lines of text and of quotes break between words; those of other blocks stay
-as written. A line holding only a link to a picture
+as written, but for the comma Org puts before a `*` or `#+` that starts a line of a `src` or
+`example` block (`,* x` shows `* x`). A line holding only a link to a picture
 (`[[file:a.png]]`, relative to the file) shows the picture, centered, where
 the terminal speaks the kitty graphics protocol, and a label with its name,
 centered too, elsewhere. A picture alone on its slide also sits in the
