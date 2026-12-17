@@ -470,6 +470,26 @@ T.case("a table's alignment row is concealed", function()
   T.eq("table: the next rows are drawn as usual", has(4, "virt_text") ~= nil, true)
 end)
 
+T.case("every mark of a slide's dress wins over treesitter's highlights", function()
+  local lines = { "*bold* and [[url][a link]] and \\alpha", "- [X] done", "| a | b |", "|---+---|" }
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  local ns = vim.api.nvim_create_namespace("test_org_present_priority")
+  require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
+  local low, seen = {}, 0
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
+    local priority = m[4].priority
+    if priority then
+      seen = seen + 1
+      if priority <= vim.hl.priorities.treesitter then
+        low[#low + 1] = m[4].hl_group or "virt_text"
+      end
+    end
+  end
+  T.eq("there are marks with a priority to look at", seen > 0, true)
+  T.eq("none is at or below treesitter's priority", low, {})
+end)
+
 -- The marks `decorate` made, by row: { col, end_col, hl, conceal, text }.
 local function marks_of(lines, width)
   local buf = vim.api.nvim_create_buf(false, true)

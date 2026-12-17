@@ -219,6 +219,11 @@ T.case("the cursor is out of sight until it is moved", function()
     vim.o.guicursor,
     before .. ",a:OtherPluginCursor"
   )
+  vim.o.guicursor = ""
+  present.start()
+  T.eq("an empty 'guicursor' stays empty on a slide", vim.o.guicursor, "")
+  press("q")
+  T.eq("and after it", vim.o.guicursor, "")
   vim.o.guicursor = before
 end)
 
