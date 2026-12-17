@@ -145,6 +145,16 @@ T.case("slide images", function()
     "/d/b/c.JPG"
   )
   T.eq("present: an absolute path stays", image("[[file:/x/y.webp]]", "/d"), "/x/y.webp")
+  T.eq(
+    "present: a path from the home folder is expanded",
+    image("[[file:~/shots/a.png]]", "/d"),
+    vim.fs.normalize("~/shots/a.png")
+  )
+  T.eq(
+    "present: a star or a percent sign in a name is a character, not a pattern",
+    { image("[[file:a*b.png]]", "/d"), image("[[file:100%.png]]", "/d") },
+    { "/d/a*b.png", "/d/100%.png" }
+  )
   T.eq("present: a link to something else is text", image("[[file:notes.org]]", "/d"), nil)
   T.eq("present: a picture inside a sentence is text", image("see [[file:a.png]]", "/d"), nil)
 end)

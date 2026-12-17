@@ -365,7 +365,7 @@ function M.image(line, dir)
   if not (target and pictures[(target:match("%.(%w+)$") or ""):lower()]) then
     return nil
   end
-  target = vim.fn.expand(target)
+  target = vim.fs.normalize(target)
   return target:sub(1, 1) == "/" and target or vim.fs.normalize(dir .. "/" .. target)
 end
 
