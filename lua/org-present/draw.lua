@@ -400,6 +400,29 @@ function M.running(tick, seconds)
   return seconds > 0 and ("%s %ds"):format(text, seconds) or text
 end
 
+-- What a command printed, as the rows a block shows under its code: its
+-- output, then its errors in the color of an error, or a mark when it printed
+-- nothing.
+---@param result OrgPresentResult
+---@return [string, string][] rows, each a text and the highlight group it is drawn in
+function M.result(result)
+  local rows = {}
+  local function add(text, hl)
+    for _, line in ipairs(vim.split((text:gsub("\27%[[%d;]*m", "")), "\n", { trimempty = true })) do
+      rows[#rows + 1] = { line, hl }
+    end
+  end
+  add(result.stdout or "", "OrgPresentOutput")
+  add(result.stderr or "", result.code == 0 and "OrgPresentOutput" or "OrgPresentError")
+  if #rows == 0 then
+    rows[1] = {
+      result.code == 0 and "✓" or ("exit " .. result.code),
+      result.code == 0 and "OrgPresentOutput" or "OrgPresentError",
+    }
+  end
+  return rows
+end
+
 function M.output(rows, w)
   local out = {}
   for _, row in ipairs(rows) do

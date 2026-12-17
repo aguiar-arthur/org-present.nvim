@@ -81,7 +81,7 @@ function M.block(state)
     stop()
     if state.runs[slot] == token then
       state.runs[slot] = nil
-      show(state, index, key, run.lines(result))
+      show(state, index, key, draw.result(result))
     end
   end)
 end

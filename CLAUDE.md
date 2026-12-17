@@ -55,9 +55,11 @@ lua/org-present/slides.lua  parse an Org buffer into slides: title, body, steps,
 lua/org-present/include.lua `#+INCLUDE:` lines replaced by the files; a file is read through a
                             function the caller gives, so tests need no disk
 lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the fences
-lua/org-present/draw.lua    pure layout: wrap, bands, footer, output rows, picture links
+lua/org-present/draw.lua    pure layout: wrap, bands, footer, output rows, what a command printed as
+                            rows, picture links
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …), `#+KEY:` lines
-lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
+lua/org-present/run.lua     built-in runners per language, run a src block with a timeout; nothing
+                            to draw in it
 lua/org-present/colors.lua  the palette worked out from the color scheme's colors, a lookup the
                             caller gives; pure
 lua/org-present/health.lua  :checkhealth org-present; the environment is passed in, so tests fake it

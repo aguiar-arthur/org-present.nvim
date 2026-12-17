@@ -1,3 +1,6 @@
+-- Runs a slide's code: the program of each language, or Lua inside Neovim,
+-- with a time limit.
+
 local M = {}
 
 ---@type table<string, OrgPresentRunner>
@@ -46,26 +49,6 @@ function M.runners(overrides)
     end
   end
   return runners
-end
-
----@param result OrgPresentResult
----@return [string, string][]
-function M.lines(result)
-  local rows = {}
-  local function add(text, hl)
-    for _, line in ipairs(vim.split((text:gsub("\27%[[%d;]*m", "")), "\n", { trimempty = true })) do
-      rows[#rows + 1] = { line, hl }
-    end
-  end
-  add(result.stdout or "", "OrgPresentOutput")
-  add(result.stderr or "", result.code == 0 and "OrgPresentOutput" or "OrgPresentError")
-  if #rows == 0 then
-    rows[1] = {
-      result.code == 0 and "✓" or ("exit " .. result.code),
-      result.code == 0 and "OrgPresentOutput" or "OrgPresentError",
-    }
-  end
-  return rows
 end
 
 ---@param runner OrgPresentRunner

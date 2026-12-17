@@ -35,14 +35,6 @@ T.case("present runners", function()
     result,
     { code = 3, stdout = "out\n", stderr = "err\n" }
   )
-  T.eq("output lines, errors in their color", run.lines(result), {
-    { "out", "OrgPresentOutput" },
-    { "err", "OrgPresentError" },
-  })
-  T.eq("terminal colors are dropped", run.lines({ code = 0, stdout = "\27[31mred\27[0m" }), {
-    { "red", "OrgPresentOutput" },
-  })
-  T.eq("success with nothing printed", run.lines({ code = 0 }), { { "✓", "OrgPresentOutput" } })
   T.eq(
     "a runner set to false is gone, another added",
     { run.runners({ bash = false, go = { "go" } }).bash, run.runners({ go = { "go" } }).go },

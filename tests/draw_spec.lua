@@ -739,3 +739,20 @@ T.case("footer with a duration", function()
     " 05:00 "
   )
 end)
+
+T.case("what a command printed, as rows", function()
+  local result = require("org-present.draw").result
+  T.eq(
+    "output lines, errors in their color",
+    result({ code = 3, stdout = "out\n", stderr = "err\n" }),
+    {
+      { "out", "OrgPresentOutput" },
+      { "err", "OrgPresentError" },
+    }
+  )
+  T.eq("terminal colors are dropped", result({ code = 0, stdout = "\27[31mred\27[0m" }), {
+    { "red", "OrgPresentOutput" },
+  })
+  T.eq("success with nothing printed", result({ code = 0 }), { { "✓", "OrgPresentOutput" } })
+  T.eq("failure with nothing printed", result({ code = 2 }), { { "exit 2", "OrgPresentError" } })
+end)
