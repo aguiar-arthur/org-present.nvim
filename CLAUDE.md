@@ -44,6 +44,7 @@ lua/org-present/titles.lua  large titles and headings as pictures
 lua/org-present/outputs.lua what is drawn under a code block, ours and other plugins'
 lua/org-present/pictures.lua  place pictures with snacks.nvim: centering, loading, labels
 lua/org-present/images.lua  whether pictures can be made and shown here, and why not; a cell's size
+lua/org-present/highlights.lua  sets the highlight groups from the palette, again on ColorScheme
 lua/org-present/ui.lua      hiding the editor's lines, the keys popup, the speaker notes
 lua/org-present/cursor.lua  hides the cursor on a slide until the presenter moves it
 lua/org-present/window.lua  floating window with backdrop, resize and close handling
@@ -57,7 +58,8 @@ lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the 
 lua/org-present/draw.lua    pure layout: wrap, bands, footer, output rows, picture links
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …), `#+KEY:` lines
 lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
-lua/org-present/colors.lua  highlight groups derived from the color scheme
+lua/org-present/colors.lua  the palette worked out from the color scheme's colors, a lookup the
+                            caller gives; pure
 lua/org-present/health.lua  :checkhealth org-present; the environment is passed in, so tests fake it
 lua/org-present/cache.lua   where pictures are kept, and the queue that makes them, a few at a
                             time, the ones a slide waits for first
@@ -89,7 +91,7 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
    show pictures). Never require nvim-orgmode's parser.
 3. **Loading a module runs nothing.** Work starts in `setup()` or `:OrgPresent`.
 4. **Pure logic stays pure.** Parsing (`slides.lua`, `include.lua`, `blocks.lua`), layout
-   (`draw.lua`), `markup.lua` and `latex.lua` take values and return values, no window or buffer state and no
+   (`draw.lua`), `markup.lua`, `latex.lua` and `colors.lua` take values and return values, no window or buffer state and no
    file read but through a function they are given, so unit tests can call them. `page.lua` needs
    no window either, only the room it has; with a pen it asks the picture queue for what it draws.
 5. **Colors come from the color scheme.** No hard-coded colors; derive them in `colors.lua` and
@@ -135,7 +137,7 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
 | a key or action | `config.lua`, the `?` popup, help file KEYS, README |
 | slide syntax (keywords, drawers, blocks) | help file WRITING SLIDES, README Features, `COOKBOOK.md` |
 | a runner or how code runs | `run.lua`, help file RUNNING CODE |
-| a highlight group | `colors.lua`, help file COLORS |
+| a highlight group | `colors.lua` (the palette), help file COLORS |
 | an event, `current()` / `run()`, or the `blocks` hook | help file EXTENDING |
 | user-visible behaviour | README |
 | commands, rules or layout in this file | CLAUDE.md |

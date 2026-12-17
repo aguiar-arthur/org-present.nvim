@@ -1,9 +1,8 @@
-local M = {}
+-- The colors of a presentation, worked out from the colors of the scheme:
+-- which group takes which color. Pure; highlights.lua reads the scheme and
+-- sets the groups.
 
-local function color(name, attr)
-  local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
-  return hl[attr]
-end
+local M = {}
 
 local function first(...)
   for i = 1, select("#", ...) do
@@ -28,9 +27,10 @@ function M.mix(a, b, t)
   return out
 end
 
+---@param color fun(name: string, attr: "fg"|"bg"): integer? a color of the scheme's highlight group
+---@param dark boolean whether the scheme is dark
 ---@return table<string, vim.api.keyset.highlight>
-function M.palette()
-  local dark = vim.o.background == "dark"
+function M.palette(color, dark)
   local bg = first(color("Normal", "bg"), dark and 0x1e1f29 or 0xffffff)
   local fg = first(color("Normal", "fg"), dark and 0xe0e0e0 or 0x202020)
   local accent = first(color("Title", "fg"), color("Function", "fg"), fg)
@@ -89,26 +89,6 @@ function M.group(name)
     return name
   end
   return "OrgPresent" .. name:gsub("^%l", string.upper):gsub("_(%l)", string.upper)
-end
-
----@param overrides table<string, vim.api.keyset.highlight>
-function M.apply(overrides)
-  for group, spec in pairs(M.palette()) do
-    vim.api.nvim_set_hl(0, group, vim.tbl_extend("force", spec, { default = true }))
-  end
-  -- Not a color: the group that takes the cursor off a slide.
-  vim.api.nvim_set_hl(0, "OrgPresentHiddenCursor", { blend = 100, nocombine = true })
-  local named = {}
-  for name, spec in pairs(overrides or {}) do
-    named[M.group(name)] = true
-    vim.api.nvim_set_hl(0, M.group(name), spec)
-  end
-  -- A large title takes the band's color, whoever set it.
-  if not named.OrgPresentBigTitle then
-    local band = vim.api.nvim_get_hl(0, { name = "OrgPresentTitle", link = false })
-    local normal = vim.api.nvim_get_hl(0, { name = "OrgPresentNormal", link = false })
-    vim.api.nvim_set_hl(0, "OrgPresentBigTitle", { fg = band.bg, bg = normal.bg })
-  end
 end
 
 return M

@@ -1,6 +1,6 @@
 -- The plugin's public side: setup, and the presentation going on.
 
-local colors = require("org-present.colors")
+local highlights = require("org-present.highlights")
 local configure = require("org-present.config")
 local exec = require("org-present.exec")
 local lettering = require("org-present.lettering")
@@ -15,11 +15,11 @@ local config = configure.merge()
 ---@param opts? OrgPresentConfig
 function M.setup(opts)
   config = configure.merge(opts)
-  colors.apply(config.highlights)
+  highlights.apply(config.highlights)
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = vim.api.nvim_create_augroup("org_present", { clear = true }),
     callback = function()
-      colors.apply(config.highlights)
+      highlights.apply(config.highlights)
     end,
   })
 end

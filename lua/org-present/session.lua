@@ -2,7 +2,7 @@
 -- what it watches.
 
 local actions = require("org-present.actions")
-local colors = require("org-present.colors")
+local highlights = require("org-present.highlights")
 local cursor = require("org-present.cursor")
 local outputs = require("org-present.outputs")
 local prefetch = require("org-present.prefetch")
@@ -117,7 +117,7 @@ local function watch(state, group)
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = group,
     callback = function()
-      colors.apply(state.config.highlights)
+      highlights.apply(state.config.highlights)
       if state.win:valid() then
         render.render(state, "keep")
         prefetch.start(state)
@@ -176,7 +176,7 @@ function M.start(config, opts)
     )
     return
   end
-  colors.apply(config.highlights)
+  highlights.apply(config.highlights)
   local source = vim.api.nvim_get_current_win()
   local source_buf = vim.api.nvim_get_current_buf()
   local name = vim.api.nvim_buf_get_name(0)
