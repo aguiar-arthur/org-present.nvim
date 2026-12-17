@@ -128,23 +128,3 @@ T.case("headers for diagrams, on a formula", function()
     source:find("\\usepackage{pgfplots}", 1, true) ~= nil,
   }, { true, true })
 end)
-
--- Reading formulas out of a slide's text is pure: a test that loads it in a
--- clean Neovim sees which modules it brings along.
-T.case("reading formulas brings nothing that draws them", function()
-  local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
-  local script = vim.fn.tempname() .. ".lua"
-  vim.fn.writefile({
-    ("package.path = %q .. package.path"):format(root .. "/lua/?.lua;"),
-    'require("org-present.latex")',
-    "local loaded = {}",
-    "for name in pairs(package.loaded) do",
-    '  if name:find("^org%-present") then loaded[#loaded + 1] = name end',
-    "end",
-    "table.sort(loaded)",
-    'io.stdout:write(table.concat(loaded, ","))',
-  }, script)
-  local out = vim.system({ vim.v.progpath, "--headless", "--clean", "-l", script }):wait()
-  vim.fn.delete(script)
-  T.eq("only the markup it reads", out.stdout, "org-present.latex,org-present.markup")
-end)

@@ -27,58 +27,65 @@ stylua .    # format
 ```text
 plugin/org-present.lua      defines :OrgPresent; nothing else runs at startup
 
-The public side and the presentation, each module requiring only ones further down:
-lua/org-present/init.lua    setup(), start(), current(), run(), clear_cache()
-lua/org-present/session.lua one presentation: its state, window and autocmds, start to end;
-                            current() is the one going on
-lua/org-present/actions.lua what each key does
-lua/org-present/exec.lua    run the block under the cursor, with a turning mark
-lua/org-present/render.lua  draw the current slide and its footer; go to a slide
-lua/org-present/prefetch.lua  make the pictures of every slide ahead of time
+Four layers. A module requires modules of its own layer or of the ones below, and
+tests/layers_spec.lua holds that, and the rest of what is said of each layer here.
 
-What a slide is drawn with:
-lua/org-present/page.lua    the rows of a slide, title and step, from the room it has; no window
-lua/org-present/decorate.lua  how blocks, quotes, headings, lists, tables and emphasis are dressed:
-                            the marks of each row, planned; pure
-lua/org-present/extmarks.lua  puts that plan in the slide's buffer, and calls the `blocks` option
-lua/org-present/formulas.lua  formulas and diagrams: their stand-ins in the text, and pictures
-lua/org-present/titles.lua  large titles and headings as pictures
-lua/org-present/outputs.lua what is drawn under a code block, ours and other plugins'
-lua/org-present/pictures.lua  place pictures with snacks.nvim: centering, loading, labels
-lua/org-present/images.lua  whether pictures can be made and shown here, and why not; a cell's size
-lua/org-present/highlights.lua  sets the highlight groups from the palette, again on ColorScheme
-lua/org-present/ui.lua      hiding the editor's lines, the keys popup, the speaker notes
-lua/org-present/cursor.lua  hides the cursor on a slide until the presenter moves it
-lua/org-present/window.lua  floating window with backdrop, resize and close handling
-
-Reading and laying out, with no window:
+1. Pure: values in, values out. No window, buffer, highlight, process, file or timer.
 lua/org-present/config.lua  option types, defaults, actions, merge() with validation
 lua/org-present/slides.lua  parse an Org buffer into slides: title, body, steps, notes
 lua/org-present/include.lua `#+INCLUDE:` lines replaced by the files; a file is read through a
                             function the caller gives, so tests need no disk
-lua/org-present/files.lua   reads a file from disk: what the session gives `include.lua` to read with
 lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the fences
-lua/org-present/draw.lua    pure layout: wrap, bands, footer, output rows, what a command printed as
-                            rows, picture links
 lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …), `#+KEY:` lines
-lua/org-present/run.lua     built-in runners per language, run a src block with a timeout; nothing
-                            to draw in it
+lua/org-present/draw.lua    layout: wrap, bands, footer, output rows, what a command printed as
+                            rows, picture links
+lua/org-present/decorate.lua  how blocks, quotes, headings, lists, tables and emphasis are dressed:
+                            the marks of each row, planned
+lua/org-present/latex.lua   LaTeX math and diagrams in a slide's text: find them, or write a
+                            formula as text
+lua/org-present/lettering.lua  large titles: the magick command of a text and its size
 lua/org-present/colors.lua  the palette worked out from the color scheme's colors, a lookup the
-                            caller gives; pure
-lua/org-present/health.lua  :checkhealth org-present; the environment is passed in, so tests fake it
+                            caller gives
+
+2. Machine: what this computer does, files, programs and the terminal. No buffer or window.
+lua/org-present/files.lua   reads a file from disk: what the session gives `include.lua` to read
+                            with
+lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
 lua/org-present/cache.lua   where pictures are kept, and the queue that makes them, a few at a
                             time, the ones a slide waits for first
-lua/org-present/lettering.lua  large titles: the magick command of a text and its size; pure
+lua/org-present/images.lua  whether pictures can be made and shown here, and why not; a cell's size
 lua/org-present/inscribe.lua  large titles: the font, the cached picture, magick drawing it
-lua/org-present/latex.lua   LaTeX math and diagrams in a slide's text: find them, or write a formula
-                            as text; pure
 lua/org-present/typeset.lua draw a formula or a diagram as a picture: LaTeX, then magick
+
+3. Screen: buffers, windows, highlights and pictures.
+lua/org-present/window.lua  floating window with backdrop, resize and close handling
+lua/org-present/cursor.lua  hides the cursor on a slide until the presenter moves it
+lua/org-present/ui.lua      hiding the editor's lines, the keys popup, the speaker notes
+lua/org-present/highlights.lua  sets the highlight groups from the palette, again on ColorScheme
+lua/org-present/extmarks.lua  puts decorate's plan in the slide's buffer, and calls the `blocks`
+                            option
+lua/org-present/outputs.lua what is drawn under a code block, ours and other plugins'
+lua/org-present/pictures.lua  place pictures with snacks.nvim: centering, loading, labels
+lua/org-present/titles.lua  large titles and headings as pictures
+lua/org-present/formulas.lua  formulas and diagrams: their stand-ins in the text, and pictures
+lua/org-present/page.lua    the rows of a slide, title and step, from the room it has; no window
+lua/org-present/render.lua  draw the current slide and its footer; go to a slide
+lua/org-present/prefetch.lua  make the pictures of every slide ahead of time
+
+4. Presentation: one from start to end, what its keys do, what is told of it.
+lua/org-present/session.lua one presentation: its state, window and autocmds, start to end;
+                            current() is the one going on
+lua/org-present/actions.lua what each key does
+lua/org-present/exec.lua    run the block under the cursor, with a turning mark
+lua/org-present/health.lua  :checkhealth org-present; the environment is passed in, so tests fake it
+lua/org-present/init.lua    setup(), start(), current(), run(), clear_cache()
+
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
-tests/*_spec.lua            one per subject: slides, draw, latex, typeset, lettering, inscribe, run, colors and
-                            config call functions; session, titles, pictures and formulas open
-                            a real deck in headless Neovim
+tests/*_spec.lua            one per subject: slides, draw, latex, typeset, lettering, inscribe, run,
+                            colors, config and layers call functions; session, titles, pictures and
+                            formulas open a real deck in headless Neovim
 docs/                       diagrams/ are LaTeX templates the README offers, with their pictures;
                             demo.org, the deck that shows every feature; record-ghostty.sh
                             presents it with demo.lua in Ghostty and makes demo-ghostty.gif,
@@ -96,10 +103,12 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
    works without them (nvim-orgmode only colors Org text; snacks.nvim and ImageMagick only
    show pictures). Never require nvim-orgmode's parser.
 3. **Loading a module runs nothing.** Work starts in `setup()` or `:OrgPresent`.
-4. **Pure logic stays pure.** Parsing (`slides.lua`, `include.lua`, `blocks.lua`), layout
-   (`draw.lua`), `markup.lua`, `latex.lua`, `lettering.lua`, `decorate.lua` and `colors.lua` take values and return values, no window or buffer state and no
-   file read but through a function they are given, so unit tests can call them. `page.lua` needs
-   no window either, only the room it has; with a pen it asks the picture queue for what it draws.
+4. **Layers.** Every module is in one of the four layers of the map, and requires modules of its
+   own layer or of the ones below, with no cycle. The pure layer takes values and returns values:
+   no window, buffer or highlight, no process, file or timer, and a file is read only through a
+   function the caller gives, so unit tests can call it. The machine layer touches no buffer or
+   window. A new module goes in the table of `tests/layers_spec.lua`, which holds all of this. Where
+   one module does both a pure thing and an effect, split it: the pure half keeps the name.
 5. **Colors come from the color scheme.** No hard-coded colors; derive them in `colors.lua` and
    let users override through `highlights`. Every group is linked or derived, and re-applied on
    `ColorScheme`.
