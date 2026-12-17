@@ -88,7 +88,7 @@ done
 ready=""
 for _ in $(seq 1 25); do
   ready=$(nvim --server "$sock" --remote-expr \
-    'luaeval("package.loaded[\"snacks\"] ~= nil and require(\"org-present.images\").ready() and require(\"org-present.lettering\").font(vim.env.ORG_PRESENT_FONT) ~= nil")' 2>/dev/null || true)
+    'luaeval("package.loaded[\"snacks\"] ~= nil and require(\"org-present.images\").ready() and require(\"org-present.inscribe\").font(vim.env.ORG_PRESENT_FONT) ~= nil")' 2>/dev/null || true)
   [ "$ready" = "true" ] && break
   sleep 0.2
 done

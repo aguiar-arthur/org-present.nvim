@@ -1,8 +1,7 @@
 -- Large text for titles and headings, drawn by ImageMagick into a picture
 -- that snacks.nvim shows like any other. Terminals draw every character at
--- one size; a picture is the only way to a bigger one.
-
-local cache = require("org-present.cache")
+-- one size; a picture is the only way to a bigger one. This says how it is
+-- drawn; inscribe.lua draws it.
 
 local M = {}
 
@@ -25,50 +24,6 @@ M.advance = 0.6
 
 -- The font asked of fontconfig when none is set.
 M.default_font = "monospace:bold"
-
-local function find(name)
-  local file = vim.fs.normalize(name)
-  if name ~= "" and vim.uv.fs_stat(file) then
-    return file
-  end
-  -- A path that is not there is a mistake, not a name for fontconfig to
-  -- replace with some other font.
-  if name:find("/", 1, true) or vim.fn.executable("fc-match") ~= 1 then
-    return nil
-  end
-  local pattern = name ~= "" and name or M.default_font
-  local result = vim.system({ "fc-match", "-f", "%{family}\n%{file}", pattern }):wait()
-  local families, found = (result.stdout or ""):match("^(.-)\n(.*)$")
-  if result.code ~= 0 or not found or found == "" or not vim.uv.fs_stat(found) then
-    return nil
-  end
-  -- fontconfig answers every name with some font; one of another family
-  -- than the one asked for would draw the titles in the wrong font.
-  local function bare(family)
-    return family:lower():gsub("%s", "")
-  end
-  local wanted = bare(pattern:match("^[^:]*"))
-  if name == "" or wanted == "" then
-    return found
-  end
-  for family in vim.gsplit(families, ",", { plain = true }) do
-    if bare(family) == wanted then
-      return found
-    end
-  end
-  return nil
-end
-
-local fonts = {}
-
----@param name string a font file, or a fontconfig name such as "JetBrains Mono:bold"; "" for monospace bold
----@return string? the font file, or nil when there is none
-function M.font(name)
-  if fonts[name] == nil then
-    fonts[name] = find(name) or false
-  end
-  return fonts[name] or nil
-end
 
 ---@param rows integer
 ---@param cell { width: integer, height: integer }
@@ -107,30 +62,11 @@ function M.args(spec, out)
   }
 end
 
+-- What a picture is kept as: the same text drawn the same way is the same file.
 ---@param spec OrgPresentLettering
----@return string where the picture is kept
-function M.path(spec)
-  local key = vim.fn.sha256(table.concat(M.args(spec, ""), "\n") .. "\n" .. spec.text)
-  return vim.fs.joinpath(cache.dir(), key:sub(1, 32) .. ".png")
-end
-
--- Forgets every picture, and what was learned about fonts and failures,
--- so that a new font or ImageMagick is tried again.
----@return integer pictures removed
-function M.clear()
-  fonts = {}
-  return cache.clear()
-end
-
----@param spec OrgPresentLettering
----@param done? fun(path?: string) called once the picture is made, or failed (nil)
----@return string? the picture, if it is made already
-function M.get(spec, done)
-  return cache.request(M.path(spec), function(tmp, finish)
-    vim.system(M.args(spec, tmp), { stdin = spec.text }, function(result)
-      finish(result.code == 0)
-    end)
-  end, done, spec.priority)
+---@return string
+function M.key(spec)
+  return vim.fn.sha256(table.concat(M.args(spec, ""), "\n") .. "\n" .. spec.text):sub(1, 32)
 end
 
 return M

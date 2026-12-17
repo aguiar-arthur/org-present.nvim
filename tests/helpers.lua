@@ -108,7 +108,7 @@ end
 ---@param over? { ready?: function, get?: function }
 function T.lettering(over)
   over = over or {}
-  local lettering = require("org-present.lettering")
+  local inscribe = require("org-present.inscribe")
   local images = require("org-present.images")
   T.stub(images, "ready", over.ready or function()
     return true
@@ -116,10 +116,10 @@ function T.lettering(over)
   T.stub(images, "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
-  T.stub(lettering, "font", function()
+  T.stub(inscribe, "font", function()
     return "/fonts/Mono.ttf"
   end)
-  T.stub(lettering, "get", over.get or function(spec)
+  T.stub(inscribe, "get", over.get or function(spec)
     return "/big/" .. spec.text
   end)
 end

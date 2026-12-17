@@ -30,7 +30,7 @@ local function real()
       return pcall(require, name)
     end,
     font = function()
-      return require("org-present.lettering").font("")
+      return require("org-present.inscribe").font("")
     end,
   }
 end

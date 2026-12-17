@@ -2,6 +2,7 @@
 
 local draw = require("org-present.draw")
 local images = require("org-present.images")
+local inscribe = require("org-present.inscribe")
 local lettering = require("org-present.lettering")
 local pictures = require("org-present.pictures")
 
@@ -38,7 +39,7 @@ function M.pen(state, priority)
   if not (state.config.images and state.titles == "large" and images.ready()) then
     return nil
   end
-  local font = lettering.font(state.config.title_font)
+  local font = inscribe.font(state.config.title_font)
   return font and { cell = images.cell(), font = font, priority = priority } or nil
 end
 
@@ -49,7 +50,7 @@ function M.title(title, width, pen, redraw, rows)
   local per = math.max(1, math.floor(width / lettering.columns(rows, pen.cell)))
   local files, missing = {}, 0
   for i, text in ipairs(draw.wrap(title, per)) do
-    files[i] = lettering.get(letters(text, rows, "OrgPresentBigTitle", pen), redraw)
+    files[i] = inscribe.get(letters(text, rows, "OrgPresentBigTitle", pen), redraw)
     missing = missing + (files[i] and 0 or 1)
   end
   return missing == 0 and files or nil
@@ -59,7 +60,7 @@ end
 function M.meta(meta, pen, redraw)
   local files, missing = {}, 0
   for i, text in ipairs(meta) do
-    files[i] = lettering.get(letters(text, M.rows.meta, "OrgPresentMeta", pen), redraw)
+    files[i] = inscribe.get(letters(text, M.rows.meta, "OrgPresentMeta", pen), redraw)
     missing = missing + (files[i] and 0 or 1)
   end
   return missing == 0 and files or nil
@@ -87,7 +88,7 @@ end
 
 ---@return string? the heading as a picture, or nil while it is being made
 function M.heading(text, pen, redraw)
-  return lettering.get(letters(text, M.rows.heading, "OrgPresentBigHeading", pen), redraw)
+  return inscribe.get(letters(text, M.rows.heading, "OrgPresentBigHeading", pen), redraw)
 end
 
 function M.put(buf, row, path, width, win, rows, left)

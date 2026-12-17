@@ -101,5 +101,5 @@ T.case("typesetting formulas", function()
     made,
     typeset.get(spec),
   }, { "magick", typeset.path(spec), typeset.path(spec) })
-  require("org-present.lettering").clear()
+  require("org-present.inscribe").clear()
 end)

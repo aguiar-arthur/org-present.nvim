@@ -358,19 +358,19 @@ end)
 
 T.case("large titles made ahead of time, from the slide shown on", function()
   local present = require("org-present")
-  local lettering = require("org-present.lettering")
+  local inscribe = require("org-present.inscribe")
   local images = require("org-present.images")
   T.stub(images, "ready", function()
     return true
   end)
-  T.stub(lettering, "font", function()
+  T.stub(inscribe, "font", function()
     return "/fonts/Mono.ttf"
   end)
   T.stub(images, "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
   local asked = {}
-  T.stub(lettering, "get", function(spec)
+  T.stub(inscribe, "get", function(spec)
     asked[#asked + 1] = { spec.text, spec.priority }
   end)
   present.setup({})

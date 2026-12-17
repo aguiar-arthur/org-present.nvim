@@ -3,7 +3,7 @@
 local highlights = require("org-present.highlights")
 local configure = require("org-present.config")
 local exec = require("org-present.exec")
-local lettering = require("org-present.lettering")
+local inscribe = require("org-present.inscribe")
 local prefetch = require("org-present.prefetch")
 local render = require("org-present.render")
 local session = require("org-present.session")
@@ -54,7 +54,7 @@ end
 -- own again.
 ---@return integer pictures removed
 function M.clear_cache()
-  local count = lettering.clear()
+  local count = inscribe.clear()
   vim.notify(("org-present: removed %d cached picture%s"):format(count, count == 1 and "" or "s"))
   local state = session.current()
   if state and state.win:valid() then
