@@ -62,12 +62,13 @@ lua/org-present/health.lua  :checkhealth org-present; the environment is passed 
 lua/org-present/cache.lua   where pictures are kept, and the queue that makes them, a few at a
                             time, the ones a slide waits for first
 lua/org-present/lettering.lua  large titles: text drawn by magick into a cached picture
-lua/org-present/latex.lua   LaTeX math and diagrams: find them, draw them (LaTeX, then magick),
-                            or text
+lua/org-present/latex.lua   LaTeX math and diagrams in a slide's text: find them, or write a formula
+                            as text; pure
+lua/org-present/typeset.lua draw a formula or a diagram as a picture: LaTeX, then magick
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
-tests/*_spec.lua            one per subject: slides, draw, latex, lettering, run, colors and
+tests/*_spec.lua            one per subject: slides, draw, latex, typeset, lettering, run, colors and
                             config call functions; session, titles, pictures and formulas open
                             a real deck in headless Neovim
 docs/                       diagrams/ are LaTeX templates the README offers, with their pictures;
@@ -88,7 +89,7 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
    show pictures). Never require nvim-orgmode's parser.
 3. **Loading a module runs nothing.** Work starts in `setup()` or `:OrgPresent`.
 4. **Pure logic stays pure.** Parsing (`slides.lua`, `include.lua`, `blocks.lua`), layout
-   (`draw.lua`) and `markup.lua` take values and return values, no window or buffer state and no
+   (`draw.lua`), `markup.lua` and `latex.lua` take values and return values, no window or buffer state and no
    file read but through a function they are given, so unit tests can call them. `page.lua` needs
    no window either, only the room it has; with a pen it asks the picture queue for what it draws.
 5. **Colors come from the color scheme.** No hard-coded colors; derive them in `colors.lua` and

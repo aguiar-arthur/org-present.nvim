@@ -3,21 +3,21 @@ local press = T.press
 
 local function math_deck(lines, opts, ready, row)
   local placements = T.snacks()
-  local latex = require("org-present.latex")
-  T.stub(latex, "ready", function()
+  local typeset = require("org-present.typeset")
+  T.stub(typeset, "ready", function()
     return ready
   end)
   T.stub(require("org-present.images"), "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
   local specs = {}
-  T.stub(latex, "get", function(spec)
+  T.stub(typeset, "get", function(spec)
     specs[#specs + 1] = spec
     if not spec.tex:find("broken", 1, true) then
       return "/math/" .. spec.tex
     end
   end)
-  T.stub(latex, "size", function(path)
+  T.stub(typeset, "size", function(path)
     return path:find("int", 1, true) and { width = 160, height = 108 }
       or { width = 96, height = 36 }
   end)
@@ -197,9 +197,9 @@ T.case("a diagram on a slide", function()
     "  \\draw (0,0) -- (1,1);",
     "\\end{tikzpicture}",
   }
-  local latex = require("org-present.latex")
+  local typeset = require("org-present.typeset")
   local asked
-  T.stub(latex, "path", function(spec)
+  T.stub(typeset, "path", function(spec)
     asked = spec
     return "/diagram"
   end)
@@ -210,7 +210,7 @@ T.case("a diagram on a slide", function()
     vim.list_contains(labels, "diagram"),
     vim.list_contains(text, "  \\draw (0,0) -- (1,1);"),
   }, { true, true })
-  T.stub(latex, "failure", function()
+  T.stub(typeset, "failure", function()
     return "! Undefined control sequence."
   end)
   lines[4] = "  \\broken"

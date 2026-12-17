@@ -5,6 +5,7 @@ local blocks = require("org-present.blocks")
 local images = require("org-present.images")
 local latex = require("org-present.latex")
 local pictures = require("org-present.pictures")
+local typeset = require("org-present.typeset")
 
 local M = {}
 
@@ -13,7 +14,7 @@ local M = {}
 ---@param priority? OrgPresentPriority
 ---@return { cell: { width: integer, height: integer, scale: number }, fg: integer, scale: number, priority?: OrgPresentPriority }?
 function M.pen(state, priority)
-  if not (state.config.images and state.math and latex.ready()) then
+  if not (state.config.images and state.math and typeset.ready()) then
     return nil
   end
   local hl = vim.api.nvim_get_hl(0, { name = "OrgPresentMath", link = false })
@@ -81,10 +82,10 @@ local function picture(writer, tex, display, env)
     }
   -- A diagram that fails redraws too, to say why.
   local path = spec
-    and latex.get(spec, redraw and function(made)
+    and typeset.get(spec, redraw and function(made)
       redraw(made or latex.diagrams[env or ""])
     end)
-  local size = path and latex.size(path)
+  local size = path and typeset.size(path)
   return size and { path = path, size = size }, spec
 end
 
@@ -121,7 +122,7 @@ local function display(writer, tex, env, after)
     local kind = latex.diagrams[env or ""] and "diagram" or "math"
     local from = #out + 1
     out[from] = ""
-    out[#out + 1] = kind == "diagram" and spec and latex.failure(spec) or nil
+    out[#out + 1] = kind == "diagram" and spec and typeset.failure(spec) or nil
     vim.list_extend(out, vim.split(tex, "\n"))
     out[#out + 1] = ""
     writer.regions[#writer.regions + 1] = { from = from, to = #out, kind = kind, lang = "" }
