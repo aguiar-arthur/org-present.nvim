@@ -29,17 +29,21 @@ plugin/org-present.lua      defines :OrgPresent; nothing else runs at startup
 
 The public side and the presentation, each module requiring only ones further down:
 lua/org-present/init.lua    setup(), start(), current(), run(), clear_cache()
-lua/org-present/session.lua one presentation: its state, window and autocmds, start to end
+lua/org-present/session.lua one presentation: its state, window and autocmds, start to end;
+                            current() is the one going on
 lua/org-present/actions.lua what each key does
 lua/org-present/exec.lua    run the block under the cursor, with a turning mark
-lua/org-present/render.lua  draw the current slide and its footer; go to a slide; prefetch
+lua/org-present/render.lua  draw the current slide and its footer; go to a slide
+lua/org-present/prefetch.lua  make the pictures of every slide ahead of time
 
 What a slide is drawn with:
+lua/org-present/page.lua    the rows of a slide, title and step, from the room it has; no window
 lua/org-present/decorate.lua  blocks, quotes, headings, lists, tables and emphasis on the slide
 lua/org-present/formulas.lua  formulas and diagrams: their stand-ins in the text, and pictures
 lua/org-present/titles.lua  large titles and headings as pictures
 lua/org-present/outputs.lua what is drawn under a code block, ours and other plugins'
 lua/org-present/pictures.lua  place pictures with snacks.nvim: centering, loading, labels
+lua/org-present/images.lua  whether pictures can be made and shown here, and why not; a cell's size
 lua/org-present/ui.lua      hiding the editor's lines, the keys popup, the speaker notes
 lua/org-present/cursor.lua  hides the cursor on a slide until the presenter moves it
 lua/org-present/window.lua  floating window with backdrop, resize and close handling
@@ -47,9 +51,11 @@ lua/org-present/window.lua  floating window with backdrop, resize and close hand
 Reading and laying out, with no window:
 lua/org-present/config.lua  option types, defaults, actions, merge() with validation
 lua/org-present/slides.lua  parse an Org buffer into slides: title, body, steps, notes
+lua/org-present/include.lua `#+INCLUDE:` lines replaced by the files; a file is read through a
+                            function the caller gives, so tests need no disk
 lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the fences
 lua/org-present/draw.lua    pure layout: wrap, bands, footer, output rows, picture links
-lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …)
+lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …), `#+KEY:` lines
 lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
 lua/org-present/colors.lua  highlight groups derived from the color scheme
 lua/org-present/health.lua  :checkhealth org-present; the environment is passed in, so tests fake it
@@ -81,9 +87,10 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
    works without them (nvim-orgmode only colors Org text; snacks.nvim and ImageMagick only
    show pictures). Never require nvim-orgmode's parser.
 3. **Loading a module runs nothing.** Work starts in `setup()` or `:OrgPresent`.
-4. **Pure logic stays pure.** Parsing (`slides.lua`, `blocks.lua`), layout (`draw.lua`) and
-   `markup.lua` take values and return values, no window or buffer state, so unit tests can call
-   them.
+4. **Pure logic stays pure.** Parsing (`slides.lua`, `include.lua`, `blocks.lua`), layout
+   (`draw.lua`) and `markup.lua` take values and return values, no window or buffer state and no
+   file read but through a function they are given, so unit tests can call them. `page.lua` needs
+   no window either, only the room it has; with a pen it asks the picture queue for what it draws.
 5. **Colors come from the color scheme.** No hard-coded colors; derive them in `colors.lua` and
    let users override through `highlights`. Every group is linked or derived, and re-applied on
    `ColorScheme`.
@@ -92,6 +99,9 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
 7. **The user's buffer is never modified.** The deck renders into its own scratch buffers;
    `e` leaves to edit the source and saving rebuilds the deck in place.
 8. **Annotate public types** with LuaLS annotations (`---@class`, `---@field`, `---@param`).
+   Every field of the presentation's `state` is declared in `OrgPresentState` (`session.lua`):
+   what the last draw found goes in `state.view`, the latest wish of what waits in
+   `state.pending`.
 9. Style is stylua's (2 spaces, 100 columns); `make lint` must be clean.
 
 ### Tests
@@ -111,8 +121,9 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
 - [ ] `make test` passes locally.
 - [ ] After pushing, CI is green on Neovim v0.11.0, stable and nightly. A failure only on
       nightly may be upstream: check before bending the code around it.
-- [ ] Visible change: `docs/record-ghostty.sh` run, `docs/demo-ghostty.gif` and `docs/shots/`
-      committed if they changed.
+- [ ] Visible change: `docs/record-ghostty.sh` run and the stills in `docs/shots/` committed if
+      they changed. The GIF and the video are binary and every version stays in the history
+      for good: commit them only with a release, never with each feature.
 - [ ] Docs updated (below).
 
 ## Keep the docs true
@@ -142,7 +153,8 @@ Semver tags with GitHub releases (`vX.Y.Z`); users may pin a tag.
 
 ## Project conventions
 
-- **Commits**: imperative subject (≤ 72 characters), body explaining the problem and the fix.
+- **Commits**: imperative subject (≤ 72 characters: check with
+  `git log -1 --format=%s | awk '{print length}'`), body explaining the problem and the fix.
   One concern per commit. Do not commit until the checks above pass.
 - **Language**: code, comments, docs and commit messages in English.
 - **Comments** say why, not what.

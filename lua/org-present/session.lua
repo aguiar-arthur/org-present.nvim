@@ -5,6 +5,7 @@ local actions = require("org-present.actions")
 local colors = require("org-present.colors")
 local cursor = require("org-present.cursor")
 local outputs = require("org-present.outputs")
+local prefetch = require("org-present.prefetch")
 local render = require("org-present.render")
 local slides = require("org-present.slides")
 local ui = require("org-present.ui")
@@ -21,11 +22,10 @@ local M = {}
 ---@field source integer the window the presentation started from
 ---@field source_buf integer the deck
 ---@field started integer
----@field panels table[]
----@field styled table<string, boolean>
+---@field view OrgPresentView what was found in the slide drawn last
+---@field pending OrgPresentPending the latest wish of each thing that waits
 ---@field outputs table<integer, table<integer, [string, string][]>>
 ---@field runs table<string, table> the run waited for, by slide and block
----@field marks table<integer, integer> the output drawn under a panel
 ---@field win OrgPresentWindow
 ---@field notes? OrgPresentWindow
 ---@field timer uv.uv_timer_t
@@ -34,8 +34,30 @@ local M = {}
 ---@field header string the file's #+LATEX_HEADER lines
 ---@field duration? integer seconds the file's #+DURATION asks the talk to take
 ---@field closed? boolean
----@field revealing? table the step being scrolled to its end, to tell it from an older one
----@field prefetching? table the latest wish for pictures ahead of time, to tell it from older ones
+---@field moved? boolean whether the cursor has been moved since the slide was drawn
+---@field home? integer[] where the cursor was left, `{ row, col }`
+
+---@class OrgPresentView
+---@field first integer the row the slide's text starts at
+---@field panels { from: integer, to: integer, w: integer, lang: string }[] the code blocks
+---@field stops { row: integer, last: integer }[] where Tab goes
+---@field styled table<string, boolean> the output of other plugins restyled already
+---@field marks table<integer, integer> the output drawn under a panel, by its first row
+
+-- Each is a token: the work that holds the latest one is the one that goes on.
+---@class OrgPresentPending
+---@field revealing? table the step being scrolled to its end
+---@field redraw? boolean the slide is to be drawn again, as pictures became ready
+---@field prefetching? table the pictures wanted ahead of time
+
+-- The presentation going on, or the last one: it is told apart by `closed`.
+---@type OrgPresentState?
+local active
+
+---@return OrgPresentState? the presentation going on
+function M.current()
+  return active and not active.closed and active or nil
+end
 
 -- What the file says of itself, read again whenever it is saved.
 local function read(state, lines)
@@ -70,7 +92,7 @@ local function open(state, name, deck, group, restore)
     keys = actions.keys(state),
     on_resize = function()
       render.render(state)
-      render.prefetch_soon(state)
+      prefetch.soon(state)
     end,
     on_close = function()
       state.timer:stop()
@@ -98,7 +120,7 @@ local function watch(state, group)
       colors.apply(state.config.highlights)
       if state.win:valid() then
         render.render(state, "keep")
-        render.prefetch(state)
+        prefetch.start(state)
       end
     end,
   })
@@ -146,9 +168,7 @@ end
 ---Presents the current buffer, from the slide under the cursor.
 ---@param config OrgPresentConfig
 ---@param opts { titles?: "large"|"text" }
----@param previous? OrgPresentState the presentation this one replaces
----@param opened fun(state: OrgPresentState) told before anything is drawn
-function M.start(config, opts, previous, opened)
+function M.start(config, opts)
   if opts.titles ~= nil and opts.titles ~= "large" and opts.titles ~= "text" then
     vim.notify(
       ('org-present: titles must be "large" or "text", not %q'):format(tostring(opts.titles)),
@@ -172,8 +192,8 @@ function M.start(config, opts, previous, opened)
     )
     return
   end
-  if previous and not previous.closed then
-    previous.win:close()
+  if M.current() then
+    active.win:close()
   end
   local row = vim.api.nvim_win_get_cursor(0)[1]
   local state = {
@@ -185,11 +205,10 @@ function M.start(config, opts, previous, opened)
     source = source,
     source_buf = source_buf,
     started = vim.uv.hrtime(),
-    panels = {},
-    styled = {},
+    view = { first = 1, panels = {}, styled = {}, stops = {}, marks = {} },
+    pending = {},
     outputs = {},
     runs = {},
-    marks = {},
     titles = opts.titles or config.titles,
   }
   read(state, lines)
@@ -200,10 +219,10 @@ function M.start(config, opts, previous, opened)
   end
   local group = vim.api.nvim_create_augroup("org_present_session", { clear = true })
   open(state, name, deck, group, ui.hide())
-  opened(state)
+  active = state
   watch(state, group)
   render.render(state)
-  render.prefetch(state)
+  prefetch.start(state)
   render.emit("OrgPresentEnter", state)
 end
 

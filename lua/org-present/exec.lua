@@ -7,33 +7,20 @@ local run = require("org-present.run")
 
 local M = {}
 
----Runs the code block under the cursor.
-function M.block(state)
-  local row = vim.api.nvim_win_get_cursor(state.win.win)[1]
-  local panel = outputs.panel_at(state, row)
-  if not panel then
-    vim.notify("No code block under the cursor", vim.log.levels.WARN)
-    return
+-- Puts rows under a block, and draws them if its slide is the one shown.
+local function show(state, index, key, rows)
+  state.outputs[index] = state.outputs[index] or {}
+  state.outputs[index][key] = rows
+  if not state.closed and state.index == index then
+    render.render(state, "keep")
   end
-  local index, key = state.index, panel.from
-  local code =
-    table.concat(vim.api.nvim_buf_get_lines(state.win.buf, panel.from, panel.to - 1, false), "\n")
-  local runner = run.runners(state.config.runners)[panel.lang]
-  local function show_rows(rows)
-    state.outputs[index] = state.outputs[index] or {}
-    state.outputs[index][key] = rows
-    if not state.closed and state.index == index then
-      render.render(state, "keep")
-    end
-  end
-  if not runner then
-    show_rows({ { ("No runner for %q"):format(panel.lang), "OrgPresentError" } })
-    return
-  end
-  -- Running it again, clearing it or saving the file drops the result of
-  -- the run before: only the token in `runs` is waited for.
-  local slot, token = index .. ":" .. key, {}
-  state.runs[slot] = token
+end
+
+-- A turning mark under a block until its run ends, which `stop` ends.
+-- Running it again, clearing it or saving the file drops the result of the
+-- run before: only the token in `runs` is waited for.
+---@return fun() stop
+local function spin(state, index, key, slot, token)
   local timer, started, tick = vim.uv.new_timer(), vim.uv.hrtime(), 0
   local function stop()
     if not timer:is_closing() then
@@ -45,7 +32,7 @@ function M.block(state)
     local seconds = math.floor((vim.uv.hrtime() - started) / 1e9)
     return { { draw.running(tick, seconds), "OrgPresentTime" } }
   end
-  show_rows(waiting())
+  show(state, index, key, waiting())
   timer:start(
     100,
     100,
@@ -60,7 +47,7 @@ function M.block(state)
       tick = tick + 1
       state.outputs[index][key] = waiting()
       local drawn = state.index == index
-        and vim.iter(state.panels):find(function(p)
+        and vim.iter(state.view.panels):find(function(p)
           return p.from == key
         end)
       if drawn then
@@ -68,11 +55,33 @@ function M.block(state)
       end
     end)
   )
+  return stop
+end
+
+---Runs the code block under the cursor.
+function M.block(state)
+  local row = vim.api.nvim_win_get_cursor(state.win.win)[1]
+  local panel = outputs.panel_at(state, row)
+  if not panel then
+    vim.notify("No code block under the cursor", vim.log.levels.WARN)
+    return
+  end
+  local index, key = state.index, panel.from
+  local code =
+    table.concat(vim.api.nvim_buf_get_lines(state.win.buf, panel.from, panel.to - 1, false), "\n")
+  local runner = run.runners(state.config.runners)[panel.lang]
+  if not runner then
+    show(state, index, key, { { ("No runner for %q"):format(panel.lang), "OrgPresentError" } })
+    return
+  end
+  local slot, token = index .. ":" .. key, {}
+  state.runs[slot] = token
+  local stop = spin(state, index, key, slot, token)
   run.exec(runner, code, { dir = state.dir, lang = panel.lang }, function(result)
     stop()
     if state.runs[slot] == token then
       state.runs[slot] = nil
-      show_rows(run.lines(result))
+      show(state, index, key, run.lines(result))
     end
   end)
 end

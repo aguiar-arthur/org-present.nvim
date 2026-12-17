@@ -4,7 +4,7 @@
 -- commands that have a Unicode character written with it.
 
 local cache = require("org-present.cache")
-local lettering = require("org-present.lettering")
+local images = require("org-present.images")
 local markup = require("org-present.markup")
 
 local M = {}
@@ -251,7 +251,7 @@ end
 
 ---@return boolean whether formulas can be made into pictures and shown here
 function M.ready()
-  return M.engine() ~= nil and lettering.ready()
+  return M.engine() ~= nil and images.ready()
 end
 
 -- Packages that paint white under their drawings, which hides text in a dark

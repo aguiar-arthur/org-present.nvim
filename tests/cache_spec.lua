@@ -28,21 +28,21 @@ T.case("pictures made a few at a time, the slide's first", function()
     make(name, "later")
   end
   make("now")
-  T.eq("present: only as many as the limit start at once", started, { "a", "b" })
+  T.eq("only as many as the limit start at once", started, { "a", "b" })
   make("d")
   finished("a", 3)
-  T.eq("present: one asked for now goes before the ones made ahead", started[3], "now")
+  T.eq("one asked for now goes before the ones made ahead", started[3], "now")
   finished("b", 4)
-  T.eq("present: and a waiting one asked for later moves up with it", started[4], "d")
+  T.eq("and a waiting one asked for later moves up with it", started[4], "d")
   finished("now", 5)
-  T.eq("present: the others follow in order", started[5], "c")
+  T.eq("the others follow in order", started[5], "c")
   for _, name in ipairs({ "c", "d" }) do
     finish[name]()
   end
   vim.wait(1000, function()
     return make("c") ~= nil
   end)
-  T.eq("present: a made picture is found, not made again", #started, 5)
+  T.eq("a made picture is found, not made again", #started, 5)
 end)
 
 -- A job that never finishes would hold one of the few places for good.

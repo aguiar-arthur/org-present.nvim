@@ -2,6 +2,8 @@
 -- what is not. Nothing here is required: a missing program only turns a
 -- picture into text.
 
+local images = require("org-present.images")
+
 local M = {}
 
 ---@class OrgPresentHealthEnv
@@ -35,6 +37,116 @@ end
 
 ---@alias OrgPresentHealthItem { level: "ok"|"warn"|"error", text: string, advice?: string[] }
 
+-- What a section is reported with: the environment, and how to add to the report.
+---@class OrgPresentReport
+---@field env OrgPresentHealthEnv
+---@field add fun(section: string, level: string, text: string, advice?: string[])
+---@field program fun(section: string, name: string, what: string, advice: string)
+
+---@param report OrgPresentReport
+local function neovim(report)
+  if report.env.has("nvim-0.11") then
+    report.add("Neovim", "ok", "Neovim 0.11 or newer")
+  else
+    report.add("Neovim", "error", "Neovim 0.11 or newer is required", { "Update Neovim" })
+  end
+end
+
+---@param report OrgPresentReport
+---@return boolean whether pictures can be shown
+local function pictures(report)
+  local state = images.snacks_state(report.env.snacks())
+  if state == "missing" then
+    report.add(
+      "Pictures",
+      "warn",
+      "snacks.nvim not found: pictures show as a label with their name",
+      {
+        "Install folke/snacks.nvim and enable its `image` module",
+      }
+    )
+  elseif state == "no_image" then
+    report.add("Pictures", "warn", "snacks.nvim has no `image` module", {
+      "Update snacks.nvim and set `image = { enabled = true }`",
+    })
+  elseif state == "no_terminal" then
+    report.add("Pictures", "warn", "this terminal does not speak the kitty graphics protocol", {
+      "Use Ghostty, kitty or WezTerm for pictures, large titles and formulas",
+      "Elsewhere a slide shows labels and text instead, and everything else works",
+    })
+  else
+    report.add("Pictures", "ok", "snacks.nvim can show pictures in this terminal")
+  end
+  return state == "ok"
+end
+
+---@param report OrgPresentReport
+local function titles(report)
+  report.program(
+    "Large titles",
+    "magick",
+    "titles and headings stay text",
+    "brew install imagemagick"
+  )
+  report.program(
+    "Large titles",
+    "fc-match",
+    "a font given by name cannot be found",
+    "brew install fontconfig"
+  )
+  if report.env.executable("magick") and report.env.executable("fc-match") then
+    if report.env.font() then
+      report.add("Large titles", "ok", "a font for large titles is found")
+    else
+      report.add("Large titles", "warn", "no font for large titles is found", {
+        "Set `title_font` to a font file, or to a name `fc-match` knows",
+      })
+    end
+  end
+end
+
+---@param report OrgPresentReport
+---@param shows boolean whether pictures can be shown
+local function formulas(report, shows)
+  local env = report.env
+  local engine = env.executable("pdflatex") or env.executable("tectonic")
+  if engine then
+    report.add("Math and diagrams", "ok", "a TeX engine is found (`pdflatex` or `tectonic`)")
+  else
+    report.add(
+      "Math and diagrams",
+      "warn",
+      "no TeX engine: formulas are text and diagrams show their source",
+      { "Install MacTeX or TeX Live (`pdflatex`), or `tectonic`" }
+    )
+  end
+  report.program(
+    "Math and diagrams",
+    "gs",
+    "ImageMagick cannot read LaTeX's PDF",
+    "brew install ghostscript"
+  )
+  if shows and engine and env.executable("magick") and env.executable("gs") then
+    report.add("Math and diagrams", "ok", "formulas and diagrams can be drawn as pictures")
+  end
+end
+
+---@param report OrgPresentReport
+local function optional(report)
+  if report.env.module("orgmode") then
+    report.add("Optional", "ok", "nvim-orgmode is installed: Org text is colored by its parser")
+  else
+    report.add(
+      "Optional",
+      "info",
+      "nvim-orgmode is not installed: Org text on a slide is not colored"
+    )
+  end
+  if report.env.module("sniprun") then
+    report.add("Optional", "ok", "sniprun is installed: its output is drawn under a block")
+  end
+end
+
 -- What is found, in the order it is reported.
 ---@param env? OrgPresentHealthEnv
 ---@return table<string, OrgPresentHealthItem[]> by section, in `sections`
@@ -52,79 +164,12 @@ function M.report(env)
       add(section, "warn", ("`%s` not found: %s"):format(name, what), { advice })
     end
   end
-
-  if env.has("nvim-0.11") then
-    add("Neovim", "ok", "Neovim 0.11 or newer")
-  else
-    add("Neovim", "error", "Neovim 0.11 or newer is required", { "Update Neovim" })
-  end
-
-  local snacks = env.snacks()
-  local pictures = false
-  if not snacks then
-    add("Pictures", "warn", "snacks.nvim not found: pictures show as a label with their name", {
-      "Install folke/snacks.nvim and enable its `image` module",
-    })
-  elseif type(snacks.image) ~= "table" or type(snacks.image.supports_terminal) ~= "function" then
-    add("Pictures", "warn", "snacks.nvim has no `image` module", {
-      "Update snacks.nvim and set `image = { enabled = true }`",
-    })
-  elseif not snacks.image.supports_terminal() then
-    add("Pictures", "warn", "this terminal does not speak the kitty graphics protocol", {
-      "Use Ghostty, kitty or WezTerm for pictures, large titles and formulas",
-      "Elsewhere a slide shows labels and text instead, and everything else works",
-    })
-  else
-    pictures = true
-    add("Pictures", "ok", "snacks.nvim can show pictures in this terminal")
-  end
-
-  program("Large titles", "magick", "titles and headings stay text", "brew install imagemagick")
-  program(
-    "Large titles",
-    "fc-match",
-    "a font given by name cannot be found",
-    "brew install fontconfig"
-  )
-  if env.executable("magick") and env.executable("fc-match") then
-    if env.font() then
-      add("Large titles", "ok", "a font for large titles is found")
-    else
-      add("Large titles", "warn", "no font for large titles is found", {
-        "Set `title_font` to a font file, or to a name `fc-match` knows",
-      })
-    end
-  end
-
-  local engine = env.executable("pdflatex") or env.executable("tectonic")
-  if engine then
-    add("Math and diagrams", "ok", "a TeX engine is found (`pdflatex` or `tectonic`)")
-  else
-    add(
-      "Math and diagrams",
-      "warn",
-      "no TeX engine: formulas are text and diagrams show their source",
-      { "Install MacTeX or TeX Live (`pdflatex`), or `tectonic`" }
-    )
-  end
-  program(
-    "Math and diagrams",
-    "gs",
-    "ImageMagick cannot read LaTeX's PDF",
-    "brew install ghostscript"
-  )
-  if pictures and engine and env.executable("magick") and env.executable("gs") then
-    add("Math and diagrams", "ok", "formulas and diagrams can be drawn as pictures")
-  end
-
-  if env.module("orgmode") then
-    add("Optional", "ok", "nvim-orgmode is installed: Org text is colored by its parser")
-  else
-    add("Optional", "info", "nvim-orgmode is not installed: Org text on a slide is not colored")
-  end
-  if env.module("sniprun") then
-    add("Optional", "ok", "sniprun is installed: its output is drawn under a block")
-  end
+  local report = { env = env, add = add, program = program }
+  neovim(report)
+  local shows = pictures(report)
+  titles(report)
+  formulas(report, shows)
+  optional(report)
   return out
 end
 

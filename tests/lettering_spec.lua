@@ -12,7 +12,7 @@ T.case("large titles", function()
     cell = cell,
   }
   local args = lettering.args(spec, "/out.png")
-  T.eq("present: the picture is the text, in its colors and font", {
+  T.eq("the picture is the text, in its colors and font", {
     args[1],
     args[3],
     args[5],
@@ -21,7 +21,7 @@ T.case("large titles", function()
   }, { "magick", "#282a36", "#ff79c6", "/fonts/Mono.ttf", "label:@-" })
   for _, title in ipairs({ "Uso %w e %h", "@/etc/hosts" }) do
     T.eq(
-      ("present: %q reaches magick as text, not as escapes or a file to read"):format(title),
+      ("%q reaches magick as text, not as escapes or a file to read"):format(title),
       vim.tbl_contains(
         lettering.args(vim.tbl_extend("force", spec, { text = title }), "/o.png"),
         function(arg)
@@ -32,41 +32,36 @@ T.case("large titles", function()
       false
     )
   end
-  T.eq("present: its font fills about 60% of the rows' height", args[9], "66")
+  T.eq("its font fills about 60% of the rows' height", args[9], "66")
   T.eq(
-    "present: it is a whole number of cells wide and exactly the rows tall",
+    "it is a whole number of cells wide and exactly the rows tall",
     args[14],
     "%[fx:ceil(w/16)*16]x108"
   )
-  T.eq("present: and written where asked", args[#args], "/out.png")
+  T.eq("and written where asked", args[#args], "/out.png")
   T.eq(
-    "present: a monospace character takes about 2.5 cells at 3 rows",
+    "a monospace character takes about 2.5 cells at 3 rows",
     lettering.columns(3, cell),
     66 * 0.6 / 16
   )
   local path = lettering.path(spec)
+  T.eq("a picture is kept in Neovim's cache", vim.startswith(path, vim.fn.stdpath("cache")), true)
   T.eq(
-    "present: a picture is kept in Neovim's cache",
-    vim.startswith(path, vim.fn.stdpath("cache")),
-    true
-  )
-  T.eq(
-    "present: by what it shows",
+    "by what it shows",
     path == lettering.path(vim.tbl_extend("force", spec, { text = "Other" })),
     false
   )
-  T.eq("present: no snacks.nvim, no large titles", lettering.ready(), false)
   T.eq(
-    "present: title_font is an option",
+    "title_font is an option",
     require("org-present.config").merge({ title_font = "/f.ttf" }).title_font,
     "/f.ttf"
   )
   T.eq(
-    "present: a heading's text, without stars, keyword and tags",
+    "a heading's text, without stars, keyword and tags",
     { require("org-present.slides").heading("** TODO The *fix* :work:") },
     { 2, "The fix" }
   )
-  T.eq("present: a line that is no heading", require("org-present.slides").heading("text"), nil)
+  T.eq("a line that is no heading", require("org-present.slides").heading("text"), nil)
 
   local made, calls, stdin = {}, 0, {}
   T.stub(vim, "system", function(cmd, opts, done)
@@ -85,7 +80,7 @@ T.case("large titles", function()
   end)
   local fresh = vim.tbl_extend("force", spec, { text = "Fresh" })
   T.eq(
-    "present: a picture not made yet is not there at once",
+    "a picture not made yet is not there at once",
     lettering.get(fresh, function(p)
       made[#made + 1] = p
     end),
@@ -94,10 +89,10 @@ T.case("large titles", function()
   vim.wait(1000, function()
     return #made > 0
   end)
-  T.eq("present: once made, the caller is told where", made[1], lettering.path(fresh))
-  T.eq("present: the text goes to magick on its input", stdin[1], "Fresh")
+  T.eq("once made, the caller is told where", made[1], lettering.path(fresh))
+  T.eq("the text goes to magick on its input", stdin[1], "Fresh")
   T.eq(
-    "present: and it is found at once next time, made only once",
+    "and it is found at once next time, made only once",
     { lettering.get(fresh), calls },
     { made[1], 1 }
   )
@@ -108,13 +103,13 @@ T.case("large titles", function()
   vim.wait(1000, function()
     return #made > 1
   end)
-  T.eq("present: a picture that cannot be made is reported", made[2], "failed")
+  T.eq("a picture that cannot be made is reported", made[2], "failed")
   lettering.get(broken)
-  T.eq("present: and not tried again", calls, 2)
-  T.eq("present: clearing the cache removes its pictures", lettering.clear(), 1)
-  T.eq("present: and the folder", vim.uv.fs_stat(require("org-present.cache").dir()), nil)
+  T.eq("and not tried again", calls, 2)
+  T.eq("clearing the cache removes its pictures", lettering.clear(), 1)
+  T.eq("and the folder", vim.uv.fs_stat(require("org-present.cache").dir()), nil)
   lettering.get(broken)
-  T.eq("present: and forgets what failed, to try it again", calls, 3)
+  T.eq("and forgets what failed, to try it again", calls, 3)
 end)
 
 T.case("the font for large titles", function()
@@ -133,43 +128,33 @@ T.case("the font for large titles", function()
       end,
     }
   end)
-  T.eq("present: a font file is used as it is", lettering.font(file), file)
-  T.eq("present: a file that is not there is no font", lettering.font("/no/such/font.ttf"), nil)
-  T.eq("present: and is not looked up by name", asked, {})
-  T.eq("present: no font set asks fontconfig for monospace bold", lettering.font(""), file)
-  T.eq("present: a name is asked of fontconfig", lettering.font("Test Mono:bold"), file)
-  T.eq("present: by any of the names fontconfig gives it", lettering.font("testmono nf"), file)
+  T.eq("a font file is used as it is", lettering.font(file), file)
+  T.eq("a file that is not there is no font", lettering.font("/no/such/font.ttf"), nil)
+  T.eq("and is not looked up by name", asked, {})
+  T.eq("no font set asks fontconfig for monospace bold", lettering.font(""), file)
+  T.eq("a name is asked of fontconfig", lettering.font("Test Mono:bold"), file)
+  T.eq("by any of the names fontconfig gives it", lettering.font("testmono nf"), file)
   T.eq(
-    "present: a font fontconfig does not have is no font, not the one it offers instead",
+    "a font fontconfig does not have is no font, not the one it offers instead",
     lettering.font("Other Mono:bold"),
     nil
   )
   lettering.font("")
-  T.eq(
-    "present: once each",
-    asked,
-    { "monospace:bold", "Test Mono:bold", "testmono nf", "Other Mono:bold" }
-  )
+  T.eq("once each", asked, { "monospace:bold", "Test Mono:bold", "testmono nf", "Other Mono:bold" })
   local cache = vim.fn.tempname()
   T.stub(vim.fn, "stdpath", function()
     return cache
   end)
   lettering.clear()
   lettering.font("")
-  T.eq("present: until the cache is cleared", asked[#asked], "monospace:bold")
-  T.eq("present: which :OrgPresentClearCache does", vim.fn.exists(":OrgPresentClearCache"), 2)
-  T.stub(package.loaded, "snacks", { image = {} })
-  T.eq(
-    "present: a snacks.nvim that cannot tell the terminal, no large titles",
-    lettering.ready(),
-    false
-  )
+  T.eq("until the cache is cleared", asked[#asked], "monospace:bold")
+  T.eq("which :OrgPresentClearCache does", vim.fn.exists(":OrgPresentClearCache"), 2)
 
   local configure = require("org-present.config")
-  T.eq("present: titles are large unless asked", configure.merge().titles, "large")
-  T.eq("present: or text", configure.merge({ titles = "text" }).titles, "text")
+  T.eq("titles are large unless asked", configure.merge().titles, "large")
+  T.eq("or text", configure.merge({ titles = "text" }).titles, "text")
   local ok, err = pcall(configure.merge, { titles = "huge" })
-  T.eq("present: and nothing else", { ok, err }, {
+  T.eq("and nothing else", { ok, err }, {
     false,
     'org-present: titles must be "large" or "text", not "huge"',
   })

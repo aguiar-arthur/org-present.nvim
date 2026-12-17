@@ -7,7 +7,7 @@ local function math_deck(lines, opts, ready, row)
   T.stub(latex, "ready", function()
     return ready
   end)
-  T.stub(require("org-present.lettering"), "cell", function()
+  T.stub(require("org-present.images"), "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
   local specs = {}

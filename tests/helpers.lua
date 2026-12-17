@@ -109,10 +109,11 @@ end
 function T.lettering(over)
   over = over or {}
   local lettering = require("org-present.lettering")
-  T.stub(lettering, "ready", over.ready or function()
+  local images = require("org-present.images")
+  T.stub(images, "ready", over.ready or function()
     return true
   end)
-  T.stub(lettering, "cell", function()
+  T.stub(images, "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
   T.stub(lettering, "font", function()

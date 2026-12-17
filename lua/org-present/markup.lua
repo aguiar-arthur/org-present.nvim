@@ -345,4 +345,13 @@ function M.plain(text)
   return table.concat(out)
 end
 
+-- A `#+KEY: value` line, as lowercase key and value, or nil when it is not one.
+---@param line string
+---@return string? key
+---@return string? value
+function M.keyword(line)
+  local key, value = line:match("^%s*#%+([%w_]+):%s*(.-)%s*$")
+  return key and key:lower(), value
+end
+
 return M

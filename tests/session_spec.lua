@@ -313,14 +313,14 @@ end)
 
 T.case("pictures are asked for again when the window settles", function()
   local present = require("org-present")
-  local render = require("org-present.render")
+  local prefetch = require("org-present.prefetch")
   present.setup({})
   vim.cmd.enew()
   vim.bo.filetype = "org"
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "* Slide", "text" })
   present.start()
   local asked = 0
-  T.stub(render, "prefetch", function()
+  T.stub(prefetch, "start", function()
     asked = asked + 1
   end)
   for _ = 1, 3 do
@@ -359,13 +359,14 @@ end)
 T.case("large titles made ahead of time, from the slide shown on", function()
   local present = require("org-present")
   local lettering = require("org-present.lettering")
-  T.stub(lettering, "ready", function()
+  local images = require("org-present.images")
+  T.stub(images, "ready", function()
     return true
   end)
   T.stub(lettering, "font", function()
     return "/fonts/Mono.ttf"
   end)
-  T.stub(lettering, "cell", function()
+  T.stub(images, "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
   local asked = {}

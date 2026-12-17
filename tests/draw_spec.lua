@@ -9,21 +9,21 @@ T.case("slide titles and the footer", function()
       return chunk[1]
     end, row))
   end
-  T.eq("present: a title is a band with a row of padding above and below", #band, 4)
-  T.eq("present: the band is centered, the title in its middle", text(band[2]), "        Hi   ▌")
-  T.eq("present: no shadow beside the band's first row", band[1][3][1], " ")
+  T.eq("a title is a band with a row of padding above and below", #band, 4)
+  T.eq("the band is centered, the title in its middle", text(band[2]), "        Hi   ▌")
+  T.eq("no shadow beside the band's first row", band[1][3][1], " ")
   T.eq(
-    "present: a shadow under the band, one cell to the right",
+    "a shadow under the band, one cell to the right",
     text(band[4]),
     "      ▀▀▀▀▀▀▀▘"
   )
   T.eq(
-    "present: a title wider than the slide breaks between words",
+    "a title wider than the slide breaks between words",
     draw.wrap("One two three", 8),
     { "One two", "three" }
   )
   T.eq(
-    "present: a long line breaks between words, under its bullet",
+    "a long line breaks between words, under its bullet",
     draw.reflow(
       { "- one two three four", "#+begin_src lua", "a long line of code stays", "#+end_src" },
       12
@@ -39,7 +39,7 @@ T.case("slide titles and the footer", function()
     "as written, however long",
     "#+end_example",
   }, 12)
-  T.eq("present: a quote's lines break, in the room its bar leaves", quoted, {
+  T.eq("a quote's lines break, in the room its bar leaves", quoted, {
     "#+begin_quote",
     "one two",
     "three four",
@@ -51,14 +51,14 @@ T.case("slide titles and the footer", function()
     "#+end_example",
   })
   T.eq(
-    "present: and the blocks are found where they moved to",
+    "and the blocks are found where they moved to",
     vim.tbl_map(function(region)
       return { region.kind, region.from, region.to }
     end, where),
     { { "quote", 1, 6 }, { "example", 7, 9 } }
   )
-  T.eq("present: the clock in minutes", draw.clock(65), "01:05")
-  T.eq("present: and in hours", draw.clock(3725), "1:02:05")
+  T.eq("the clock in minutes", draw.clock(65), "01:05")
+  T.eq("and in hours", draw.clock(3725), "1:02:05")
   local function footer(o)
     local chunks = draw.footer(vim.tbl_extend("force", {
       index = 2,
@@ -72,37 +72,37 @@ T.case("slide titles and the footer", function()
       return chunk[1]
     end, chunks))
   end
-  T.eq("present: the footer starts with the clock", footer():sub(1, 7), " 01:05 ")
-  T.eq("present: and ends counting the slides", footer():sub(-7), " 2 / 4 ")
-  T.eq("present: the footer fits between the corners", vim.fn.strdisplaywidth(footer()), 58)
+  T.eq("the footer starts with the clock", footer():sub(1, 7), " 01:05 ")
+  T.eq("and ends counting the slides", footer():sub(-7), " 2 / 4 ")
+  T.eq("the footer fits between the corners", vim.fn.strdisplaywidth(footer()), 58)
   T.eq(
-    "present: with steps, notes and more below, still",
+    "with steps, notes and more below, still",
     vim.fn.strdisplaywidth(footer({ step = 2, steps = 3, notes = true, more = "↓" })),
     58
   )
   T.eq(
-    "present: the steps as dots, notes and more below marked",
+    "the steps as dots, notes and more below marked",
     footer({ step = 2, steps = 3, notes = true, more = "↓" }):match("↓ .*✎ .*● ● ○")
       ~= nil,
     true
   )
   T.eq(
-    "present: pictures still being made are counted, then the count goes",
+    "pictures still being made are counted, then the count goes",
     { footer({ pending = 12 }):match("◌ 12 "), footer({ pending = 0 }):match("◌") },
     { "◌ 12 ", nil }
   )
   T.eq(
-    "present: the count leaves the footer as wide as before",
+    "the count leaves the footer as wide as before",
     vim.fn.strdisplaywidth(footer({ pending = 12 })),
     58
   )
-  T.eq("present: the bar is full on the last slide", footer({ index = 4 }):match("─"), nil)
+  T.eq("the bar is full on the last slide", footer({ index = 4 }):match("─"), nil)
 end)
 
 T.case("code output on a slide", function()
   local draw = require("org-present.draw")
   local rows = draw.output({ { { "hello", "Ok" } }, { { "", "Ok" } } }, 12)
-  T.eq("present: output sits in the panel under a row of air, trailing blanks dropped", rows, {
+  T.eq("output sits in the panel under a row of air, trailing blanks dropped", rows, {
     {
       { "  ", "OrgPresentCode" },
       { "", nil },
@@ -117,13 +117,13 @@ T.case("code output on a slide", function()
     },
   })
   T.eq(
-    "present: output wider than the panel ends in an ellipsis",
+    "output wider than the panel ends in an ellipsis",
     draw.output({ { { "abcdefghijklmno", "Ok" } } }, 12)[2][2][1],
     "abcdefghi…"
   )
-  T.eq("present: nothing printed, no row of air", draw.output({}, 12), {})
+  T.eq("nothing printed, no row of air", draw.output({}, 12), {})
   T.eq(
-    "present: while it runs, a mark that turns and then the seconds",
+    "while it runs, a mark that turns and then the seconds",
     { draw.running(0, 0), draw.running(11, 3) },
     { "⠋ running", "⠙ running 3s" }
   )
@@ -131,32 +131,24 @@ end)
 
 T.case("slide images", function()
   local draw = require("org-present.draw")
-  T.eq("present: what is centered gets half the room left over", draw.indent(10, 41), 15)
-  T.eq("present: what is wider than the room starts at the edge", draw.indent(50, 40), 0)
+  T.eq("what is centered gets half the room left over", draw.indent(10, 41), 15)
+  T.eq("what is wider than the room starts at the edge", draw.indent(50, 40), 0)
   local image = draw.image
+  T.eq("a file link to a picture, beside the deck", image("[[file:a.png]]", "/d"), "/d/a.png")
+  T.eq("a bare link with a description", image("  [[./b/c.JPG][shot]]", "/d"), "/d/b/c.JPG")
+  T.eq("an absolute path stays", image("[[file:/x/y.webp]]", "/d"), "/x/y.webp")
   T.eq(
-    "present: a file link to a picture, beside the deck",
-    image("[[file:a.png]]", "/d"),
-    "/d/a.png"
-  )
-  T.eq(
-    "present: a bare link with a description",
-    image("  [[./b/c.JPG][shot]]", "/d"),
-    "/d/b/c.JPG"
-  )
-  T.eq("present: an absolute path stays", image("[[file:/x/y.webp]]", "/d"), "/x/y.webp")
-  T.eq(
-    "present: a path from the home folder is expanded",
+    "a path from the home folder is expanded",
     image("[[file:~/shots/a.png]]", "/d"),
     vim.fs.normalize("~/shots/a.png")
   )
   T.eq(
-    "present: a star or a percent sign in a name is a character, not a pattern",
+    "a star or a percent sign in a name is a character, not a pattern",
     { image("[[file:a*b.png]]", "/d"), image("[[file:100%.png]]", "/d") },
     { "/d/a*b.png", "/d/100%.png" }
   )
-  T.eq("present: a link to something else is text", image("[[file:notes.org]]", "/d"), nil)
-  T.eq("present: a picture inside a sentence is text", image("see [[file:a.png]]", "/d"), nil)
+  T.eq("a link to something else is text", image("[[file:notes.org]]", "/d"), nil)
+  T.eq("a picture inside a sentence is text", image("see [[file:a.png]]", "/d"), nil)
 end)
 
 T.case("slide blocks", function()
@@ -184,14 +176,14 @@ T.case("slide blocks", function()
   local ns = vim.api.nvim_create_namespace("test_org_present")
   local images, panels, stops =
     require("org-present.decorate").apply(buf, ns, lines, 1, 40, "/deck")
-  T.eq("present: each block is a stop for Tab, at its first line inside", stops, {
+  T.eq("each block is a stop for Tab, at its first line inside", stops, {
     { row = 5, last = 6 },
     { row = 8, last = 9 },
     { row = 10, last = 12 },
     { row = 13, last = 13 },
     { row = 16, last = 17 },
   })
-  T.eq("present: each code panel is handed over with its rows and width", panels[1], {
+  T.eq("each code panel is handed over with its rows and width", panels[1], {
     from = 4,
     to = 6,
     w = 24,
@@ -212,46 +204,46 @@ T.case("slide blocks", function()
     row.hidden = row.hidden or m[4].conceal ~= nil
     row.hl = row.hl or m[4].hl_group
   end
-  T.eq("present: a level-2 headline trades its stars for a diamond", rows[1], {
+  T.eq("a level-2 headline trades its stars for a diamond", rows[1], {
     text = "◆ ",
     hidden = true,
   })
-  T.eq("present: a ticked box is a check mark in place of the bullet", rows[2].text, "✔")
-  T.eq("present: a nested item gets a hollow bullet", rows[3].text, "◦")
-  T.eq("present: a code block's first line is its language", vim.trim(rows[4].text), "lua")
+  T.eq("a ticked box is a check mark in place of the bullet", rows[2].text, "✔")
+  T.eq("a nested item gets a hollow bullet", rows[3].text, "◦")
+  T.eq("a code block's first line is its language", vim.trim(rows[4].text), "lua")
   T.eq(
-    "present: a row of panel separates the language from the code",
+    "a row of panel separates the language from the code",
     vim.fn.strdisplaywidth(rows[4].below),
     panels[1].w + 1
   )
-  T.eq("present: and its fences are hidden", rows[4].hidden and rows[6].hidden, true)
-  T.eq("present: code sits on a panel with a shadow on its right", {
+  T.eq("and its fences are hidden", rows[4].hidden and rows[6].hidden, true)
+  T.eq("code sits on a panel with a shadow on its right", {
     rows[5].hl,
     rows[5].text:sub(-3),
   }, { "OrgPresentCode", "▌" })
-  T.eq("present: and a shadow below it", vim.trim(rows[6].below):sub(-3), "▘")
-  T.eq("present: a quote gets a bar", rows[8].text, "▌ ")
-  T.eq("present: its fences too, hidden", { rows[7].text, rows[7].hidden }, { "▌ ", true })
-  T.eq("present: a table's rows are drawn as a grid over the hidden text", {
+  T.eq("and a shadow below it", vim.trim(rows[6].below):sub(-3), "▘")
+  T.eq("a quote gets a bar", rows[8].text, "▌ ")
+  T.eq("its fences too, hidden", { rows[7].text, rows[7].hidden }, { "▌ ", true })
+  T.eq("a table's rows are drawn as a grid over the hidden text", {
     rows[10].text,
     rows[10].hidden,
   }, { "│ a │", true })
-  T.eq("present: a border opens the table above its first row", rows[10].below, "┌───┐")
-  T.eq("present: its rule joins the columns", rows[11].text, "├───┤")
-  T.eq("present: and the last row closes it", { rows[12].text, rows[12].below }, {
+  T.eq("a border opens the table above its first row", rows[10].below, "┌───┐")
+  T.eq("its rule joins the columns", rows[11].text, "├───┤")
+  T.eq("and the last row closes it", { rows[12].text, rows[12].below }, {
     "│ b │",
     "└───┘",
   })
-  T.eq("present: a picture's line is hidden and handed over", {
+  T.eq("a picture's line is hidden and handed over", {
     rows[13].hidden,
     images,
   }, { true, { { row = 13, path = "/deck/pic.png", width = 16 } } })
-  T.eq("present: emphasis hides its markers and keeps its color", rows[14], {
+  T.eq("emphasis hides its markers and keeps its color", rows[14], {
     text = "",
     hidden = true,
     hl = "@org.bold",
   })
-  T.eq("present: a code line wider than the panel ends in an ellipsis", {
+  T.eq("a code line wider than the panel ends in an ellipsis", {
     rows[16].hidden,
     rows[16].text:find("…▌", 1, true) ~= nil,
   }, { true, true })
@@ -277,12 +269,8 @@ T.case("present custom blocks", function()
     },
     { [4] = 30 }
   )
-  T.eq(
-    "present: a block handler gets its block and draws it instead",
-    seen,
-    { 1, 3, "src", "mermaid" }
-  )
-  T.eq("present: only the other block is a panel, wide enough for its output", panels, {
+  T.eq("a block handler gets its block and draws it instead", seen, { 1, 3, "src", "mermaid" })
+  T.eq("only the other block is a panel, wide enough for its output", panels, {
     { from = 4, to = 6, w = 30, lang = "lua" },
   })
 end)
@@ -490,22 +478,18 @@ T.case("headline keywords, priority and tags", function()
     "** TODOLIST is not a keyword",
   })
   local todo = mark_with(rows[1], "OrgPresentTodo")
-  T.eq("present: a TODO keyword has its own color", todo and { todo.col, todo.end_col }, { 3, 7 })
+  T.eq("a TODO keyword has its own color", todo and { todo.col, todo.end_col }, { 3, 7 })
   local priority = mark_with(rows[1], "OrgPresentPriority")
-  T.eq("present: so does a priority", priority and { priority.col, priority.end_col }, { 8, 12 })
+  T.eq("so does a priority", priority and { priority.col, priority.end_col }, { 8, 12 })
   local tags = mark_with(rows[1], "OrgPresentTag")
-  T.eq("present: and the tags, fading", tags and { tags.col, tags.end_col }, { 22, 35 })
-  T.eq("present: DONE is the color of done", mark_with(rows[2], "OrgPresentTaskDone") ~= nil, true)
-  T.eq("present: CANCELLED too", mark_with(rows[3], "OrgPresentTaskDone") ~= nil, true)
-  T.eq("present: a plain heading has none of it", {
+  T.eq("and the tags, fading", tags and { tags.col, tags.end_col }, { 22, 35 })
+  T.eq("DONE is the color of done", mark_with(rows[2], "OrgPresentTaskDone") ~= nil, true)
+  T.eq("CANCELLED too", mark_with(rows[3], "OrgPresentTaskDone") ~= nil, true)
+  T.eq("a plain heading has none of it", {
     mark_with(rows[4], "OrgPresentTodo"),
     mark_with(rows[4], "OrgPresentTag"),
   }, {})
-  T.eq(
-    "present: nor a word that only starts like a keyword",
-    mark_with(rows[5], "OrgPresentTodo"),
-    nil
-  )
+  T.eq("nor a word that only starts like a keyword", mark_with(rows[5], "OrgPresentTodo"), nil)
 end)
 
 T.case("description lists", function()
@@ -513,21 +497,17 @@ T.case("description lists", function()
     marks_of({ "- term :: what it means", "  - inner one :: nested", "- plain item", "- a::b" })
   local term = mark_with(rows[1], "OrgPresentTerm")
   T.eq(
-    "present: the term of a description item has its own color",
+    "the term of a description item has its own color",
     term and { term.col, term.end_col },
     { 2, 6 }
   )
   local sep = vim.tbl_filter(function(m)
     return m.conceal
   end, rows[1])[1]
-  T.eq(
-    "present: the :: becomes a dash",
-    sep and { sep.col, sep.end_col, sep.conceal },
-    { 7, 9, "–" }
-  )
-  T.eq("present: a nested one too", mark_with(rows[2], "OrgPresentTerm") ~= nil, true)
-  T.eq("present: a plain item has no term", mark_with(rows[3], "OrgPresentTerm"), nil)
-  T.eq("present: nor does a:: with no space around it", mark_with(rows[4], "OrgPresentTerm"), nil)
+  T.eq("the :: becomes a dash", sep and { sep.col, sep.end_col, sep.conceal }, { 7, 9, "–" })
+  T.eq("a nested one too", mark_with(rows[2], "OrgPresentTerm") ~= nil, true)
+  T.eq("a plain item has no term", mark_with(rows[3], "OrgPresentTerm"), nil)
+  T.eq("nor does a:: with no space around it", mark_with(rows[4], "OrgPresentTerm"), nil)
 end)
 
 T.case("horizontal rules", function()
@@ -535,28 +515,24 @@ T.case("horizontal rules", function()
   local rule = vim.tbl_filter(function(m)
     return m.text
   end, rows[2])[1]
-  T.eq(
-    "present: five dashes are a line across the slide",
-    rule and vim.fn.strdisplaywidth(rule.text),
-    18
-  )
-  T.eq("present: and hidden", vim.tbl_filter(function(m)
+  T.eq("five dashes are a line across the slide", rule and vim.fn.strdisplaywidth(rule.text), 18)
+  T.eq("and hidden", vim.tbl_filter(function(m)
     return m.conceal ~= nil
   end, rows[2])[1] ~= nil, true)
-  T.eq("present: more dashes are the same line", rows[3] ~= nil, true)
-  T.eq("present: four are not a rule", rows[4], nil)
-  T.eq("present: a list of dashes is not one", mark_with(rows[5], "OrgPresentRule"), nil)
+  T.eq("more dashes are the same line", rows[3] ~= nil, true)
+  T.eq("four are not a rule", rows[4], nil)
+  T.eq("a list of dashes is not one", mark_with(rows[5], "OrgPresentRule"), nil)
 end)
 
 T.case("links on a slide", function()
   local draw = require("org-present.draw")
   T.eq(
-    "present: a link is a word: it is not broken at the spaces of its description",
+    "a link is a word: it is not broken at the spaces of its description",
     draw.wrap("go to [[https://orgmode.org/manual][the Org manual]] now", 18),
     { "go to", "[[https://orgmode.org/manual][the Org manual]] now" }
   )
   T.eq(
-    "present: only what shows counts toward the width, not the address",
+    "only what shows counts toward the width, not the address",
     draw.wrap("see [[https://a-very-long-address.example.org/with/a/path][docs]] here", 13),
     { "see [[https://a-very-long-address.example.org/with/a/path][docs]] here" }
   )
@@ -564,11 +540,7 @@ T.case("links on a slide", function()
   local rows =
     marks_of({ "see [[https://a.org/x_y_z][the *docs* page]] ok", "[[https://b.org]]" }, 60)
   local link = mark_with(rows[1], "OrgPresentLink")
-  T.eq(
-    "present: the description has the link's color",
-    link and { link.col, link.end_col },
-    { 27, 42 }
-  )
+  T.eq("the description has the link's color", link and { link.col, link.end_col }, { 27, 42 })
   local hidden = vim.tbl_filter(function(m)
     return m.conceal ~= nil
   end, rows[1])
@@ -576,26 +548,22 @@ T.case("links on a slide", function()
     return a.col < b.col
   end)
   T.eq(
-    "present: its target and brackets are hidden, and the emphasis inside still works",
+    "its target and brackets are hidden, and the emphasis inside still works",
     vim.tbl_map(function(m)
       return { m.col, m.end_col }
     end, hidden),
     { { 4, 27 }, { 31, 32 }, { 36, 37 }, { 42, 44 } }
   )
-  T.eq(
-    "present: the underscores of an address are not emphasis",
-    mark_with(rows[1], "@org.underline"),
-    nil
-  )
+  T.eq("the underscores of an address are not emphasis", mark_with(rows[1], "@org.underline"), nil)
   local bare = mark_with(rows[2], "OrgPresentLink")
   T.eq(
-    "present: a link with no description shows its address",
+    "a link with no description shows its address",
     bare and { bare.col, bare.end_col },
     { 2, 15 }
   )
 
   local grid = draw.grid({ "| [[https://a.org][docs]] | b |" }, 80)
-  T.eq("present: a table cell shows a link's text", grid.rows[1][3][1], "docs")
+  T.eq("a table cell shows a link's text", grid.rows[1][3][1], "docs")
 end)
 
 T.case("centered blocks", function()
@@ -615,7 +583,7 @@ T.case("centered blocks", function()
     end
   end
   T.eq(
-    "present: a centered block breaks its lines between words, an example does not",
+    "a centered block breaks its lines between words, an example does not",
     { #rows > 6, example },
     { true, "an example keeps its long line as it is, however long it may be here" }
   )
@@ -636,19 +604,19 @@ T.case("centered blocks", function()
       end
     end
   end
-  T.eq("present: the opening fence's whole line is concealed", detail(2, "conceal_lines"), "")
-  T.eq("present: and the closing one", detail(5, "conceal_lines"), "")
+  T.eq("the opening fence's whole line is concealed", detail(2, "conceal_lines"), "")
+  T.eq("and the closing one", detail(5, "conceal_lines"), "")
   T.eq(
-    "present: a line is moved to the middle of the slide",
+    "a line is moved to the middle of the slide",
     detail(3, "virt_text")[1][1],
     string.rep(" ", 16)
   )
   T.eq(
-    "present: its width is what shows, with no markers or link address",
+    "its width is what shows, with no markers or link address",
     detail(4, "virt_text")[1][1],
     string.rep(" ", 14)
   )
-  T.eq("present: text outside the block is not moved", detail(1, "virt_text"), nil)
+  T.eq("text outside the block is not moved", detail(1, "virt_text"), nil)
 end)
 
 T.case("symbols on a slide", function()
@@ -661,7 +629,7 @@ T.case("symbols on a slide", function()
     return m.text
   end, rows[1])
   T.eq(
-    "present: a script and an entity are drawn in place of what is written",
+    "a script and an entity are drawn in place of what is written",
     vim.tbl_map(function(m)
       return { m.col, m.text }
     end, shown),
@@ -671,27 +639,27 @@ T.case("symbols on a slide", function()
     return m.conceal ~= nil
   end, rows[1])
   T.eq(
-    "present: what is written is hidden; code only loses its ~ markers, its text is left",
+    "what is written is hidden; code only loses its ~ markers, its text is left",
     vim.tbl_map(function(m)
       return { m.col, m.end_col }
     end, hidden),
     { { 1, 5 }, { 11, 17 }, { 19, 20 }, { 26, 27 } }
   )
   T.eq(
-    "present: nor is an address",
+    "nor is an address",
     vim.tbl_filter(function(m)
       return m.text
     end, rows[2])[1],
     nil
   )
   T.eq(
-    "present: a symbol is one column when a line breaks",
+    "a symbol is one column when a line breaks",
     draw.wrap("\\alpha \\beta \\gamma \\delta", 6),
     { "\\alpha \\beta \\gamma", "\\delta" }
   )
   local grid = draw.grid({ "| \\alpha | x_{2} |" }, 80)
   T.eq(
-    "present: a table cell shows the symbols",
+    "a table cell shows the symbols",
     { grid.rows[1][3][1], grid.rows[1][8][1] },
     { "α", "x₂" }
   )
@@ -713,11 +681,11 @@ T.case("lit lines of a code panel", function()
     return mark_with(rows[row], "OrgPresentDim") ~= nil
   end
   T.eq(
-    "present: the lines that are not named are dimmed",
+    "the lines that are not named are dimmed",
     { dim(2), dim(3), dim(4), dim(5) },
     { true, false, false, true }
   )
-  T.eq("present: a block with no :hl is not", dim(8), false)
+  T.eq("a block with no :hl is not", dim(8), false)
 end)
 
 T.case("footer with a duration", function()
@@ -743,34 +711,30 @@ T.case("footer with a duration", function()
     end, c))
   end
   T.eq(
-    "present: the clock says how long the talk is meant to take",
+    "the clock says how long the talk is meant to take",
     text(chunks()):sub(1, 15),
     " 05:00 / 30:00 "
   )
-  T.eq("present: on time, it is the plain clock's color", chunks()[1][2], "OrgPresentTime")
+  T.eq("on time, it is the plain clock's color", chunks()[1][2], "OrgPresentTime")
   T.eq(
-    "present: a quarter of the time gone, a quarter of the way: on time",
+    "a quarter of the time gone, a quarter of the way: on time",
     chunks({ index = 2, elapsed = 450 })[1][2],
     "OrgPresentTime"
   )
+  T.eq("far more time gone than talk: late", chunks({ elapsed = 1200 })[1][2], "OrgPresentMore")
   T.eq(
-    "present: far more time gone than talk: late",
-    chunks({ elapsed = 1200 })[1][2],
-    "OrgPresentMore"
-  )
-  T.eq(
-    "present: past the time is late whatever the slide",
+    "past the time is late whatever the slide",
     chunks({ index = 4, elapsed = 1900 })[1][2],
     "OrgPresentMore"
   )
   T.eq(
-    "present: ahead of the time is not late",
+    "ahead of the time is not late",
     chunks({ index = 4, elapsed = 100 })[1][2],
     "OrgPresentTime"
   )
-  T.eq("present: it fits between the corners", vim.fn.strdisplaywidth(text(chunks())), 68)
+  T.eq("it fits between the corners", vim.fn.strdisplaywidth(text(chunks())), 68)
   T.eq(
-    "present: with no duration it is the clock alone, as before",
+    "with no duration it is the clock alone, as before",
     text(chunks({ duration = false })):sub(1, 7),
     " 05:00 "
   )

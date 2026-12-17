@@ -3,6 +3,7 @@
 local configure = require("org-present.config")
 local cursor = require("org-present.cursor")
 local exec = require("org-present.exec")
+local prefetch = require("org-present.prefetch")
 local render = require("org-present.render")
 local titles = require("org-present.titles")
 local ui = require("org-present.ui")
@@ -10,14 +11,14 @@ local ui = require("org-present.ui")
 local M = {}
 
 local function jump(state, forward)
-  local stops = state.stops
+  local stops = state.view.stops
   if #stops == 0 then
     return
   end
   local win = state.win.win
   -- A cursor the presenter has not moved is at the slide's start, wherever
   -- the window has been scrolled to.
-  local row = state.moved and vim.api.nvim_win_get_cursor(win)[1] or state.first
+  local row = state.moved and vim.api.nvim_win_get_cursor(win)[1] or state.view.first
   local target
   for k = forward and 1 or #stops, forward and #stops or 1, forward and 1 or -1 do
     local stop = stops[k]
@@ -96,7 +97,7 @@ local function by_name(state)
         return
       end
       render.render(state)
-      render.prefetch(state)
+      prefetch.start(state)
     end,
     run = function()
       exec.block(state)

@@ -89,6 +89,13 @@ local function emphasis(canvas, i)
   end
 end
 
+-- What a row of text shows in place of its markup: emphasis, links and symbols.
+local function inline_markup(canvas, i)
+  emphasis(canvas, i)
+  links(canvas, i)
+  symbols(canvas, i)
+end
+
 local function quote(canvas, from, to)
   for k = from, to do
     canvas:mark(k, 0, { virt_text = { { "▌ ", "OrgPresentQuote" } }, virt_text_pos = "inline" })
@@ -96,9 +103,7 @@ local function quote(canvas, from, to)
       canvas:hide(k, 0, #canvas.lines[k])
     else
       canvas:paint(k, "OrgPresentQuoteText")
-      emphasis(canvas, k)
-      links(canvas, k)
-      symbols(canvas, k)
+      inline_markup(canvas, k)
     end
   end
 end
@@ -115,19 +120,17 @@ local function center(canvas, from, to, width)
     if left > 0 then
       canvas:mark(k, 0, { virt_text = { { pad(left) } }, virt_text_pos = "inline" })
     end
-    emphasis(canvas, k)
-    links(canvas, k)
-    symbols(canvas, k)
+    inline_markup(canvas, k)
   end
 end
 
--- A block's rows on a panel with a shadow, its language on the first. It is
--- as wide as its longest row, within the slide, and no narrower than `least`.
 -- The right edge of a panel: its shadow, after a fill of its color.
 local function edge(fill)
   return { { fill, "OrgPresentCode" }, { "▌", "OrgPresentShadow" } }
 end
 
+-- A block's rows on a panel with a shadow, its language on the first. It is
+-- as wide as its longest row, within the slide, and no narrower than `least`.
 local function panel(canvas, from, to, label, width, least, lit)
   local lines = canvas.lines
   local widest = 0
@@ -217,9 +220,7 @@ end
 -- A row of text.
 local function text(canvas, i, width)
   local line = canvas.lines[i]
-  emphasis(canvas, i)
-  links(canvas, i)
-  symbols(canvas, i)
+  inline_markup(canvas, i)
   local stars = line:match("^(%*%*+)%s")
   local indent, marker = line:match("^(%s*)([-+*])%s")
   if line:match("^%s*%-%-%-%-%-+%s*$") then
@@ -280,6 +281,60 @@ local function grid(canvas, from, to, width)
   end
 end
 
+-- What a slide is dressed with, and what is found as it is.
+---@class OrgPresentDress
+---@field canvas table where marks go
+---@field buf integer
+---@field ns integer
+---@field lines string[]
+---@field width integer
+---@field custom? table<string, fun(block: OrgPresentBlock): boolean?>
+---@field widths table<integer, integer>
+---@field panels { from: integer, to: integer, w: integer, lang: string }[]
+---@field stops { row: integer, last: integer }[]
+
+-- Whether the `blocks` option drew the block itself.
+---@param dress OrgPresentDress
+---@param region OrgPresentRegion
+local function own(dress, region)
+  local draw_own = (dress.custom or {})[region.lang ~= "" and region.lang or region.kind]
+  return draw_own
+    and draw_own({
+      buf = dress.buf,
+      ns = dress.ns,
+      from = region.from,
+      to = region.to,
+      lines = dress.lines,
+      width = dress.width,
+      kind = region.kind,
+      lang = region.lang,
+    })
+end
+
+-- A block drawn: the way its kind is drawn, and where Tab stops in it.
+---@param dress OrgPresentDress
+---@param region OrgPresentRegion
+local function block(dress, region)
+  local canvas, stops = dress.canvas, dress.stops
+  local from, to, kind = region.from, region.to, region.kind
+  if own(dress, region) then
+    stops[#stops + 1] = { row = from, last = to }
+    return
+  end
+  stops[#stops + 1] = { row = math.min(from + 1, to), last = to }
+  if kind == "quote" then
+    quote(canvas, from, to)
+  elseif kind == "center" then
+    center(canvas, from, to, dress.width - 2)
+  else
+    local named = (kind == "math" or kind == "diagram") and kind or ""
+    local label = kind == "src" and region.lang or named
+    local lit = region.hl and blocks.focus(blocks.groups(region.hl)[1] or "")
+    dress.panels[#dress.panels + 1] =
+      panel(canvas, from, to, label, dress.width, dress.widths[from], lit)
+  end
+end
+
 ---@param first integer the row the slide's text starts at
 ---@param width integer columns the slide can use
 ---@param dir string the deck's folder, for picture links
@@ -297,42 +352,19 @@ function M.apply(buf, ns, lines, first, width, dir, custom, widths, regions)
       starts[region.from] = region
     end
   end
-  local images, panels, stops = {}, {}, {}
-
-  -- Whether the `blocks` option drew the block itself.
-  local function own(region)
-    local draw_own = (custom or {})[region.lang ~= "" and region.lang or region.kind]
-    return draw_own
-      and draw_own({
-        buf = buf,
-        ns = ns,
-        from = region.from,
-        to = region.to,
-        lines = lines,
-        width = width,
-        kind = region.kind,
-        lang = region.lang,
-      })
-  end
-
-  local function block(region)
-    local from, to, kind = region.from, region.to, region.kind
-    if own(region) then
-      stops[#stops + 1] = { row = from, last = to }
-      return
-    end
-    stops[#stops + 1] = { row = math.min(from + 1, to), last = to }
-    if kind == "quote" then
-      quote(canvas, from, to)
-    elseif kind == "center" then
-      center(canvas, from, to, width - 2)
-    else
-      local named = (kind == "math" or kind == "diagram") and kind or ""
-      local label = kind == "src" and region.lang or named
-      local lit = region.hl and blocks.focus(blocks.groups(region.hl)[1] or "")
-      panels[#panels + 1] = panel(canvas, from, to, label, width, (widths or {})[from], lit)
-    end
-  end
+  local images = {}
+  local dress = {
+    canvas = canvas,
+    buf = buf,
+    ns = ns,
+    lines = lines,
+    width = width,
+    custom = custom,
+    widths = widths or {},
+    panels = {},
+    stops = {},
+  }
+  local stops = dress.stops
 
   local i = first
   while i <= #lines do
@@ -340,7 +372,7 @@ function M.apply(buf, ns, lines, first, width, dir, custom, widths, regions)
     local image = not region and draw.image(lines[i], dir)
     local last = not region and not image and table_end(lines, i)
     if region then
-      block(region)
+      block(dress, region)
       i = region.to
     elseif image then
       canvas:hide(i, 0, #lines[i])
@@ -355,7 +387,7 @@ function M.apply(buf, ns, lines, first, width, dir, custom, widths, regions)
     end
     i = i + 1
   end
-  return images, panels, stops
+  return images, dress.panels, dress.stops
 end
 
 return M

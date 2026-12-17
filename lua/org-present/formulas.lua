@@ -2,8 +2,8 @@
 -- and where its picture goes.
 
 local blocks = require("org-present.blocks")
+local images = require("org-present.images")
 local latex = require("org-present.latex")
-local lettering = require("org-present.lettering")
 local pictures = require("org-present.pictures")
 
 local M = {}
@@ -19,7 +19,7 @@ function M.pen(state, priority)
   local hl = vim.api.nvim_get_hl(0, { name = "OrgPresentMath", link = false })
   local normal = vim.api.nvim_get_hl(0, { name = "OrgPresentNormal", link = false })
   return {
-    cell = lettering.cell(),
+    cell = images.cell(),
     fg = hl.fg or normal.fg or 0xffffff,
     scale = state.config.math_scale,
     priority = priority,
@@ -54,6 +54,101 @@ end
 ---@field cols integer cells wide
 ---@field rows integer rows tall
 
+-- What a formula is made into while a slide's rows are written.
+---@class OrgPresentWriter
+---@field pen table what formulas are drawn with, or nil for text
+---@field width integer
+---@field redraw? fun(path: string?)
+---@field found OrgPresentFormula[]
+---@field out string[] the rows written so far
+---@field regions OrgPresentRegion[]
+
+---@param writer OrgPresentWriter
+---@return { path: string, size: { width: integer, height: integer } }? made the picture, when it is ready
+---@return table? spec what it was asked for, nil when formulas are text
+local function picture(writer, tex, display, env)
+  local pen, redraw = writer.pen, writer.redraw
+  local spec = pen
+    and {
+      tex = tex,
+      display = display,
+      env = env,
+      header = pen.header,
+      fg = pen.fg,
+      scale = display and pen.scale or nil,
+      priority = pen.priority,
+      cell = pen.cell,
+    }
+  -- A diagram that fails redraws too, to say why.
+  local path = spec
+    and latex.get(spec, redraw and function(made)
+      redraw(made or latex.diagrams[env or ""])
+    end)
+  local size = path and latex.size(path)
+  return size and { path = path, size = size }, spec
+end
+
+-- A display formula or a diagram: its stand-in on a row of its own, or, when
+-- it is no picture, its text on a panel. `after` is the row that follows it.
+---@param writer OrgPresentWriter
+local function display(writer, tex, env, after)
+  local out, found, pen = writer.out, writer.found, writer.pen
+  local made, spec = picture(writer, tex, true, env)
+  if made then
+    local cell = pen.cell
+    local scale = math.min(
+      1,
+      writer.width * cell.width / made.size.width,
+      pen.rows * cell.height / made.size.height
+    )
+    found[#found + 1] = {
+      path = made.path,
+      inline = false,
+      cols = math.ceil(made.size.width * scale / cell.width),
+      rows = math.max(1, math.ceil(made.size.height * scale / cell.height)),
+    }
+    -- A picture is no text: a line that touches it above or below
+    -- reads as part of it, so one that does gets a row of air.
+    if has_text(out[#out]) then
+      out[#out + 1] = ""
+    end
+    -- One row: snacks.nvim adds the picture's other rows below it.
+    out[#out + 1] = vim.fn.nr2char(MARK + #found)
+    if has_text(after) then
+      out[#out + 1] = ""
+    end
+  else
+    local kind = latex.diagrams[env or ""] and "diagram" or "math"
+    local from = #out + 1
+    out[from] = ""
+    out[#out + 1] = kind == "diagram" and spec and latex.failure(spec) or nil
+    vim.list_extend(out, vim.split(tex, "\n"))
+    out[#out + 1] = ""
+    writer.regions[#writer.regions + 1] = { from = from, to = #out, kind = kind, lang = "" }
+  end
+end
+
+-- A row of text with each formula in it made a stand-in, or Unicode text.
+---@param writer OrgPresentWriter
+---@return string
+local function inline(writer, row)
+  local parts, from = {}, 1
+  for _, span in ipairs(latex.inline(row)) do
+    parts[#parts + 1] = row:sub(from, span.first - 1)
+    local made = picture(writer, span.tex, false)
+    if made then
+      local cols = inline_cols(math.ceil(made.size.width / writer.pen.cell.width))
+      writer.found[#writer.found + 1] = { path = made.path, inline = true, cols = cols, rows = 1 }
+      parts[#parts + 1] = vim.fn.nr2char(MARK + #writer.found) .. vim.fn.nr2char(MARK):rep(cols - 1)
+    else
+      parts[#parts + 1] = latex.text(span.tex)
+    end
+    from = span.last + 1
+  end
+  parts[#parts + 1] = row:sub(from)
+  return table.concat(parts)
+end
+
 -- The slide's rows with each formula made into a picture replaced by its
 -- stand-in (added to found), and every other one written as text: a display
 -- formula or a diagram in a panel of its own, one in a line of text with
@@ -62,100 +157,36 @@ end
 ---@return string[] out
 ---@return OrgPresentRegion[] regions
 function M.write(rows, pen, width, redraw, found)
-  local out, regions, i = {}, {}, 1
+  local writer =
+    { pen = pen, width = width, redraw = redraw, found = found, out = {}, regions = {} }
   local written = {}
   for _, region in ipairs(blocks.regions(rows)) do
     written[region.from] = region
   end
-  local function picture(tex, display, env)
-    local spec = pen
-      and {
-        tex = tex,
-        display = display,
-        env = env,
-        header = pen.header,
-        fg = pen.fg,
-        scale = display and pen.scale or nil,
-        priority = pen.priority,
-        cell = pen.cell,
-      }
-    -- A diagram that fails redraws too, to say why.
-    local path = spec
-      and latex.get(spec, redraw and function(made)
-        redraw(made or latex.diagrams[env or ""])
-      end)
-    local size = path and latex.size(path)
-    return size and { path = path, size = size }, spec
-  end
+  local i = 1
   while i <= #rows do
-    local row = rows[i]
-    local region = written[i]
+    local row, region = rows[i], written[i]
     local last, tex, env
     if not region then
       last, tex, env = latex.block(rows, i)
     end
     if region then
       -- A block is copied as written; one left open takes the rest of the slide.
-      regions[#regions + 1] = blocks.shift({ region }, #out + 1 - region.from)[1]
-      vim.list_extend(out, rows, i, region.to)
+      writer.regions[#writer.regions + 1] =
+        blocks.shift({ region }, #writer.out + 1 - region.from)[1]
+      vim.list_extend(writer.out, rows, i, region.to)
       i = region.to
     elseif last then
-      local made, spec = picture(tex, true, env)
-      if made then
-        local cell = pen.cell
-        local scale = math.min(
-          1,
-          width * cell.width / made.size.width,
-          pen.rows * cell.height / made.size.height
-        )
-        found[#found + 1] = {
-          path = made.path,
-          inline = false,
-          cols = math.ceil(made.size.width * scale / cell.width),
-          rows = math.max(1, math.ceil(made.size.height * scale / cell.height)),
-        }
-        -- A picture is no text: a line that touches it above or below
-        -- reads as part of it, so one that does gets a row of air.
-        if has_text(out[#out]) then
-          out[#out + 1] = ""
-        end
-        -- One row: snacks.nvim adds the picture's other rows below it.
-        out[#out + 1] = vim.fn.nr2char(MARK + #found)
-        if has_text(rows[last + 1]) then
-          out[#out + 1] = ""
-        end
-      else
-        local kind = latex.diagrams[env or ""] and "diagram" or "math"
-        local from = #out + 1
-        out[from] = ""
-        out[#out + 1] = kind == "diagram" and spec and latex.failure(spec) or nil
-        vim.list_extend(out, vim.split(tex, "\n"))
-        out[#out + 1] = ""
-        regions[#regions + 1] = { from = from, to = #out, kind = kind, lang = "" }
-      end
+      display(writer, tex, env, rows[last + 1])
       i = last
     elseif row:match("^%s*|") or row:match("^%*+%s") then
-      out[#out + 1] = row
+      writer.out[#writer.out + 1] = row
     else
-      local parts, from = {}, 1
-      for _, span in ipairs(latex.inline(row)) do
-        parts[#parts + 1] = row:sub(from, span.first - 1)
-        local made = picture(span.tex, false)
-        if made then
-          local cols = inline_cols(math.ceil(made.size.width / pen.cell.width))
-          found[#found + 1] = { path = made.path, inline = true, cols = cols, rows = 1 }
-          parts[#parts + 1] = vim.fn.nr2char(MARK + #found) .. vim.fn.nr2char(MARK):rep(cols - 1)
-        else
-          parts[#parts + 1] = latex.text(span.tex)
-        end
-        from = span.last + 1
-      end
-      parts[#parts + 1] = row:sub(from)
-      out[#out + 1] = table.concat(parts)
+      writer.out[#writer.out + 1] = inline(writer, row)
     end
     i = i + 1
   end
-  return out, regions
+  return writer.out, writer.regions
 end
 
 -- Puts each formula's picture over its stand-in: one in a line of text

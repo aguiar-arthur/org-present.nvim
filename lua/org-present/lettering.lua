@@ -26,18 +26,6 @@ M.advance = 0.6
 -- The font asked of fontconfig when none is set.
 M.default_font = "monospace:bold"
 
----@return boolean whether pictures of text can be made and shown here
-function M.ready()
-  if vim.fn.executable("magick") ~= 1 then
-    return false
-  end
-  local ok, snacks = pcall(require, "snacks")
-  return ok
-    and type(snacks.image) == "table"
-    and type(snacks.image.supports_terminal) == "function"
-    and snacks.image.supports_terminal()
-end
-
 local function find(name)
   local file = vim.fs.normalize(name)
   if name ~= "" and vim.uv.fs_stat(file) then
@@ -80,12 +68,6 @@ function M.font(name)
     fonts[name] = find(name) or false
   end
   return fonts[name] or nil
-end
-
----@return { width: integer, height: integer, scale: number }
-function M.cell()
-  local size = require("snacks").image.terminal.size()
-  return { width = size.cell_width, height = size.cell_height, scale = size.scale or 1 }
 end
 
 ---@param rows integer

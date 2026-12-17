@@ -1,6 +1,7 @@
 -- Large titles and headings: text drawn as pictures, in rows of the slide.
 
 local draw = require("org-present.draw")
+local images = require("org-present.images")
 local lettering = require("org-present.lettering")
 local pictures = require("org-present.pictures")
 
@@ -34,11 +35,11 @@ end
 ---@param priority? OrgPresentPriority
 ---@return OrgPresentPen?
 function M.pen(state, priority)
-  if not (state.config.images and state.titles == "large" and lettering.ready()) then
+  if not (state.config.images and state.titles == "large" and images.ready()) then
     return nil
   end
   local font = lettering.font(state.config.title_font)
-  return font and { cell = lettering.cell(), font = font, priority = priority } or nil
+  return font and { cell = images.cell(), font = font, priority = priority } or nil
 end
 
 -- The title's lines as pictures, or nil while one is not made yet (it is

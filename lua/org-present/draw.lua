@@ -180,14 +180,11 @@ local function cell(text, width, align, head)
   return chunks
 end
 
--- A table's rows as chunks of virtual text, drawn as a grid in place of the
--- `| a | b |` that is written. Columns take the width of their widest cell and
--- shrink, the widest first, until the grid fits in `width`.
----@param lines string[] the rows of one table
----@param width integer columns the grid can use
----@return { top: table[], rows: table[][], bottom: table[], hidden: table<integer, true> } rows holds one entry per line; hidden says which are alignment rows, drawn as nothing
-function M.grid(lines, width)
-  local indent = lines[1]:match("^%s*")
+-- A table's lines read as rows: the cells of each, whether it is a rule, which
+-- are alignment rows (`hidden`, drawn as nothing), what their cookies say of
+-- each column (`said`), the most columns and the row of the first rule.
+---@param lines string[]
+local function read(lines)
   local rows, ncols, first_rule = {}, 1, nil
   local said, hidden = {}, {}
   for i, line in ipairs(lines) do
@@ -204,7 +201,12 @@ function M.grid(lines, width)
     end
     first_rule = first_rule or (is_rule and i or nil)
   end
+  return rows, ncols, first_rule, said, hidden
+end
 
+-- Each column's width, the widest of its cells unless a cookie cuts it, and its
+-- side: a cookie's, or right when half of its cells are numbers.
+local function columns(rows, ncols, said, hidden)
   local widths, align = {}, {}
   for c = 1, ncols do
     local widest, count, numbers = 1, 0, 0
@@ -220,6 +222,12 @@ function M.grid(lines, width)
     widths[c] = cookie.width and cookie.width > 0 and math.min(widest, cookie.width) or widest
     align[c] = cookie.side or (count > 0 and numbers / count >= 0.5 and "r" or "l")
   end
+  return widths, align
+end
+
+-- Takes a column off the widest, one cell at a time, until the grid is no
+-- wider than `width`, or every column is down to three cells.
+local function shrink(widths, indent, width)
   local function total()
     local sum = cells(indent) + 1
     for _, w in ipairs(widths) do
@@ -237,6 +245,19 @@ function M.grid(lines, width)
     end
     widths[at] = widths[at] - 1
   end
+end
+
+-- A table's rows as chunks of virtual text, drawn as a grid in place of the
+-- `| a | b |` that is written. Columns take the width of their widest cell and
+-- shrink, the widest first, until the grid fits in `width`.
+---@param lines string[] the rows of one table
+---@param width integer columns the grid can use
+---@return { top: table[], rows: table[][], bottom: table[], hidden: table<integer, true> } rows holds one entry per line; hidden says which are alignment rows, drawn as nothing
+function M.grid(lines, width)
+  local indent = lines[1]:match("^%s*")
+  local rows, ncols, first_rule, said, hidden = read(lines)
+  local widths, align = columns(rows, ncols, said, hidden)
+  shrink(widths, indent, width)
 
   local line_hl = "OrgPresentTableRule"
   local function border(left, mid, last)
