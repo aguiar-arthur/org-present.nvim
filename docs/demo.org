@@ -1,5 +1,5 @@
 #+TITLE: org-present.nvim
-#+AUTHOR: Your notes are already a talk
+#+AUTHOR: aguiar-arthur
 #+DATE: Everything a deck can do
 #+LATEX_HEADER: \usetikzlibrary{positioning,arrows.meta,shapes.geometric,automata}
 #+LATEX_HEADER: \definecolor{cyan}{HTML}{8BE9FD}

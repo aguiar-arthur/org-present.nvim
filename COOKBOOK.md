@@ -155,7 +155,7 @@ punctuation: `a*b*c` stays as written. Emphasis does not nest.
 Water is H_{2}O, energy is E=mc^{2}, and \alpha \to \beta with \Delta x \leq 5.
 ```
 
-Org's entities (`\alpha`, `\to`, `\leq`, `\infty`, `\times`, `\deg`, … 99 of them) are drawn as the
+Org's entities (`\alpha`, `\to`, `\leq`, `\infty`, `\times`, `\deg`, … 99 are known) are drawn as the
 symbol, and a script in braces (`_{2}`, `^{2}`) as small digits, signs and letters. A script needs
 something before it, and one with a letter that has no small form stays as written. A plain
 underscore is left alone, so `snake_case` is safe. Text in `~code~` or `=verbatim=` is never

@@ -2,17 +2,15 @@
 
 # org-present.nvim
 
-**Your notes are already a talk.**
-
-Present an Org file as slides without leaving Neovim:<br>
-big titles, code that runs on the slide, math, diagrams and pictures, in your own color scheme.
+Presents an Org file as slides in a floating Neovim window:<br>
+large titles, code you can run on the slide, math, diagrams and pictures, in your color scheme.
 
 [![CI](https://github.com/aguiar-arthur/org-present.nvim/actions/workflows/ci.yml/badge.svg)](https://github.com/aguiar-arthur/org-present.nvim/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/aguiar-arthur/org-present.nvim)](https://github.com/aguiar-arthur/org-present.nvim/releases)
 [![Neovim](https://img.shields.io/badge/Neovim-0.11%2B-57A143?logo=neovim&logoColor=white)](https://neovim.io)
 [![License](https://img.shields.io/github/license/aguiar-arthur/org-present.nvim)](LICENSE)
 
-![A whole talk in Ghostty, sped up: titles and subtitles, lists and tables, links and symbols, speaker notes, steps, code running on the slide and lit a few lines at a time, math, flowcharts and other diagrams, a slide picker, the file behind the slides and a light theme](docs/demo-ghostty.gif)
+![A deck presented in Ghostty, sped up: titles, lists, tables, notes, steps, code running on the slide, math, diagrams, a slide picker and a light theme](docs/demo-ghostty.gif)
 
 The same 48 seconds [as a video](docs/demo.mp4), from [`docs/demo.org`](docs/demo.org).
 
@@ -22,23 +20,21 @@ The same 48 seconds [as a video](docs/demo.mp4), from [`docs/demo.org`](docs/dem
 
 </div>
 
-## Why present from your editor?
+## What it does
 
-You already wrote the notes in Org, and the code already runs on your machine. So why copy both
-into a slide app, screenshot the code and hope the demo still works? Type `:OrgPresent` and the
-file *is* the talk.
+`:OrgPresent` turns the Org file you are editing into slides: by default each level-1 headline is
+a slide.
 
-- **Nothing to export.** The deck is the `.org` file you keep in git. Save it and the open
-  presentation rebuilds itself.
-- **Demos that are real.** Press `r` on a code block and its output appears right under it, on the
-  slide.
-- **Titles the back row can read.** A terminal has one font size; org-present draws titles and
-  headings large anyway.
-- **It looks like your setup.** Every color comes from your color scheme, dark or light.
-- **It still works over SSH.** Where pictures cannot show, titles become colored bands and the talk
-  goes on.
+- **No export step.** The deck is the `.org` file itself. Saving it rebuilds the open
+  presentation.
+- **Code runs on the slide.** `r` runs the block under the cursor and shows its output under it.
+- **Large titles.** A terminal has one font size, so titles and headings are drawn as pictures.
+  This needs a [terminal that shows pictures](#terminals).
+- **Colors from your color scheme**, dark or light.
+- **A fallback without pictures.** Titles become text on a colored band and formulas become text.
+  Text slides, code, notes and steps need no pictures at all.
 
-## Write this, present this
+## Example
 
 ```org
 * Code runs on the slide
@@ -56,7 +52,7 @@ sleep 2; echo "hello from $(basename "$SHELL")"
 
 ![That Org text as a slide: a large title, two code panels, and the output of each block under its code](docs/shots/slide-code.png)
 
-That is the whole slide: no front matter, no layout, no theme file.
+The slide needs no front matter, layout or theme file.
 
 ## Dependencies
 
@@ -278,7 +274,7 @@ between large and text while you present.
 <details>
 <summary><b>Choosing the font, text titles and the cache</b></summary>
 
-**The font.** Give `title_font` your terminal's font so the slide looks like one piece, as a name
+**The font.** Give `title_font` your terminal's font so titles match the text, as a name
 fontconfig knows (`fc-list : family` lists them) or a file:
 
 ```lua
@@ -320,23 +316,17 @@ ImageMagick installed since.
   </tr>
 </table>
 
-`#+PAUSE` reveals a slide in steps, `#+begin_quote` gets a bar, and the footer keeps the time, the
-progress, the step and the slide count.
+`#+PAUSE` reveals a slide in steps, and the footer keeps the time, the progress, the step and the
+slide count.
 
-**A list one item at a time.** Writing a `#+PAUSE` after every item is tedious. Turn on
-`step_lists` in `setup`, or put `#+STARTUP: steplists` at the top of one file
+**A list one item at a time.** To show a list item by item without a `#+PAUSE` after each one,
+turn on `step_lists` in `setup`, or put `#+STARTUP: steplists` at the top of one file
 (`nosteplists` turns it off there): the first item shows with the text before it, and each of the
 others, with its sub-items, is a step.
 
 **Keeping time.** `#+DURATION: 30` (minutes, or `1:30`) makes the footer's clock read
 `12:30 / 30:00`. It takes the warning color when the time is up or when more of it has gone than
 of the slides.
-
-**Description lists and rules.** `- latency :: time from request to response` shows its term in
-color with a dash for the `::`, and a line of five dashes, `-----`, is drawn across the slide.
-
-**Headlines.** Below the slide's title, a `TODO` or `DONE` keyword, a `[#A]` priority and the
-`:tags:` each get a color.
 
 ### Tables
 
@@ -368,7 +358,7 @@ Read [[https://orgmode.org/manual/][the Org manual]]; water is H_{2}O and \alpha
 
 A link shows its description (or its address, when it has none) underlined in a link color, with
 the target and brackets hidden; lines break by what shows. It is for the audience to read, not to
-click. Org's entities, such as `\alpha`, `\to`, `\leq` and `\infty` (99 in all), are drawn as the
+click. Org's entities, such as `\alpha`, `\to`, `\leq` and `\infty` (it knows 99), are drawn as the
 symbol, and a script in braces as small digits, signs and letters. Text in `~code~` or `=verbatim=`
 is never changed, and neither is `snake_case`.
 
@@ -384,6 +374,7 @@ in the file are slides, in place. With `src lang`, `example` or `quote` the file
 block, and `:lines "5-10"` takes lines 5 to 9, as in Org. Paths are relative to the file that names
 them, includes nest up to five deep, and a missing file or a loop shows a line saying so. Slides
 are rebuilt when the deck is saved, not an included file.
+
 ### Code that runs on the slide
 
 `Tab` goes to a block and `r` runs it. A turning mark shows it is running, then the output lands in
@@ -406,6 +397,7 @@ separated by `;` are shown one per step, so `n` walks through the code. Org igno
 argument.
 
 ![A code panel with its second and third lines bright and the others dimmed, and three step dots in the footer](docs/shots/slide-lines.png)
+
 ### Math, in a line and on its own
 
 <table>
@@ -529,13 +521,8 @@ new colors, and `highlights` overrides any of them.
 
 ### And the small things
 
-- `o` picks a slide by its title, `5G` jumps to slide 5, `e` leaves to edit the slide you are on.
 - The cursor stays out of sight until you move it.
-- Quotes get a bar, lists get bullets, and `*emphasis*` shows without its markers.
-- `COMMENT` and `:noexport:` headlines, and `#+begin_comment` blocks, stay out of the deck.
-- `#+begin_center` puts its lines in the middle of the slide.
 - Your file is never modified: the slides are drawn in buffers of their own.
-- `User` events and a `current()` function, for your statusline or your own automation.
 
 ## Commands
 
@@ -631,7 +618,7 @@ require("org-present").setup({
   math = true, -- LaTeX as pictures, or false for text
   math_scale = 1, -- display formulas and diagrams this much larger than the text, such as 1.5
   images = true, -- false: no pictures at all, titles and math as text
-  keys = {}, -- by action name, such as { run = { "r", "<CR>" } }; replaces that action's keys
+  keys = {}, -- by action name, such as { run = { "r", "<CR>" } }; replaces that action's keys (the defaults are under Keys)
   highlights = {}, -- such as { title = { bg = "#ff79c6", fg = "#282a36", bold = true } }
   runners = {}, -- how to run a block, by language
   blocks = {}, -- draw a block kind or a language your own way
