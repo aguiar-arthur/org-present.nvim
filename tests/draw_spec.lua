@@ -175,7 +175,7 @@ T.case("slide blocks", function()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present")
   local images, panels, stops =
-    require("org-present.decorate").apply(buf, ns, lines, 1, 40, "/deck")
+    require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
   T.eq("each block is a stop for Tab, at its first line inside", stops, {
     { row = 5, last = 6 },
     { row = 8, last = 9 },
@@ -249,12 +249,48 @@ T.case("slide blocks", function()
   }, { true, true })
 end)
 
+T.case("a custom block draws among the marks of the slide, in its place", function()
+  local lines = { "a *b* c", "#+begin_src mermaid", "graph", "#+end_src", "d *e* f" }
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  local ns = vim.api.nvim_create_namespace("test_custom_order")
+  local function rows()
+    return vim.tbl_map(function(mark)
+      return mark[2]
+    end, vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}))
+  end
+  local before
+  local _, panels, stops = require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/", {
+    mermaid = function()
+      before = rows()
+      return true
+    end,
+  })
+  T.eq("what comes before it is marked already when it draws", {
+    #before > 0,
+    vim.tbl_filter(function(row)
+      return row ~= 0
+    end, before),
+  }, { true, {} })
+  local after = rows()
+  T.eq("what comes after is marked too", vim.tbl_contains(after, 4), true)
+  T.eq("and the block it drew itself is left as it drew it", {
+    vim.tbl_contains(after, 1),
+    vim.tbl_contains(after, 2),
+    vim.tbl_contains(after, 3),
+  }, { false, false, false })
+  T.eq("it is no panel, and Tab stops at all of it", { panels, stops }, {
+    {},
+    { { row = 2, last = 4 } },
+  })
+end)
+
 T.case("present custom blocks", function()
   local lines = { "#+begin_src mermaid", "graph", "#+end_src", "#+begin_src lua", "x", "#+end_src" }
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local seen
-  local _, panels = require("org-present.decorate").apply(
+  local _, panels = require("org-present.extmarks").apply(
     buf,
     vim.api.nvim_create_namespace("test_custom"),
     lines,
@@ -416,7 +452,7 @@ T.case("a table's alignment row is concealed", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present_cookies")
-  require("org-present.decorate").apply(buf, ns, lines, 1, 40, "/deck")
+  require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
   local marks = {}
   for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
     marks[m[2] + 1] = vim.list_extend(marks[m[2] + 1] or {}, { m[4] })
@@ -439,7 +475,7 @@ local function marks_of(lines, width)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present_marks")
-  require("org-present.decorate").apply(buf, ns, lines, 1, width or 40, "/deck")
+  require("org-present.extmarks").apply(buf, ns, lines, 1, width or 40, "/deck")
   local rows = {}
   for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
     local d = m[4]
@@ -593,7 +629,7 @@ T.case("centered blocks", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present_center")
-  require("org-present.decorate").apply(buf, ns, lines, 1, 40, "/deck")
+  require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
   local function detail(row, field)
     local range = vim.api.nvim_buf_get_extmarks(buf, ns, { row - 1, 0 }, { row - 1, -1 }, {
       details = true,

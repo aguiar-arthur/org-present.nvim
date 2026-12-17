@@ -38,7 +38,9 @@ lua/org-present/prefetch.lua  make the pictures of every slide ahead of time
 
 What a slide is drawn with:
 lua/org-present/page.lua    the rows of a slide, title and step, from the room it has; no window
-lua/org-present/decorate.lua  blocks, quotes, headings, lists, tables and emphasis on the slide
+lua/org-present/decorate.lua  how blocks, quotes, headings, lists, tables and emphasis are dressed:
+                            the marks of each row, planned; pure
+lua/org-present/extmarks.lua  puts that plan in the slide's buffer, and calls the `blocks` option
 lua/org-present/formulas.lua  formulas and diagrams: their stand-ins in the text, and pictures
 lua/org-present/titles.lua  large titles and headings as pictures
 lua/org-present/outputs.lua what is drawn under a code block, ours and other plugins'
@@ -94,7 +96,7 @@ docs/                       diagrams/ are LaTeX templates the README offers, wit
    show pictures). Never require nvim-orgmode's parser.
 3. **Loading a module runs nothing.** Work starts in `setup()` or `:OrgPresent`.
 4. **Pure logic stays pure.** Parsing (`slides.lua`, `include.lua`, `blocks.lua`), layout
-   (`draw.lua`), `markup.lua`, `latex.lua`, `lettering.lua` and `colors.lua` take values and return values, no window or buffer state and no
+   (`draw.lua`), `markup.lua`, `latex.lua`, `lettering.lua`, `decorate.lua` and `colors.lua` take values and return values, no window or buffer state and no
    file read but through a function they are given, so unit tests can call them. `page.lua` needs
    no window either, only the room it has; with a pen it asks the picture queue for what it draws.
 5. **Colors come from the color scheme.** No hard-coded colors; derive them in `colors.lua` and

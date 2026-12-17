@@ -1,5 +1,6 @@
--- Dresses a slide's text in the buffer, with virtual text and highlights:
--- blocks, quotes, headings, lists, tables and emphasis, one function each.
+-- How a slide's text is dressed, with virtual text and highlights: blocks,
+-- quotes, headings, lists, tables and emphasis, one function each. This only
+-- plans it, row by row; extmarks.lua puts the plan in a buffer.
 
 local blocks = require("org-present.blocks")
 local draw = require("org-present.draw")
@@ -15,13 +16,19 @@ local boxes = { [" "] = { "☐", "OrgPresentUncheck" }, ["-"] = { "◐", "OrgPre
 boxes.x = { "✔", "OrgPresentCheck" }
 boxes.X = boxes.x
 
--- The buffer being drawn in. Rows count from 1, as in `lines`.
+-- The marks of one part of the slide, in the order they are put. Rows count
+-- from 1, as in `lines`.
 local Canvas = {}
 Canvas.__index = Canvas
 
+---@param lines string[]
+local function canvas_of(lines)
+  return setmetatable({ lines = lines, marks = {} }, Canvas)
+end
+
 function Canvas:mark(i, col, opts)
   opts.priority = 150
-  vim.api.nvim_buf_set_extmark(self.buf, self.ns, i - 1, col, opts)
+  self.marks[#self.marks + 1] = { i, col, opts }
 end
 
 function Canvas:hide(i, col, last)
@@ -281,113 +288,95 @@ local function grid(canvas, from, to, width)
   end
 end
 
--- What a slide is dressed with, and what is found as it is.
----@class OrgPresentDress
----@field canvas table where marks go
----@field buf integer
----@field ns integer
+---@class OrgPresentMark
+---@field [1] integer the row, counted from 1
+---@field [2] integer the column
+---@field [3] table the extmark's options
+
+-- One thing in the slide's text and how it is dressed.
+---@class OrgPresentStep
+---@field marks OrgPresentMark[]
+---@field stop? { row: integer, last: integer } where Tab goes
+---@field panel? { from: integer, to: integer, w: integer, lang: string } the code block it is
+---@field image? { row: integer, path: string, width: integer } the picture it is
+---@field block? OrgPresentRegion the block, which the `blocks` option may draw itself instead
+---@field claimed? { row: integer, last: integer } where Tab goes when it does
+
+---@class OrgPresentPlan
 ---@field lines string[]
----@field width integer
----@field custom? table<string, fun(block: OrgPresentBlock): boolean?>
----@field widths table<integer, integer>
----@field panels { from: integer, to: integer, w: integer, lang: string }[]
----@field stops { row: integer, last: integer }[]
+---@field width integer columns the slide can use
+---@field steps OrgPresentStep[] in the order of the slide
 
--- Whether the `blocks` option drew the block itself.
----@param dress OrgPresentDress
+-- A block: the way its kind is drawn, and where Tab stops in it.
 ---@param region OrgPresentRegion
-local function own(dress, region)
-  local draw_own = (dress.custom or {})[region.lang ~= "" and region.lang or region.kind]
-  return draw_own
-    and draw_own({
-      buf = dress.buf,
-      ns = dress.ns,
-      from = region.from,
-      to = region.to,
-      lines = dress.lines,
-      width = dress.width,
-      kind = region.kind,
-      lang = region.lang,
-    })
-end
-
--- A block drawn: the way its kind is drawn, and where Tab stops in it.
----@param dress OrgPresentDress
----@param region OrgPresentRegion
-local function block(dress, region)
-  local canvas, stops = dress.canvas, dress.stops
+---@return OrgPresentStep
+local function block(lines, width, widths, region)
+  local canvas = canvas_of(lines)
   local from, to, kind = region.from, region.to, region.kind
-  if own(dress, region) then
-    stops[#stops + 1] = { row = from, last = to }
-    return
-  end
-  stops[#stops + 1] = { row = math.min(from + 1, to), last = to }
+  local step = {
+    marks = canvas.marks,
+    block = region,
+    claimed = { row = from, last = to },
+    stop = { row = math.min(from + 1, to), last = to },
+  }
   if kind == "quote" then
     quote(canvas, from, to)
   elseif kind == "center" then
-    center(canvas, from, to, dress.width - 2)
+    center(canvas, from, to, width - 2)
   else
     local named = (kind == "math" or kind == "diagram") and kind or ""
     local label = kind == "src" and region.lang or named
     local lit = region.hl and blocks.focus(blocks.groups(region.hl)[1] or "")
-    dress.panels[#dress.panels + 1] =
-      panel(canvas, from, to, label, dress.width, dress.widths[from], lit)
+    step.panel = panel(canvas, from, to, label, width, widths[from], lit)
   end
+  return step
 end
 
+---@param lines string[]
 ---@param first integer the row the slide's text starts at
 ---@param width integer columns the slide can use
 ---@param dir string the deck's folder, for picture links
----@param custom? table<string, fun(block: OrgPresentBlock): boolean?> the `blocks` option
 ---@param widths? table<integer, integer> a least width for the panel starting at a row
 ---@param regions? OrgPresentRegion[] the blocks in the lines
----@return { row: integer, path: string, width: integer }[] images
----@return { from: integer, to: integer, w: integer, lang: string }[] panels
----@return { row: integer, last: integer }[] stops where Tab goes
-function M.apply(buf, ns, lines, first, width, dir, custom, widths, regions)
-  local canvas = setmetatable({ buf = buf, ns = ns, lines = lines }, Canvas)
+---@return OrgPresentPlan
+function M.plan(lines, first, width, dir, widths, regions)
   local starts = {}
   for _, region in ipairs(regions or blocks.regions(lines)) do
     if not region.open then
       starts[region.from] = region
     end
   end
-  local images = {}
-  local dress = {
-    canvas = canvas,
-    buf = buf,
-    ns = ns,
-    lines = lines,
-    width = width,
-    custom = custom,
-    widths = widths or {},
-    panels = {},
-    stops = {},
-  }
-  local stops = dress.stops
-
+  widths = widths or {}
+  local steps = {}
   local i = first
   while i <= #lines do
     local region = starts[i]
     local image = not region and draw.image(lines[i], dir)
     local last = not region and not image and table_end(lines, i)
     if region then
-      block(dress, region)
+      steps[#steps + 1] = block(lines, width, widths, region)
       i = region.to
     elseif image then
+      local canvas = canvas_of(lines)
       canvas:hide(i, 0, #lines[i])
-      images[#images + 1] = { row = i, path = image, width = #lines[i] }
-      stops[#stops + 1] = { row = i, last = i }
+      steps[#steps + 1] = {
+        marks = canvas.marks,
+        image = { row = i, path = image, width = #lines[i] },
+        stop = { row = i, last = i },
+      }
     elseif last then
-      stops[#stops + 1] = { row = i, last = last }
+      local canvas = canvas_of(lines)
       grid(canvas, i, last, width - 2)
+      steps[#steps + 1] = { marks = canvas.marks, stop = { row = i, last = last } }
       i = last
     else
+      local canvas = canvas_of(lines)
       text(canvas, i, width - 2)
+      steps[#steps + 1] = { marks = canvas.marks }
     end
     i = i + 1
   end
-  return images, dress.panels, dress.stops
+  return { lines = lines, width = width, steps = steps }
 end
 
 return M

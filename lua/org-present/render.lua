@@ -3,7 +3,7 @@
 
 local cache = require("org-present.cache")
 local cursor = require("org-present.cursor")
-local decorate = require("org-present.decorate")
+local extmarks = require("org-present.extmarks")
 local draw = require("org-present.draw")
 local formulas = require("org-present.formulas")
 local outputs = require("org-present.outputs")
@@ -91,7 +91,7 @@ end
 local function dress(state, page, first, width, pen, redraw)
   local buf, win, lines = state.win.buf, state.win.win, page.lines
   local images
-  images, state.view.panels, state.view.stops = decorate.apply(
+  images, state.view.panels, state.view.stops = extmarks.apply(
     buf,
     ns,
     lines,
