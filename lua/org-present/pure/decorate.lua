@@ -2,10 +2,10 @@
 -- quotes, headings, lists, tables and emphasis, one function each. This only
 -- plans it, row by row; extmarks.lua puts the plan in a buffer.
 
-local blocks = require("org-present.blocks")
-local draw = require("org-present.draw")
-local markup = require("org-present.markup")
-local slides = require("org-present.slides")
+local blocks = require("org-present.pure.blocks")
+local draw = require("org-present.pure.draw")
+local markup = require("org-present.pure.markup")
+local slides = require("org-present.pure.slides")
 
 local M = {}
 

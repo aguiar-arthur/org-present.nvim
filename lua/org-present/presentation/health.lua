@@ -2,7 +2,7 @@
 -- what is not. Nothing here is required: a missing program only turns a
 -- picture into text.
 
-local images = require("org-present.images")
+local images = require("org-present.machine.images")
 
 local M = {}
 
@@ -30,7 +30,7 @@ local function real()
       return pcall(require, name)
     end,
     font = function()
-      return require("org-present.inscribe").font("")
+      return require("org-present.machine.inscribe").font("")
     end,
   }
 end

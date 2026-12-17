@@ -1,7 +1,7 @@
 local T = require("helpers")
 
 T.case("pictures made a few at a time, the slide's first", function()
-  local cache = require("org-present.cache")
+  local cache = require("org-present.machine.cache")
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
   vim.wait(5000, function()
@@ -47,7 +47,7 @@ end)
 
 -- A job that never finishes would hold one of the few places for good.
 T.case("the queue keeps going when a job goes wrong", function()
-  local cache = require("org-present.cache")
+  local cache = require("org-present.machine.cache")
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
   vim.wait(5000, function()
@@ -104,7 +104,7 @@ T.case("the queue keeps going when a job goes wrong", function()
 end)
 
 T.case("clearing the cache while pictures are being made", function()
-  local cache = require("org-present.cache")
+  local cache = require("org-present.machine.cache")
   local dir = vim.fn.tempname()
   T.stub(vim.fn, "stdpath", function()
     return dir
@@ -149,7 +149,7 @@ T.case("clearing the cache while pictures are being made", function()
 end)
 
 T.case("pictures made ahead of time can be forgotten", function()
-  local cache = require("org-present.cache")
+  local cache = require("org-present.machine.cache")
   vim.wait(5000, function()
     return cache.pending() == 0
   end)

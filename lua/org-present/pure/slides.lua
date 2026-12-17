@@ -1,6 +1,6 @@
-local blocks = require("org-present.blocks")
-local include = require("org-present.include")
-local markup = require("org-present.markup")
+local blocks = require("org-present.pure.blocks")
+local include = require("org-present.pure.include")
+local markup = require("org-present.pure.markup")
 
 local M = {}
 

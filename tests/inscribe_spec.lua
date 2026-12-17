@@ -1,8 +1,8 @@
 local T = require("helpers")
 
 T.case("large titles made as pictures", function()
-  local lettering = require("org-present.lettering")
-  local inscribe = require("org-present.inscribe")
+  local lettering = require("org-present.pure.lettering")
+  local inscribe = require("org-present.machine.inscribe")
   local cell = { width = 16, height = 36, scale = 2 }
   local spec = {
     text = "How it works",
@@ -63,13 +63,13 @@ T.case("large titles made as pictures", function()
   inscribe.get(broken)
   T.eq("and not tried again", calls, 2)
   T.eq("clearing the cache removes its pictures", inscribe.clear(), 1)
-  T.eq("and the folder", vim.uv.fs_stat(require("org-present.cache").dir()), nil)
+  T.eq("and the folder", vim.uv.fs_stat(require("org-present.machine.cache").dir()), nil)
   inscribe.get(broken)
   T.eq("and forgets what failed, to try it again", calls, 3)
 end)
 
 T.case("the font for large titles", function()
-  local inscribe = require("org-present.inscribe")
+  local inscribe = require("org-present.machine.inscribe")
   local file = vim.fn.tempname() .. ".ttf"
   vim.fn.writefile({ "font" }, file)
   local asked = {}

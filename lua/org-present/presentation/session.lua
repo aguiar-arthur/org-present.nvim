@@ -1,16 +1,16 @@
 -- A presentation, from :OrgPresent to its end: what it holds, its window and
 -- what it watches.
 
-local actions = require("org-present.actions")
-local highlights = require("org-present.highlights")
-local cursor = require("org-present.cursor")
-local files = require("org-present.files")
-local outputs = require("org-present.outputs")
-local prefetch = require("org-present.prefetch")
-local render = require("org-present.render")
-local slides = require("org-present.slides")
-local ui = require("org-present.ui")
-local window = require("org-present.window")
+local actions = require("org-present.presentation.actions")
+local highlights = require("org-present.screen.highlights")
+local cursor = require("org-present.screen.cursor")
+local files = require("org-present.machine.files")
+local outputs = require("org-present.screen.outputs")
+local prefetch = require("org-present.screen.prefetch")
+local render = require("org-present.screen.render")
+local slides = require("org-present.pure.slides")
+local ui = require("org-present.screen.ui")
+local window = require("org-present.screen.window")
 
 local M = {}
 

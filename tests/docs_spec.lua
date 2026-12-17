@@ -6,7 +6,7 @@ T.case("what the recording script asks of the plugin exists", function()
   local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
   local script = table.concat(vim.fn.readfile(root .. "/docs/record-ghostty.sh"), "\n")
   local seen = 0
-  for module, name in script:gmatch('require%(\\"org%-present%.([%w_]+)\\"%)%.([%w_]+)') do
+  for module, name in script:gmatch('require%(\\"org%-present%.([%w_]+%.[%w_]+)\\"%)%.([%w_]+)') do
     seen = seen + 1
     local loaded = require("org-present." .. module)
     T.eq(("org-present.%s.%s is still there"):format(module, name), type(loaded[name]), "function")

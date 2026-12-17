@@ -12,7 +12,7 @@ color scheme. It parses the `.org` text itself; nvim-orgmode and snacks.nvim are
 | [README.md](README.md) | What users see: install, features, pictures, configure, FAQ |
 | [doc/org-present.txt](doc/org-present.txt) | The reference: keys, slide syntax, runners, setup, colors, events |
 | [COOKBOOK.md](COOKBOOK.md) | How to write slides: an example to copy for each thing a deck can do |
-| `lua/org-present/config.lua` | The option types (`OrgPresentConfig`) and defaults |
+| `lua/org-present/pure/config.lua` | The option types (`OrgPresentConfig`) and defaults |
 
 ## Commands
 
@@ -27,58 +27,59 @@ stylua .    # format
 ```text
 plugin/org-present.lua      defines :OrgPresent; nothing else runs at startup
 
-Four layers. A module requires modules of its own layer or of the ones below, and
+Four layers, a folder each under lua/org-present/; a module's layer is its folder, and only
+init.lua stays at the top. A module requires modules of its own layer or of the ones below, and
 tests/layers_spec.lua holds that, and the rest of what is said of each layer here.
 
 1. Pure: values in, values out. No window, buffer, highlight, process, file or timer.
-lua/org-present/config.lua  option types, defaults, actions, merge() with validation
-lua/org-present/slides.lua  parse an Org buffer into slides: title, body, steps, notes
-lua/org-present/include.lua `#+INCLUDE:` lines replaced by the files; a file is read through a
+pure/config.lua             option types, defaults, actions, merge() with validation
+pure/slides.lua             parse an Org buffer into slides: title, body, steps, notes
+pure/include.lua            `#+INCLUDE:` lines replaced by the files; a file is read through a
                             function the caller gives, so tests need no disk
-lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the fences
-lua/org-present/markup.lua  Org emphasis spans (*bold*, /italic/, =verbatim=, …), `#+KEY:` lines
-lua/org-present/draw.lua    layout: wrap, bands, footer, output rows, what a command printed as
+pure/blocks.lua             where `#+begin_` blocks are; nothing else reads the fences
+pure/markup.lua             Org emphasis spans (*bold*, /italic/, =verbatim=, …), `#+KEY:` lines
+pure/draw.lua               layout: wrap, bands, footer, output rows, what a command printed as
                             rows, picture links
-lua/org-present/decorate.lua  how blocks, quotes, headings, lists, tables and emphasis are dressed:
+pure/decorate.lua           how blocks, quotes, headings, lists, tables and emphasis are dressed:
                             the marks of each row, planned
-lua/org-present/latex.lua   LaTeX math and diagrams in a slide's text: find them, or write a
+pure/latex.lua              LaTeX math and diagrams in a slide's text: find them, or write a
                             formula as text
-lua/org-present/lettering.lua  large titles: the magick command of a text and its size
-lua/org-present/colors.lua  the palette worked out from the color scheme's colors, a lookup the
+pure/lettering.lua          large titles: the magick command of a text and its size
+pure/colors.lua             the palette worked out from the color scheme's colors, a lookup the
                             caller gives
 
 2. Machine: what this computer does, files, programs and the terminal. No buffer or window.
-lua/org-present/files.lua   reads a file from disk: what the session gives `include.lua` to read
+machine/files.lua           reads a file from disk: what the session gives `include.lua` to read
                             with
-lua/org-present/run.lua     built-in runners per language, run a src block with a timeout
-lua/org-present/cache.lua   where pictures are kept, and the queue that makes them, a few at a
+machine/run.lua             built-in runners per language, run a src block with a timeout
+machine/cache.lua           where pictures are kept, and the queue that makes them, a few at a
                             time, the ones a slide waits for first
-lua/org-present/images.lua  whether pictures can be made and shown here, and why not; a cell's size
-lua/org-present/inscribe.lua  large titles: the font, the cached picture, magick drawing it
-lua/org-present/typeset.lua draw a formula or a diagram as a picture: LaTeX, then magick
+machine/images.lua          whether pictures can be made and shown here, and why not; a cell's size
+machine/inscribe.lua        large titles: the font, the cached picture, magick drawing it
+machine/typeset.lua         draw a formula or a diagram as a picture: LaTeX, then magick
 
 3. Screen: buffers, windows, highlights and pictures.
-lua/org-present/window.lua  floating window with backdrop, resize and close handling
-lua/org-present/cursor.lua  hides the cursor on a slide until the presenter moves it
-lua/org-present/ui.lua      hiding the editor's lines, the keys popup, the speaker notes
-lua/org-present/highlights.lua  sets the highlight groups from the palette, again on ColorScheme
-lua/org-present/extmarks.lua  puts decorate's plan in the slide's buffer, and calls the `blocks`
+screen/window.lua           floating window with backdrop, resize and close handling
+screen/cursor.lua           hides the cursor on a slide until the presenter moves it
+screen/ui.lua               hiding the editor's lines, the keys popup, the speaker notes
+screen/highlights.lua       sets the highlight groups from the palette, again on ColorScheme
+screen/extmarks.lua         puts decorate's plan in the slide's buffer, and calls the `blocks`
                             option
-lua/org-present/outputs.lua what is drawn under a code block, ours and other plugins'
-lua/org-present/pictures.lua  place pictures with snacks.nvim: centering, loading, labels
-lua/org-present/titles.lua  large titles and headings as pictures
-lua/org-present/formulas.lua  formulas and diagrams: their stand-ins in the text, and pictures
-lua/org-present/page.lua    the rows of a slide, title and step, from the room it has; no window
-lua/org-present/render.lua  draw the current slide and its footer; go to a slide
-lua/org-present/prefetch.lua  make the pictures of every slide ahead of time
+screen/outputs.lua          what is drawn under a code block, ours and other plugins'
+screen/pictures.lua         place pictures with snacks.nvim: centering, loading, labels
+screen/titles.lua           large titles and headings as pictures
+screen/formulas.lua         formulas and diagrams: their stand-ins in the text, and pictures
+screen/page.lua             the rows of a slide, title and step, from the room it has; no window
+screen/render.lua           draw the current slide and its footer; go to a slide
+screen/prefetch.lua         make the pictures of every slide ahead of time
 
 4. Presentation: one from start to end, what its keys do, what is told of it.
-lua/org-present/session.lua one presentation: its state, window and autocmds, start to end;
+presentation/session.lua    one presentation: its state, window and autocmds, start to end;
                             current() is the one going on
-lua/org-present/actions.lua what each key does
-lua/org-present/exec.lua    run the block under the cursor, with a turning mark
-lua/org-present/health.lua  :checkhealth org-present; the environment is passed in, so tests fake it
-lua/org-present/init.lua    setup(), start(), current(), run(), clear_cache()
+presentation/actions.lua    what each key does
+presentation/exec.lua       run the block under the cursor, with a turning mark
+presentation/health.lua     :checkhealth org-present; the environment is passed in, so tests fake it
+init.lua                    setup(), start(), current(), run(), clear_cache()
 
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
@@ -108,8 +109,8 @@ docs/                       dependencies.md is the full list of what the plugin 
    own layer or of the ones below, with no cycle. The pure layer takes values and returns values:
    no window, buffer or highlight, no process, file or timer, and a file is read only through a
    function the caller gives, so unit tests can call it. The machine layer touches no buffer or
-   window. A new module goes in the table of `tests/layers_spec.lua`, which holds all of this. Where
-   one module does both a pure thing and an effect, split it: the pure half keeps the name.
+   window. A new module goes in the folder of its layer, and `tests/layers_spec.lua` holds all of this.
+   Where one module does both a pure thing and an effect, split it: the pure half keeps the name.
 5. **Colors come from the color scheme.** No hard-coded colors; derive them in `colors.lua` and
    let users override through `highlights`. Every group is linked or derived, and re-applied on
    `ColorScheme`.
@@ -186,9 +187,12 @@ added with `--cmd 'set rtp^=…'`: load the working copy through `package.preloa
 
 ```lua
 local dev = vim.fn.expand("~/dev/org-present.nvim/lua/org-present/")
-for _, file in ipairs(vim.fn.readdir(dev)) do
-  local name = file:gsub("%.lua$", "")
-  package.preload[name == "init" and "org-present" or "org-present." .. name] = loadfile(dev .. file)
+package.preload["org-present"] = loadfile(dev .. "init.lua")
+for _, layer in ipairs({ "pure", "machine", "screen", "presentation" }) do
+  for _, file in ipairs(vim.fn.readdir(dev .. layer)) do
+    local name = file:gsub("%.lua$", "")
+    package.preload["org-present." .. layer .. "." .. name] = loadfile(dev .. layer .. "/" .. file)
+  end
 end
 ```
 

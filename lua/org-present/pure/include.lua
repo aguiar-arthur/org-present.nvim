@@ -2,8 +2,8 @@
 -- through the function the caller gives (files.lua reads from disk), so this
 -- touches nothing itself.
 
-local blocks = require("org-present.blocks")
-local markup = require("org-present.markup")
+local blocks = require("org-present.pure.blocks")
+local markup = require("org-present.pure.markup")
 
 local keyword = markup.keyword
 

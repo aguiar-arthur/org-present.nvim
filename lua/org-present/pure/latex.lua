@@ -3,7 +3,7 @@
 -- have a Unicode character written with it. Pure: it draws nothing; typeset.lua
 -- makes the pictures.
 
-local markup = require("org-present.markup")
+local markup = require("org-present.pure.markup")
 
 local M = {}
 

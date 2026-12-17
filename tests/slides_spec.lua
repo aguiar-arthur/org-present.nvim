@@ -1,7 +1,7 @@
 local T = require("helpers")
 
 T.case("slides", function()
-  local parse = require("org-present.slides").parse
+  local parse = require("org-present.pure.slides").parse
   local slides, deck = parse({
     "#+TITLE: The deck",
     "#+AUTHOR: Me",
@@ -74,7 +74,7 @@ T.case("slides", function()
 end)
 
 T.case("slide titles from headlines", function()
-  local title = require("org-present.slides").title
+  local title = require("org-present.pure.slides").title
   T.eq(
     "a TODO keyword, priority and cookie are left out",
     title("TODO [#A] Ship it [1/3]"),
@@ -87,13 +87,13 @@ T.case("slide titles from headlines", function()
   T.eq("emphasis keeps its words", title("The *bold* /move/"), "The bold move")
   T.eq(
     "a TODO COMMENT headline is left out",
-    #require("org-present.slides").parse({ "* TODO COMMENT draft", "x" }),
+    #require("org-present.pure.slides").parse({ "* TODO COMMENT draft", "x" }),
     0
   )
 end)
 
 T.case("emphasis", function()
-  local markup = require("org-present.markup")
+  local markup = require("org-present.pure.markup")
   local function kinds(line)
     return vim.tbl_map(function(span)
       return line:sub(span.first, span.last) .. ":" .. span.kind
@@ -112,7 +112,7 @@ T.case("emphasis", function()
 end)
 
 T.case("block fences", function()
-  local blocks = require("org-present.blocks")
+  local blocks = require("org-present.pure.blocks")
   local lines = {
     "text",
     "#+BEGIN_SRC Lua",
@@ -125,7 +125,7 @@ T.case("block fences", function()
     { from = 2, to = 4, kind = "src", lang = "lua" },
     { from = 5, to = 6, kind = "quote", lang = "", open = true },
   })
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   local rows, regions =
     draw.reflow({ "one two three", "#+begin_src", "one two three", "#+end_src" }, 7)
   T.eq("wrapping leaves blocks as written, and says where they went", { rows, regions }, {
@@ -135,7 +135,7 @@ T.case("block fences", function()
 end)
 
 T.case("comment blocks", function()
-  local slides = require("org-present.slides").parse({
+  local slides = require("org-present.pure.slides").parse({
     "* One",
     "before",
     "#+begin_comment",
@@ -155,7 +155,7 @@ T.case("comment blocks", function()
 end)
 
 T.case("links", function()
-  local markup = require("org-present.markup")
+  local markup = require("org-present.pure.markup")
   local line = "see [[https://a.org/x_y_z][the *docs*]] and [[https://b.org]] or [[broken"
   local found = markup.links(line)
   T.eq("a link with a description and one without are found, a broken one is not", #found, 2)
@@ -178,7 +178,7 @@ T.case("links", function()
 end)
 
 T.case("symbols", function()
-  local markup = require("org-present.markup")
+  local markup = require("org-present.pure.markup")
   T.eq(
     "entities, braced scripts and a trailing line break are written as what they stand for",
     markup.pretty("H_{2}O costs \\alpha\\to\\beta, E=mc^{2}, x_{i+1} \\\\"),
@@ -201,7 +201,7 @@ T.case("symbols", function()
 end)
 
 T.case("a step for each list item", function()
-  local slides = require("org-present.slides")
+  local slides = require("org-present.pure.slides")
   local rows = { "intro", "- a", "- b", "  - nested", "- c", "after" }
   T.eq("without the option a list is one step", #slides.steps(rows), 1)
   T.eq(
@@ -280,7 +280,7 @@ T.case("a step for each list item", function()
 end)
 
 T.case("lit lines of a block", function()
-  local blocks = require("org-present.blocks")
+  local blocks = require("org-present.pure.blocks")
   local regions = blocks.regions({
     "#+begin_src lua :hl 1,3-4;6",
     "x",
@@ -299,7 +299,7 @@ T.case("lit lines of a block", function()
   })
   T.eq("what is not a number is ignored", blocks.focus("a,2,x-3,"), { [2] = true })
 
-  local slides = require("org-present.slides")
+  local slides = require("org-present.pure.slides")
   local steps = slides.steps({
     "intro",
     "#+begin_src lua :hl 1;2-3",
@@ -334,7 +334,7 @@ T.case("lit lines of a block", function()
 end)
 
 T.case("duration", function()
-  local duration = require("org-present.slides").duration
+  local duration = require("org-present.pure.slides").duration
   T.eq("a number is minutes", duration({ "#+DURATION: 30" }), 1800)
   T.eq(
     "with a unit",
@@ -351,7 +351,7 @@ T.case("duration", function()
 end)
 
 T.case("#+INCLUDE", function()
-  local slides = require("org-present.slides")
+  local slides = require("org-present.pure.slides")
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir .. "/parts/deeper", "p")
   vim.fn.writefile({ "* Included", "text from a file" }, dir .. "/parts/part.org")
@@ -361,7 +361,7 @@ T.case("#+INCLUDE", function()
   vim.fn.writefile({ '#+INCLUDE: "loop.org"' }, dir .. "/loop.org")
 
   local function parse(lines)
-    return slides.parse(lines, 1, { dir = dir, read = require("org-present.files").lines })
+    return slides.parse(lines, 1, { dir = dir, read = require("org-present.machine.files").lines })
   end
   local deck = parse({
     "* One",
@@ -458,7 +458,7 @@ T.case("#+INCLUDE", function()
 end)
 
 T.case("what a block holds", function()
-  local slides = require("org-present.slides")
+  local slides = require("org-present.pure.slides")
   T.eq(
     "keywords and drawers inside a block are shown, outside they are not",
     slides.parse({
@@ -479,8 +479,8 @@ T.case("what a block holds", function()
 end)
 
 T.case("a line escaped with a comma", function()
-  local slides = require("org-present.slides")
-  local blocks = require("org-present.blocks")
+  local slides = require("org-present.pure.slides")
+  local blocks = require("org-present.pure.blocks")
   local deck = {
     "* S",
     "#+begin_src org",

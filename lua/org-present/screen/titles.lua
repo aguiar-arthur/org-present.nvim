@@ -1,10 +1,10 @@
 -- Large titles and headings: text drawn as pictures, in rows of the slide.
 
-local draw = require("org-present.draw")
-local images = require("org-present.images")
-local inscribe = require("org-present.inscribe")
-local lettering = require("org-present.lettering")
-local pictures = require("org-present.pictures")
+local draw = require("org-present.pure.draw")
+local images = require("org-present.machine.images")
+local inscribe = require("org-present.machine.inscribe")
+local lettering = require("org-present.pure.lettering")
+local pictures = require("org-present.screen.pictures")
 
 local M = {}
 

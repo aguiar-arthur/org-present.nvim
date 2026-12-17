@@ -1,23 +1,11 @@
 local T = require("helpers")
 
--- Every module is in one layer, and requires only modules of its own layer or
--- the ones below. CLAUDE.md says what each layer is for.
+-- Every module is in one layer, the folder it is in, and requires only modules
+-- of its own layer or the ones below. CLAUDE.md says what each layer is for.
 local layers = {
   {
     name = "pure",
     -- Values in, values out: no editor, no process, no disk, no timers.
-    modules = {
-      "blocks",
-      "colors",
-      "config",
-      "decorate",
-      "draw",
-      "include",
-      "latex",
-      "lettering",
-      "markup",
-      "slides",
-    },
     never = {
       "vim.api.nvim_buf",
       "vim.api.nvim_win",
@@ -67,7 +55,6 @@ local layers = {
   {
     name = "machine",
     -- What this computer does: files, programs, the terminal. No buffer, window or highlight.
-    modules = { "cache", "files", "images", "inscribe", "run", "typeset" },
     never = {
       "vim.api.nvim_buf",
       "vim.api.nvim_win",
@@ -85,34 +72,39 @@ local layers = {
   {
     name = "screen",
     -- What is on the screen: buffers, windows, highlights, pictures.
-    modules = {
-      "cursor",
-      "extmarks",
-      "formulas",
-      "highlights",
-      "outputs",
-      "page",
-      "pictures",
-      "prefetch",
-      "render",
-      "titles",
-      "ui",
-      "window",
-    },
   },
   {
     name = "presentation",
     -- A presentation from start to end, what its keys do, and what is told of it.
-    modules = { "actions", "exec", "health", "init", "session" },
   },
 }
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
 local dir = root .. "/lua/org-present/"
 
+local function names_in(folder)
+  local names = vim.tbl_map(function(path)
+    return vim.fn.fnamemodify(path, ":t:r")
+  end, vim.fn.glob(folder .. "/*.lua", false, true))
+  table.sort(names)
+  return names
+end
+
+-- The layer of a module is its folder. Only init.lua stays out of one, since
+-- Neovim loads it for `require("org-present")`; it is the last layer's.
+local path_of, layer_of = {}, {}
+for _, layer in ipairs(layers) do
+  layer.modules = names_in(dir .. layer.name)
+  for _, name in ipairs(layer.modules) do
+    path_of[name], layer_of[name] = dir .. layer.name .. "/" .. name .. ".lua", layer.name
+  end
+end
+table.insert(layers[#layers].modules, "init")
+path_of.init, layer_of.init = dir .. "init.lua", layers[#layers].name
+
 local function source(name)
   local lines = {}
-  for _, line in ipairs(vim.fn.readfile(dir .. name .. ".lua")) do
+  for _, line in ipairs(vim.fn.readfile(path_of[name])) do
     if not line:match("^%s*%-%-") then
       lines[#lines + 1] = (line:gsub("%s%-%-%s.*$", ""))
     end
@@ -120,30 +112,34 @@ local function source(name)
   return table.concat(lines, "\n")
 end
 
+-- The modules a file requires, and the folder each is asked for in.
 local function requires(name)
-  local found = {}
-  for module in source(name):gmatch('require%("org%-present%.([%w_]+)"%)') do
-    found[module] = true
+  local found, folder = {}, {}
+  for layer, module in source(name):gmatch('require%("org%-present%.([%w_]+)%.([%w_]+)"%)') do
+    found[module], folder[module] = true, layer
   end
-  return found
+  return found, folder
 end
 
 T.case("every module is in one layer", function()
-  local rank, seen, repeated = {}, {}, {}
-  for i, layer in ipairs(layers) do
+  local seen, repeated = {}, {}
+  for _, layer in ipairs(layers) do
     for _, name in ipairs(layer.modules) do
       repeated[#repeated + 1] = seen[name] and name or nil
-      seen[name], rank[name] = true, i
+      seen[name] = true
     end
   end
-  local files = vim.tbl_map(function(path)
-    return vim.fn.fnamemodify(path, ":t:r")
-  end, vim.fn.glob(dir .. "*.lua", false, true))
-  table.sort(files)
-  local listed = vim.tbl_keys(seen)
-  table.sort(listed)
+  local folders = vim.tbl_filter(function(name)
+    return vim.fn.isdirectory(dir .. name) == 1
+  end, vim.fn.readdir(dir))
+  local named = vim.tbl_map(function(layer)
+    return layer.name
+  end, layers)
+  table.sort(folders)
+  table.sort(named)
   T.eq("none is in two", repeated, {})
-  T.eq("each file is in one, and each one named is a file", listed, files)
+  T.eq("a folder for each layer, and no other", folders, named)
+  T.eq("only init.lua is outside a layer's folder", names_in(dir), { "init" })
 end)
 
 T.case("a module requires its own layer or the ones below", function()
@@ -153,9 +149,13 @@ T.case("a module requires its own layer or the ones below", function()
       rank[name] = i
     end
   end
-  local up = {}
+  local up, misplaced = {}, {}
   for name, from in pairs(rank) do
-    for module in pairs(requires(name)) do
+    local found, folder = requires(name)
+    for module in pairs(found) do
+      if layer_of[module] ~= folder[module] then
+        misplaced[#misplaced + 1] = ("%s asks for %s in %s"):format(name, module, folder[module])
+      end
       if (rank[module] or 0) > from then
         up[#up + 1] = ("%s (%s) requires %s (%s)"):format(
           name,
@@ -167,6 +167,8 @@ T.case("a module requires its own layer or the ones below", function()
     end
   end
   table.sort(up)
+  table.sort(misplaced)
+  T.eq("each require names the folder its module is in", misplaced, {})
   T.eq("nothing requires upward", up, {})
 
   local state, cycle = {}, nil
@@ -180,7 +182,7 @@ T.case("a module requires its own layer or the ones below", function()
     end
     state[name] = "open"
     path[#path + 1] = name
-    for module in pairs(requires(name)) do
+    for module in pairs((requires(name))) do
       visit(module, path)
     end
     path[#path] = nil
@@ -219,7 +221,7 @@ T.case("a pure module brings only pure modules along", function()
     "  for loaded in pairs(package.loaded) do",
     '    if loaded:find("^org%-present") then package.loaded[loaded] = nil end',
     "  end",
-    '  require("org-present." .. name)',
+    '  require("org-present.pure." .. name)',
     "  local all = {}",
     "  for loaded in pairs(package.loaded) do",
     '    if loaded:find("^org%-present") then all[#all + 1] = loaded:sub(13) end',
@@ -234,7 +236,7 @@ T.case("a pure module brings only pure modules along", function()
   local brought = vim.json.decode(out.stdout)
   local allowed = {}
   for _, name in ipairs(pure) do
-    allowed[name] = true
+    allowed["pure." .. name] = true
   end
   local outside = {}
   for name, modules in pairs(brought) do

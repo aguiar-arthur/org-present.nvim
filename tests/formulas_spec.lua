@@ -3,11 +3,11 @@ local press = T.press
 
 local function math_deck(lines, opts, ready, row)
   local placements = T.snacks()
-  local typeset = require("org-present.typeset")
+  local typeset = require("org-present.machine.typeset")
   T.stub(typeset, "ready", function()
     return ready
   end)
-  T.stub(require("org-present.images"), "cell", function()
+  T.stub(require("org-present.machine.images"), "cell", function()
     return { width = 16, height = 36, scale = 2 }
   end)
   local specs = {}
@@ -197,7 +197,7 @@ T.case("a diagram on a slide", function()
     "  \\draw (0,0) -- (1,1);",
     "\\end{tikzpicture}",
   }
-  local typeset = require("org-present.typeset")
+  local typeset = require("org-present.machine.typeset")
   local asked
   T.stub(typeset, "path", function(spec)
     asked = spec

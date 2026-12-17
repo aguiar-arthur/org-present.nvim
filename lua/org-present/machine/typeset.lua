@@ -2,9 +2,9 @@
 -- shows: a formula in a line of text one row tall, a display formula as many
 -- rows as it needs. Where a picture cannot be made, latex.lua writes it as text.
 
-local cache = require("org-present.cache")
-local images = require("org-present.images")
-local latex = require("org-present.latex")
+local cache = require("org-present.machine.cache")
+local images = require("org-present.machine.images")
+local latex = require("org-present.pure.latex")
 
 local M = {}
 

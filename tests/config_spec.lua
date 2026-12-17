@@ -1,7 +1,7 @@
 local T = require("helpers")
 
 T.case("present options", function()
-  local configure = require("org-present.config")
+  local configure = require("org-present.pure.config")
   local config = configure.merge({ width = 80, keys = { next = { "j" } } })
   T.eq("an option replaces its default", config.width, 80)
   T.eq("a key list replaces only its action's", { config.keys.next, config.keys.prev }, {
@@ -46,7 +46,7 @@ T.case("present options", function()
 end)
 
 T.case("step_lists option", function()
-  local config = require("org-present.config")
+  local config = require("org-present.pure.config")
   T.eq("step_lists is off by default", config.merge().step_lists, false)
   T.eq("it can be turned on", config.merge({ step_lists = true }).step_lists, true)
   T.eq("a value that is not a boolean is refused", (pcall(config.merge, { step_lists = 1 })), false)

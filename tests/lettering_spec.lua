@@ -1,7 +1,7 @@
 local T = require("helpers")
 
 T.case("large titles", function()
-  local lettering = require("org-present.lettering")
+  local lettering = require("org-present.pure.lettering")
   local cell = { width = 16, height = 36, scale = 2 }
   local spec = {
     text = "How it works",
@@ -51,19 +51,19 @@ T.case("large titles", function()
   }, { 32, false, true })
   T.eq(
     "title_font is an option",
-    require("org-present.config").merge({ title_font = "/f.ttf" }).title_font,
+    require("org-present.pure.config").merge({ title_font = "/f.ttf" }).title_font,
     "/f.ttf"
   )
   T.eq(
     "a heading's text, without stars, keyword and tags",
-    { require("org-present.slides").heading("** TODO The *fix* :work:") },
+    { require("org-present.pure.slides").heading("** TODO The *fix* :work:") },
     { 2, "The fix" }
   )
-  T.eq("a line that is no heading", require("org-present.slides").heading("text"), nil)
+  T.eq("a line that is no heading", require("org-present.pure.slides").heading("text"), nil)
 end)
 
 T.case("the titles option", function()
-  local configure = require("org-present.config")
+  local configure = require("org-present.pure.config")
   T.eq("titles are large unless asked", configure.merge().titles, "large")
   T.eq("or text", configure.merge({ titles = "text" }).titles, "text")
   local ok, err = pcall(configure.merge, { titles = "huge" })

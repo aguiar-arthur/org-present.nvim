@@ -1,6 +1,6 @@
 local T = require("helpers")
-local slides = require("org-present.slides")
-local page = require("org-present.page")
+local slides = require("org-present.pure.slides")
+local page = require("org-present.screen.page")
 
 -- No window, no pictures: a page is made from the slide and the room it has.
 local deck = slides.parse({

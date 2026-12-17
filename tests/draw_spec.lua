@@ -2,7 +2,7 @@ local T = require("helpers")
 local footer = T.footer
 
 T.case("slide titles and the footer", function()
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   local band = draw.band({ "Hi" }, "Title", 20)
   local function text(row)
     return table.concat(vim.tbl_map(function(chunk)
@@ -100,7 +100,7 @@ T.case("slide titles and the footer", function()
 end)
 
 T.case("code output on a slide", function()
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   local rows = draw.output({ { { "hello", "Ok" } }, { { "", "Ok" } } }, 12)
   T.eq("output sits in the panel under a row of air, trailing blanks dropped", rows, {
     {
@@ -130,7 +130,7 @@ T.case("code output on a slide", function()
 end)
 
 T.case("slide images", function()
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   T.eq("what is centered gets half the room left over", draw.indent(10, 41), 15)
   T.eq("what is wider than the room starts at the edge", draw.indent(50, 40), 0)
   local image = draw.image
@@ -175,7 +175,7 @@ T.case("slide blocks", function()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present")
   local images, panels, stops =
-    require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
+    require("org-present.screen.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
   T.eq("each block is a stop for Tab, at its first line inside", stops, {
     { row = 5, last = 6 },
     { row = 8, last = 9 },
@@ -260,12 +260,13 @@ T.case("a custom block draws among the marks of the slide, in its place", functi
     end, vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}))
   end
   local before
-  local _, panels, stops = require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/", {
-    mermaid = function()
-      before = rows()
-      return true
-    end,
-  })
+  local _, panels, stops =
+    require("org-present.screen.extmarks").apply(buf, ns, lines, 1, 40, "/", {
+      mermaid = function()
+        before = rows()
+        return true
+      end,
+    })
   T.eq("what comes before it is marked already when it draws", {
     #before > 0,
     vim.tbl_filter(function(row)
@@ -290,7 +291,7 @@ T.case("present custom blocks", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local seen
-  local _, panels = require("org-present.extmarks").apply(
+  local _, panels = require("org-present.screen.extmarks").apply(
     buf,
     vim.api.nvim_create_namespace("test_custom"),
     lines,
@@ -312,7 +313,7 @@ T.case("present custom blocks", function()
 end)
 
 T.case("a table as a grid", function()
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   local function text(chunks)
     return table.concat(vim.tbl_map(function(chunk)
       return chunk[1]
@@ -452,7 +453,7 @@ T.case("a table's alignment row is concealed", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present_cookies")
-  require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
+  require("org-present.screen.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
   local marks = {}
   for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
     marks[m[2] + 1] = vim.list_extend(marks[m[2] + 1] or {}, { m[4] })
@@ -475,7 +476,7 @@ T.case("every mark of a slide's dress wins over treesitter's highlights", functi
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present_priority")
-  require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
+  require("org-present.screen.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
   local low, seen = {}, 0
   for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
     local priority = m[4].priority
@@ -495,7 +496,7 @@ local function marks_of(lines, width)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present_marks")
-  require("org-present.extmarks").apply(buf, ns, lines, 1, width or 40, "/deck")
+  require("org-present.screen.extmarks").apply(buf, ns, lines, 1, width or 40, "/deck")
   local rows = {}
   for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
     local d = m[4]
@@ -581,7 +582,7 @@ T.case("horizontal rules", function()
 end)
 
 T.case("links on a slide", function()
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   T.eq(
     "a link is a word: it is not broken at the spaces of its description",
     draw.wrap("go to [[https://orgmode.org/manual][the Org manual]] now", 18),
@@ -623,7 +624,7 @@ T.case("links on a slide", function()
 end)
 
 T.case("centered blocks", function()
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   local rows = draw.reflow({
     "#+begin_center",
     "a sentence that is far too long to stay on one line of this slide",
@@ -649,7 +650,7 @@ T.case("centered blocks", function()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   local ns = vim.api.nvim_create_namespace("test_org_present_center")
-  require("org-present.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
+  require("org-present.screen.extmarks").apply(buf, ns, lines, 1, 40, "/deck")
   local function detail(row, field)
     local range = vim.api.nvim_buf_get_extmarks(buf, ns, { row - 1, 0 }, { row - 1, -1 }, {
       details = true,
@@ -676,7 +677,7 @@ T.case("centered blocks", function()
 end)
 
 T.case("symbols on a slide", function()
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   local rows = marks_of(
     { "H_{2}O and \\alpha, ~\\alpha~ and snake_case", "see [[https://a.org/\\to][x]]" },
     60
@@ -745,7 +746,7 @@ T.case("lit lines of a code panel", function()
 end)
 
 T.case("footer with a duration", function()
-  local draw = require("org-present.draw")
+  local draw = require("org-present.pure.draw")
   local function chunks(o)
     local opts = vim.tbl_extend("force", {
       index = 2,
@@ -797,7 +798,7 @@ T.case("footer with a duration", function()
 end)
 
 T.case("what a command printed, as rows", function()
-  local result = require("org-present.draw").result
+  local result = require("org-present.pure.draw").result
   T.eq(
     "output lines, errors in their color",
     result({ code = 3, stdout = "out\n", stderr = "err\n" }),

@@ -1,5 +1,5 @@
-local blocks = require("org-present.blocks")
-local markup = require("org-present.markup")
+local blocks = require("org-present.pure.blocks")
+local markup = require("org-present.pure.markup")
 
 local M = {}
 

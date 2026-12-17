@@ -1,7 +1,7 @@
 -- Puts a slide's dress in the buffer: the marks decorate.lua planned, and, for
 -- a block the `blocks` option draws itself, what it draws.
 
-local decorate = require("org-present.decorate")
+local decorate = require("org-present.pure.decorate")
 
 local M = {}
 

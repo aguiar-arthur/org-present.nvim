@@ -318,7 +318,7 @@ end)
 
 T.case("pictures are asked for again when the window settles", function()
   local present = require("org-present")
-  local prefetch = require("org-present.prefetch")
+  local prefetch = require("org-present.screen.prefetch")
   present.setup({})
   vim.cmd.enew()
   vim.bo.filetype = "org"
@@ -345,7 +345,7 @@ end)
 
 T.case("pictures wanted before are forgotten when new ones are asked for", function()
   local present = require("org-present")
-  local cache = require("org-present.cache")
+  local cache = require("org-present.machine.cache")
   present.setup({})
   vim.cmd.enew()
   vim.bo.filetype = "org"
@@ -363,8 +363,8 @@ end)
 
 T.case("large titles made ahead of time, from the slide shown on", function()
   local present = require("org-present")
-  local inscribe = require("org-present.inscribe")
-  local images = require("org-present.images")
+  local inscribe = require("org-present.machine.inscribe")
+  local images = require("org-present.machine.images")
   T.stub(images, "ready", function()
     return true
   end)

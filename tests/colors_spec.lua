@@ -1,7 +1,7 @@
 local T = require("helpers")
 
 T.case("large title colors", function()
-  local highlights = require("org-present.highlights")
+  local highlights = require("org-present.screen.highlights")
   vim.api.nvim_set_hl(0, "OrgPresentTitle", { fg = 0x000000, bg = 0xff79c6 })
   highlights.apply({})
   T.eq(
@@ -14,7 +14,7 @@ T.case("large title colors", function()
 end)
 
 T.case("present colors from the theme", function()
-  local colors = require("org-present.colors")
+  local colors = require("org-present.pure.colors")
   T.eq("mixing halfway", colors.mix(0x000000, 0xffffff, 0.5), 0x808080)
   T.eq("a short group name", colors.group("quote_text"), "OrgPresentQuoteText")
   T.eq("a full group name stays", colors.group("OrgPresentTitle"), "OrgPresentTitle")

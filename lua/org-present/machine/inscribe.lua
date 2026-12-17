@@ -1,8 +1,8 @@
 -- Large text made into pictures: the font it is drawn in, where the picture
 -- is kept and ImageMagick drawing it. lettering.lua says how it is drawn.
 
-local cache = require("org-present.cache")
-local lettering = require("org-present.lettering")
+local cache = require("org-present.machine.cache")
+local lettering = require("org-present.pure.lettering")
 
 local M = {}
 

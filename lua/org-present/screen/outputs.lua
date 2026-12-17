@@ -1,7 +1,7 @@
 -- What is drawn under a code block: what its program printed, and what
 -- another plugin wrote there, restyled to sit in the panel.
 
-local draw = require("org-present.draw")
+local draw = require("org-present.pure.draw")
 
 local M = {}
 

@@ -1,12 +1,12 @@
 -- The plugin's public side: setup, and the presentation going on.
 
-local highlights = require("org-present.highlights")
-local configure = require("org-present.config")
-local exec = require("org-present.exec")
-local inscribe = require("org-present.inscribe")
-local prefetch = require("org-present.prefetch")
-local render = require("org-present.render")
-local session = require("org-present.session")
+local highlights = require("org-present.screen.highlights")
+local configure = require("org-present.pure.config")
+local exec = require("org-present.presentation.exec")
+local inscribe = require("org-present.machine.inscribe")
+local prefetch = require("org-present.screen.prefetch")
+local render = require("org-present.screen.render")
+local session = require("org-present.presentation.session")
 
 local M = {}
 

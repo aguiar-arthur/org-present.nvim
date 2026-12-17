@@ -108,8 +108,8 @@ end
 ---@param over? { ready?: function, get?: function }
 function T.lettering(over)
   over = over or {}
-  local inscribe = require("org-present.inscribe")
-  local images = require("org-present.images")
+  local inscribe = require("org-present.machine.inscribe")
+  local images = require("org-present.machine.images")
   T.stub(images, "ready", over.ready or function()
     return true
   end)

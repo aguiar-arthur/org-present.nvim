@@ -1,7 +1,7 @@
 -- Sets the highlight groups of a presentation from the color scheme, and
 -- again whenever it changes.
 
-local colors = require("org-present.colors")
+local colors = require("org-present.pure.colors")
 
 local M = {}
 

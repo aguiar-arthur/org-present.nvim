@@ -1,5 +1,5 @@
 local T = require("helpers")
-local images = require("org-present.images")
+local images = require("org-present.machine.images")
 
 T.case("why pictures cannot be shown", function()
   local state = images.snacks_state

@@ -1,11 +1,11 @@
 -- The formulas and diagrams of a slide: what stands for each in its text,
 -- and where its picture goes.
 
-local blocks = require("org-present.blocks")
-local images = require("org-present.images")
-local latex = require("org-present.latex")
-local pictures = require("org-present.pictures")
-local typeset = require("org-present.typeset")
+local blocks = require("org-present.pure.blocks")
+local images = require("org-present.machine.images")
+local latex = require("org-present.pure.latex")
+local pictures = require("org-present.screen.pictures")
+local typeset = require("org-present.machine.typeset")
 
 local M = {}
 

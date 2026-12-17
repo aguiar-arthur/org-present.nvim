@@ -1,7 +1,7 @@
 local T = require("helpers")
 
 T.case("present runners", function()
-  local run = require("org-present.run")
+  local run = require("org-present.machine.run")
   local result
   run.exec(run.builtin.lua, "print('a', 1)", { dir = "/", lang = "lua" }, function(r)
     result = r

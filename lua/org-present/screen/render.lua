@@ -1,16 +1,16 @@
 -- Draws the slide the presentation is on: its title, its text with blocks,
 -- formulas and pictures, and the footer.
 
-local cache = require("org-present.cache")
-local cursor = require("org-present.cursor")
-local extmarks = require("org-present.extmarks")
-local draw = require("org-present.draw")
-local formulas = require("org-present.formulas")
-local outputs = require("org-present.outputs")
-local pagelib = require("org-present.page")
-local pictures = require("org-present.pictures")
-local titles = require("org-present.titles")
-local ui = require("org-present.ui")
+local cache = require("org-present.machine.cache")
+local cursor = require("org-present.screen.cursor")
+local extmarks = require("org-present.screen.extmarks")
+local draw = require("org-present.pure.draw")
+local formulas = require("org-present.screen.formulas")
+local outputs = require("org-present.screen.outputs")
+local pagelib = require("org-present.screen.page")
+local pictures = require("org-present.screen.pictures")
+local titles = require("org-present.screen.titles")
+local ui = require("org-present.screen.ui")
 
 local M = {}
 

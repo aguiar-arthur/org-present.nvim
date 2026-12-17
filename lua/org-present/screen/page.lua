@@ -2,11 +2,11 @@
 -- a step with formulas written and long lines broken. All it is told of the
 -- window is its width and height, and what the pens can draw.
 
-local blocks = require("org-present.blocks")
-local draw = require("org-present.draw")
-local formulas = require("org-present.formulas")
-local slides = require("org-present.slides")
-local titles = require("org-present.titles")
+local blocks = require("org-present.pure.blocks")
+local draw = require("org-present.pure.draw")
+local formulas = require("org-present.screen.formulas")
+local slides = require("org-present.pure.slides")
+local titles = require("org-present.screen.titles")
 
 local M = {}
 

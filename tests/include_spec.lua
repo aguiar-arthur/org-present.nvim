@@ -1,6 +1,6 @@
 local T = require("helpers")
-local include = require("org-present.include")
-local slides = require("org-present.slides")
+local include = require("org-present.pure.include")
+local slides = require("org-present.pure.slides")
 
 -- Files that are not on the disk: a deck is read from what the test says.
 ---@param files table<string, string[]>

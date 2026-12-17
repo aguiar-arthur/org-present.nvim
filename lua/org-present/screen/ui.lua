@@ -1,8 +1,8 @@
 -- What surrounds a slide: the editor's own lines out of the way, the popup of
 -- keys and the speaker notes.
 
-local configure = require("org-present.config")
-local window = require("org-present.window")
+local configure = require("org-present.pure.config")
+local window = require("org-present.screen.window")
 
 local M = {}
 

@@ -1,11 +1,11 @@
 -- Making the pictures of every slide ahead of time, so that moving to one
 -- finds them made.
 
-local cache = require("org-present.cache")
-local formulas = require("org-present.formulas")
-local page = require("org-present.page")
-local pictures = require("org-present.pictures")
-local titles = require("org-present.titles")
+local cache = require("org-present.machine.cache")
+local formulas = require("org-present.screen.formulas")
+local page = require("org-present.screen.page")
+local pictures = require("org-present.screen.pictures")
+local titles = require("org-present.screen.titles")
 
 local M = {}
 

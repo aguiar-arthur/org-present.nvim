@@ -1,9 +1,9 @@
 -- Runs a slide's code block, with a turning mark under it until it ends.
 
-local draw = require("org-present.draw")
-local outputs = require("org-present.outputs")
-local render = require("org-present.render")
-local run = require("org-present.run")
+local draw = require("org-present.pure.draw")
+local outputs = require("org-present.screen.outputs")
+local render = require("org-present.screen.render")
+local run = require("org-present.machine.run")
 
 local M = {}
 

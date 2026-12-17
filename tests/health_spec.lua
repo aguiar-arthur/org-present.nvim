@@ -1,5 +1,5 @@
 local T = require("helpers")
-local health = require("org-present.health")
+local health = require("org-present.presentation.health")
 
 local function env(over)
   return vim.tbl_extend("force", {

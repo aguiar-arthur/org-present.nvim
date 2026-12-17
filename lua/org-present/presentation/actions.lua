@@ -1,12 +1,12 @@
 -- What each key does while presenting.
 
-local configure = require("org-present.config")
-local cursor = require("org-present.cursor")
-local exec = require("org-present.exec")
-local prefetch = require("org-present.prefetch")
-local render = require("org-present.render")
-local titles = require("org-present.titles")
-local ui = require("org-present.ui")
+local configure = require("org-present.pure.config")
+local cursor = require("org-present.screen.cursor")
+local exec = require("org-present.presentation.exec")
+local prefetch = require("org-present.screen.prefetch")
+local render = require("org-present.screen.render")
+local titles = require("org-present.screen.titles")
+local ui = require("org-present.screen.ui")
 
 local M = {}
 

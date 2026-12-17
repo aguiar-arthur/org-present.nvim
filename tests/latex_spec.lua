@@ -1,8 +1,8 @@
 local T = require("helpers")
 
 T.case("LaTeX formulas", function()
-  local latex = require("org-present.latex")
-  local typeset = require("org-present.typeset")
+  local latex = require("org-present.pure.latex")
+  local typeset = require("org-present.machine.typeset")
   local function inline(line)
     return vim.tbl_map(function(span)
       return span.tex
@@ -60,20 +60,20 @@ T.case("LaTeX formulas", function()
 
   T.eq(
     "#+STARTUP words",
-    require("org-present.slides").startup({ "#+STARTUP: overview NoLatexPreview", "* A" }),
+    require("org-present.pure.slides").startup({ "#+STARTUP: overview NoLatexPreview", "* A" }),
     { overview = true, nolatexpreview = true }
   )
-  T.eq("math is on unless asked", require("org-present.config").merge().math, true)
+  T.eq("math is on unless asked", require("org-present.pure.config").merge().math, true)
   T.eq(
     "and must be true or false",
-    pcall(require("org-present.config").merge, { math = "yes" }),
+    pcall(require("org-present.pure.config").merge, { math = "yes" }),
     false
   )
 end)
 
 T.case("diagrams", function()
-  local latex = require("org-present.latex")
-  local typeset = require("org-present.typeset")
+  local latex = require("org-present.pure.latex")
+  local typeset = require("org-present.machine.typeset")
   local rows = { "\\begin{tikzpicture}[scale=2]", "  \\draw (0,0) -- (1,1);", "\\end{tikzpicture}" }
   local last, tex, env = latex.block(rows, 1)
   T.eq("a tikzpicture is drawn like a display formula", { last, env }, { 3, "tikzpicture" })
@@ -103,7 +103,7 @@ T.case("diagrams", function()
   T.eq("a chart brings pgfplots", source:find("{pgfplots}", 1, true) ~= nil, true)
   T.eq(
     "the file's LaTeX headers, in order",
-    require("org-present.slides").latex_headers({
+    require("org-present.pure.slides").latex_headers({
       "#+TITLE: T",
       "#+LATEX_HEADER: \\usepackage{tikz-cd}",
       "* A",
@@ -114,7 +114,7 @@ T.case("diagrams", function()
 end)
 
 T.case("headers for diagrams, on a formula", function()
-  local typeset = require("org-present.typeset")
+  local typeset = require("org-present.machine.typeset")
   local source = typeset.source({
     tex = "x",
     display = true,

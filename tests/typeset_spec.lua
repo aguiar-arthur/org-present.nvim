@@ -1,7 +1,7 @@
 local T = require("helpers")
 
 T.case("typesetting formulas", function()
-  local typeset = require("org-present.typeset")
+  local typeset = require("org-present.machine.typeset")
   local cell = { width = 16, height = 36, scale = 2 }
   local spec = { tex = "E = mc^2", display = false, fg = 0xf8f8f2, cell = cell }
   local source = typeset.source(spec)
@@ -101,5 +101,5 @@ T.case("typesetting formulas", function()
     made,
     typeset.get(spec),
   }, { "magick", typeset.path(spec), typeset.path(spec) })
-  require("org-present.inscribe").clear()
+  require("org-present.machine.inscribe").clear()
 end)

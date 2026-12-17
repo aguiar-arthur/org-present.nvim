@@ -1,7 +1,7 @@
 -- Pictures on a slide, which snacks.nvim places: where they go, when they
 -- are drawn, and the label of one that cannot be shown.
 
-local draw = require("org-present.draw")
+local draw = require("org-present.pure.draw")
 
 local M = {}
 
