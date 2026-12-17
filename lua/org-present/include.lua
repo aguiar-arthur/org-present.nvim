@@ -1,6 +1,6 @@
 -- `#+INCLUDE:` lines of a deck replaced by the files they name. A file is read
--- through the function the caller gives, so nothing here touches the disk but
--- what the caller lets it.
+-- through the function the caller gives (files.lua reads from disk), so this
+-- touches nothing itself.
 
 local blocks = require("org-present.blocks")
 local markup = require("org-present.markup")
@@ -29,14 +29,6 @@ local function include_args(value)
   return path, kind and kind:lower(), arg, tonumber(from), tonumber(to)
 end
 
--- The lines of a file, or nil when it cannot be read.
----@param path string
----@return string[]?
-function M.readfile(path)
-  local ok, lines = pcall(vim.fn.readfile, path)
-  return ok and lines or nil
-end
-
 local max_depth = 5
 
 -- A deck with each `#+INCLUDE: "file"` line replaced by the file's lines: as
@@ -45,12 +37,11 @@ local max_depth = 5
 -- not there, includes itself or is nested too deep is a line saying so.
 ---@param lines string[]
 ---@param dir string the folder paths are relative to
----@param read? fun(path: string): string[]? how a file is read, `readfile` by default
+---@param read fun(path: string): string[]? how a file is read
 ---@param trail? string[] the files being included, outermost first
 ---@return string[] lines
 ---@return integer[] origin the row of `lines` each of them came from
 function M.expand(lines, dir, read, trail)
-  read = read or M.readfile
   trail = trail or {}
   local out, origin = {}, {}
   local inside = blocks.rows(blocks.regions(lines))

@@ -4,6 +4,7 @@
 local actions = require("org-present.actions")
 local highlights = require("org-present.highlights")
 local cursor = require("org-present.cursor")
+local files = require("org-present.files")
 local outputs = require("org-present.outputs")
 local prefetch = require("org-present.prefetch")
 local render = require("org-present.render")
@@ -140,6 +141,7 @@ local function watch(state, group)
       state.slides = slides.parse(saved, state.config.level, {
         step_lists = state.config.step_lists,
         dir = state.dir,
+        read = files.lines,
       })
       read(state, saved)
       if #state.slides == 0 then
@@ -184,6 +186,7 @@ function M.start(config, opts)
   local parsed, deck = slides.parse(lines, config.level, {
     step_lists = config.step_lists,
     dir = vim.fn.fnamemodify(name, ":p:h"),
+    read = files.lines,
   })
   if #parsed == 0 then
     vim.notify(

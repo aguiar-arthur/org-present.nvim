@@ -361,7 +361,7 @@ T.case("#+INCLUDE", function()
   vim.fn.writefile({ '#+INCLUDE: "loop.org"' }, dir .. "/loop.org")
 
   local function parse(lines)
-    return slides.parse(lines, 1, { dir = dir })
+    return slides.parse(lines, 1, { dir = dir, read = require("org-present.files").lines })
   end
   local deck = parse({
     "* One",

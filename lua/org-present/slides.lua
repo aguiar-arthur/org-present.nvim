@@ -215,11 +215,11 @@ end
 
 ---@param lines string[]
 ---@param level? integer
----@param opts? { step_lists?: boolean, dir?: string, read?: fun(path: string): string[]? } step_lists: a step for each item of a list, unless the file says `#+STARTUP: nosteplists`; dir: the folder `#+INCLUDE:` paths are relative to, and where includes are read; read: how a file is read, `include.readfile` by default
+---@param opts? { step_lists?: boolean, dir?: string, read?: fun(path: string): string[]? } step_lists: a step for each item of a list, unless the file says `#+STARTUP: nosteplists`; dir: the folder `#+INCLUDE:` paths are relative to; read: how an included file is read, and without it `#+INCLUDE:` lines stay as they are
 function M.parse(lines, level, opts)
   level = level or 1
   local origin
-  if opts and opts.dir then
+  if opts and opts.dir and opts.read then
     lines, origin = include.expand(lines, opts.dir, opts.read)
   end
   local startup = M.startup(lines)

@@ -56,6 +56,7 @@ lua/org-present/config.lua  option types, defaults, actions, merge() with valida
 lua/org-present/slides.lua  parse an Org buffer into slides: title, body, steps, notes
 lua/org-present/include.lua `#+INCLUDE:` lines replaced by the files; a file is read through a
                             function the caller gives, so tests need no disk
+lua/org-present/files.lua   reads a file from disk: what the session gives `include.lua` to read with
 lua/org-present/blocks.lua  where `#+begin_` blocks are; nothing else reads the fences
 lua/org-present/draw.lua    pure layout: wrap, bands, footer, output rows, what a command printed as
                             rows, picture links
