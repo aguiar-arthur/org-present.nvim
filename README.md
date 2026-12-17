@@ -94,63 +94,7 @@ and what each missing piece costs.
 | zellij | no, snacks.nvim does not support it |
 | any other | no; the deck shows as text |
 
-<details>
-<summary><b>Every plugin, program and TeX package, and what it is for</b></summary>
-
-**Neovim plugins**
-
-| Plugin | What org-present uses it for | Needed |
-|---|---|---|
-| [snacks.nvim](https://github.com/folke/snacks.nvim) | its image module puts pictures, titles and formulas on the slide, and asks the terminal what it can show | for anything drawn as a picture |
-| [nvim-orgmode](https://github.com/nvim-orgmode/orgmode) | colors the Org text inside a slide | no |
-
-**Programs**
-
-| Program | Comes from | What it does here |
-|---|---|---|
-| `magick` | ImageMagick | draws titles and headings; turns LaTeX's PDF into a picture of the right size; snacks.nvim reads and converts pictures with it |
-| `gs` | Ghostscript | ImageMagick reads LaTeX's PDF through it, and does not install it |
-| `fc-match` | fontconfig | finds the titles' font by name; not needed if `title_font` is a font file |
-| `pdflatex` | MacTeX or TeX Live | typesets formulas and diagrams |
-| `tectonic` | Tectonic | used instead when there is no `pdflatex`; it downloads packages as it needs them |
-| `bash`, `sh`, `zsh` | macOS | run shell blocks |
-| `python3`, `node`, `ruby` | Python, Node.js, Ruby | run blocks in those languages |
-| `bb` | [babashka](https://babashka.org) | runs Clojure blocks |
-
-Lua blocks need no program: they run inside Neovim.
-
-**Inside MacTeX**
-
-For each formula or diagram, org-present writes a small LaTeX document and runs
-`pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error` on it. This is all it takes from
-the TeX distribution:
-
-| What | `tlmgr` package | Used |
-|---|---|---|
-| `pdflatex` | comes with every TeX | always |
-| `standalone` class, which crops the page to the drawing | `standalone` | always |
-| `preview.sty` and `varwidth.sty`, for the class's options | `preview`, `varwidth` | always |
-| `amsmath`, `amssymb` | `amsmath`, `amsfonts` | always |
-| `xcolor`, to draw in your theme's color | `xcolor` | always |
-| `tikz` | `pgf` | `tikzpicture` |
-| `tikz-cd` | `tikz-cd` | `tikzcd` |
-| `forest` | `forest` | `forest` |
-| `pgfgantt` | `pgfgantt` | `ganttchart` |
-| `pgf-umlsd`, `etoolbox` | `pgf-umlsd`, `etoolbox` | `sequencediagram` |
-| `circuitikz` | `circuitikz` | `circuitikz` |
-| `pgfplots` | `pgfplots` | a `tikzpicture` with an `axis` |
-| `pgf-pie` | `pgf-pie` | a `tikzpicture` with `\pie` |
-
-MacTeX has all of them. With a minimal TeX, such as BasicTeX:
-
-```sh
-sudo tlmgr install standalone preview varwidth amsmath amsfonts xcolor \
-  pgf tikz-cd forest pgfgantt pgf-umlsd etoolbox circuitikz pgfplots pgf-pie
-```
-
-Your own `#+LATEX_HEADER` lines may ask for more.
-
-</details>
+Every plugin, program and TeX package, and what it is for: [`docs/dependencies.md`](docs/dependencies.md).
 
 ## Install
 
@@ -485,26 +429,9 @@ A diagram takes your theme's text color on a clear background, and is shrunk to 
 formulas alike. If LaTeX cannot draw one, the slide shows its source under what LaTeX said. Inside
 `#+begin_src latex` it stays code.
 
-**With colors of your own**, build the picture yourself and link it. These six start from a
-[template](docs/diagrams), already in Dracula's colors:
-
-![Six diagrams in Dracula colors: a flowchart, a sequence diagram, a state machine, a bar chart, a tree and a Gantt chart](docs/diagrams/overview.png)
-
-Copy [`flowchart.tex`](docs/diagrams/flowchart.tex), [`sequence.tex`](docs/diagrams/sequence.tex),
-[`state.tex`](docs/diagrams/state.tex), [`bars.tex`](docs/diagrams/bars.tex),
-[`tree.tex`](docs/diagrams/tree.tex) or [`gantt.tex`](docs/diagrams/gantt.tex), with
-[`colors.tex`](docs/diagrams/colors.tex), beside your deck, edit it, and:
-
-```sh
-pdflatex flowchart.tex
-magick -density 220 flowchart.pdf -background '#282A36' -alpha remove -alpha off flowchart.png
-```
-
-```org
-[[file:flowchart.png]]
-```
-
-`#282A36` is Dracula's background: use your color scheme's, here and in `colors.tex`.
+**With colors of your own**, build the picture yourself and link it: [`docs/diagrams`](docs/diagrams)
+has six templates (flowchart, sequence, state, bars, tree, Gantt) already in Dracula's colors, and the
+commands that turn one into a picture.
 
 ### Pictures
 

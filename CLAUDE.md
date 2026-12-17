@@ -86,7 +86,8 @@ tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
 tests/*_spec.lua            one per subject: slides, draw, latex, typeset, lettering, inscribe, run,
                             colors, config and layers call functions; session, titles, pictures and
                             formulas open a real deck in headless Neovim
-docs/                       diagrams/ are LaTeX templates the README offers, with their pictures;
+docs/                       dependencies.md is the full list of what the plugin uses; diagrams/ are
+                            LaTeX templates the README offers, with their pictures and how to use them;
                             demo.org, the deck that shows every feature; record-ghostty.sh
                             presents it with demo.lua in Ghostty and makes demo-ghostty.gif,
                             demo.mp4 (video.swift) and shots/, what the README shows
