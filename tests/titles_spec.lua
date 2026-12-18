@@ -188,3 +188,40 @@ T.case("large titles follow the color scheme", function()
   vim.api.nvim_set_hl(0, "OrgPresentTitle", {})
   require("org-present.screen.highlights").apply({})
 end)
+
+T.case("a large title and heading show the state of a task", function()
+  T.snacks()
+  local asked = {}
+  T.lettering({
+    get = function(spec)
+      asked[spec.text] = spec.fg
+      return "/big/" .. #asked
+    end,
+  })
+  require("org-present").setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, {
+    "* DONE Ship it",
+    "** TODO Open one",
+    "** DONE Closed one",
+    "** CANCELLED Dropped one",
+    "** Plain one",
+  })
+  require("org-present").start()
+  local function fg(group)
+    return vim.api.nvim_get_hl(0, { name = group, link = false }).fg
+  end
+  T.eq("the title leads with a mark", asked["✓ Ship it"] ~= nil, true)
+  T.eq("a heading's mark and color are its state's", {
+    asked["○ Open one"] == fg("OrgPresentBigTodo"),
+    asked["✓ Closed one"] == fg("OrgPresentBigDone"),
+    asked["✗ Dropped one"] == fg("OrgPresentBigOff"),
+  }, { true, true, true })
+  T.eq(
+    "a heading that is no task has neither",
+    asked["Plain one"] == fg("OrgPresentBigHeading"),
+    true
+  )
+  press("q")
+end)

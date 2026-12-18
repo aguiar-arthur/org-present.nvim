@@ -419,13 +419,24 @@ function M.band(rows, hl, width)
   return out
 end
 
-local task_marks = { DONE = "✔", CANCELLED = "✘", CANCELED = "✘" }
+-- Marks that the font large titles are drawn in has: ✔ and ☐ are in none of
+-- the ones that were tried.
+local task_marks = { DONE = "✓", CANCELLED = "✗", CANCELED = "✗" }
 
 ---@param title string
 ---@param task? string the TODO keyword the slide's headline had
 ---@return string the title, led by a mark of the task's state when it is one
 function M.task_title(title, task)
-  return task and ((task_marks[task] or "☐") .. " " .. title) or title
+  return task and ((task_marks[task] or "○") .. " " .. title) or title
+end
+
+---@param task? string a TODO keyword
+---@return "open"|"done"|"off"|nil
+function M.task_state(task)
+  if not task then
+    return nil
+  end
+  return task_marks[task] == "✓" and "done" or task_marks[task] and "off" or "open"
 end
 
 function M.heading(title, width)

@@ -69,8 +69,11 @@ local function large_headings(state, page, first, pen, redraw)
   end
   local buf = state.win.buf
   for row = first, pen and #page.lines or 0 do
-    local text = not in_block[row] and pagelib.large_heading(state.config.level, page.lines[row])
-    local path = text and titles.heading(text, pen, redraw)
+    local text, task
+    if not in_block[row] then
+      text, task = pagelib.large_heading(state.config.level, page.lines[row])
+    end
+    local path = text and titles.heading(text, pen, redraw, task)
     if path then
       vim.api.nvim_buf_clear_namespace(buf, ns, row - 1, row)
       page.lettered[#page.lettered + 1] =

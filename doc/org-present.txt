@@ -71,8 +71,9 @@ it goes away once they are all done. Saving the file rebuilds the slides in plac
 `#+TITLE`, `#+AUTHOR` and `#+DATE` before the first headline make a cover.
 A headline marked `COMMENT` or tagged `:noexport:` is left out. A TODO
 keyword, priority, cookie (`[1/3]`) and emphasis markers are left out of a
-title; a TODO keyword leaves its state instead, `☐` for a task that is open,
-`✔` for DONE and `✘` for CANCELLED, before the words of a title drawn as text.
+title; a TODO keyword leaves its state instead, `○` for a task that is open,
+`✓` for DONE and `✗` for CANCELLED, before the words of a title, large or not. A
+large subheading is drawn in the color of its state as well, since a picture has one.
 
 A line `#+PAUSE` splits a slide into steps (so does each list item after the
 first, with the `step_lists` option or `#+STARTUP: steplists`): `n` shows the next part.
@@ -274,6 +275,8 @@ and every shadow are `Normal`'s background made darker. They are set as
   OrgPresentTodo, OrgPresentTaskDone   the badge of a subheading's open and DONE keyword
   OrgPresentTaskOff                    the badge of CANCELLED
   OrgPresentTaskText                   what a finished task says: dim and struck out
+  OrgPresentBigTodo, OrgPresentBigDone, OrgPresentBigOff
+                                       a large subheading that is a task: open, done, cancelled
   OrgPresentPriority, OrgPresentTag    a headline's `[#A]` and `:tags:`
   OrgPresentTerm                       the term of a description list item
   OrgPresentRule                       a `-----` rule

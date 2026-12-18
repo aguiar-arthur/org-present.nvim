@@ -15,9 +15,9 @@ local function make_titles(state, slide, width, pen)
   vim.iter(title or {}):each(pictures.load)
   vim.iter(meta or {}):each(pictures.load)
   for _, line in ipairs(slide.steps and slide.steps[#slide.steps] or {}) do
-    local text = page.large_heading(state.config.level, line)
+    local text, task = page.large_heading(state.config.level, line)
     if text then
-      pictures.load(titles.heading(text, pen, pictures.load))
+      pictures.load(titles.heading(text, pen, pictures.load, task))
     end
   end
 end

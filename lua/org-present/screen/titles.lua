@@ -80,15 +80,28 @@ end
 ---@return string[]? title
 ---@return string[]? meta
 function M.slide(slide, width, pen, redraw)
-  local title =
-    M.title(slide.title, width, pen, redraw, slide.cover and M.rows.cover or M.rows.title)
+  local title = M.title(
+    draw.task_title(slide.title, slide.task),
+    width,
+    pen,
+    redraw,
+    slide.cover and M.rows.cover or M.rows.title
+  )
   local lines = M.meta_lines(slide)
   return title, slide.cover and #lines > 0 and M.meta(lines, pen, redraw) or nil
 end
 
 ---@return string? the heading as a picture, or nil while it is being made
-function M.heading(text, pen, redraw)
-  return inscribe.get(letters(text, M.rows.heading, "OrgPresentBigHeading", pen), redraw)
+local task_groups = {
+  open = "OrgPresentBigTodo",
+  done = "OrgPresentBigDone",
+  off = "OrgPresentBigOff",
+}
+
+---@param task? string the TODO keyword the heading had: its mark leads it, and its color is the state's
+function M.heading(text, pen, redraw, task)
+  local group = task_groups[draw.task_state(task)] or "OrgPresentBigHeading"
+  return inscribe.get(letters(draw.task_title(text, task), M.rows.heading, group, pen), redraw)
 end
 
 function M.put(buf, row, path, width, win, rows, left)

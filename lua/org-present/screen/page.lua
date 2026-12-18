@@ -98,10 +98,13 @@ end
 
 -- The text of a headline one level below the slide's, which is drawn large.
 ---@param level integer the slide's level
----@return string?
+---@return string? text
+---@return string? task the TODO keyword it had
 function M.large_heading(level, line)
-  local depth, text = slides.heading(line)
-  return depth == level + 1 and text ~= "" and text or nil
+  local depth, text, task = slides.heading(line)
+  if depth == level + 1 and text ~= "" then
+    return text, task
+  end
 end
 
 ---@param slide table

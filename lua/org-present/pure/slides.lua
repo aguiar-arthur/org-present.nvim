@@ -47,10 +47,10 @@ function M.title(text)
 end
 
 ---@param line string
----@return integer? stars, string? title without keywords, tags or markup
+---@return integer? stars, string? title without keywords, tags or markup, string? the task keyword it had
 function M.heading(line)
   local depth, title = headline(line)
-  return depth, depth and M.title(title) or nil
+  return depth, depth and M.title(title) or nil, depth and task_of(title) or nil
 end
 
 local function drawer(lines, from, to)

@@ -55,9 +55,9 @@ T.case("large titles", function()
     "/f.ttf"
   )
   T.eq(
-    "a heading's text, without stars, keyword and tags",
+    "a heading's text, without stars, keyword and tags, and the keyword on its own",
     { require("org-present.pure.slides").heading("** TODO The *fix* :work:") },
-    { 2, "The fix" }
+    { 2, "The fix", "TODO" }
   )
   T.eq("a line that is no heading", require("org-present.pure.slides").heading("text"), nil)
 end)
