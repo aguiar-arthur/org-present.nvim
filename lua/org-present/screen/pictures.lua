@@ -13,8 +13,10 @@ local lift = vim.api.nvim_create_namespace("org_present_picture")
 -- picture out, the link's line becomes blank up to the column that centers
 -- the picture, followed by one cell for snacks to hide. A picture alone on
 -- its slide also gets blank rows above it, to sit in the middle of the room
--- below the title.
-function M.center(buf, row, width, win, alone, left)
+-- below the title. `known` is told how many rows the picture takes, which a
+-- slide that has to be paged cannot know before the picture is loaded.
+---@param known? fun(rows: integer)
+function M.center(buf, row, width, win, alone, left, known)
   return function(placement)
     local snacks = require("snacks")
     local ok, size = pcall(snacks.image.util.fit, placement.img.file, {
@@ -23,6 +25,9 @@ function M.center(buf, row, width, win, alone, left)
     }, { info = placement.img.info })
     if not ok or not vim.api.nvim_buf_is_valid(buf) then
       return
+    end
+    if known then
+      known(size.height)
     end
     local col = left and 0 or draw.indent(size.width, width)
     local line = string.rep(" ", col + 1)
@@ -63,7 +68,8 @@ function M.place(buf, path, opts)
 end
 
 ---@param enabled boolean whether pictures are asked for at all
-function M.show(buf, image, width, win, alone, enabled)
+---@param known? fun(rows: integer) told how many rows the picture takes
+function M.show(buf, image, width, win, alone, enabled, known)
   local name = vim.fn.fnamemodify(image.path, ":t")
   local ok, snacks = pcall(require, "snacks")
   if not vim.uv.fs_stat(image.path) then
@@ -76,7 +82,7 @@ function M.show(buf, image, width, win, alone, enabled)
       inline = true,
       max_width = width,
       max_height = math.floor(vim.api.nvim_win_get_height(win) * 0.6),
-      on_update_pre = M.center(buf, image.row, width, win, alone),
+      on_update_pre = M.center(buf, image.row, width, win, alone, nil, known),
     })
     return
   end

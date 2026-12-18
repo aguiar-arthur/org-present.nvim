@@ -586,7 +586,11 @@ picture with its own colors and background, build it yourself from
 
 ## Fitting a slide
 
-A slide longer than the window scrolls, and the footer shows `↓`. Plan for it to fit.
+A slide longer than the window is cut into pages under the same title: `n` turns to the next page
+and `p` back, and the footer shows `▤ 1/2`. A page ends between things, never inside a code block
+or a table, so a slide you cut yourself, at a blank line, a list item or a `**` subheading, reads
+best. One thing taller than the window (a very long code block) stays whole and scrolls, and the
+footer shows `↓`. A page is still a lot to read: plan for a slide to fit.
 
 | It takes | Rows |
 |---|---|

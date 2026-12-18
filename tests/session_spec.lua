@@ -261,16 +261,16 @@ T.case("a block shows that it is running", function()
   press("q")
 end)
 
-T.case("a step that goes past the window is scrolled into view", function()
+T.case("a thing taller than the window is scrolled into view", function()
   local present = require("org-present")
   present.setup({})
   vim.cmd.enew()
   vim.bo.filetype = "org"
-  local deck = { "* Long", "#+begin_src lua", "x", "#+end_src", "#+PAUSE" }
+  local deck = { "* Long", "#+begin_src lua", "x", "#+end_src", "#+PAUSE", "#+begin_src lua" }
   for i = 1, vim.o.lines + 10 do
     deck[#deck + 1] = "row " .. i
   end
-  vim.list_extend(deck, { "#+begin_src lua", "y", "#+end_src" })
+  vim.list_extend(deck, { "#+end_src" })
   vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
   present.start()
@@ -289,11 +289,108 @@ T.case("a step that goes past the window is scrolled into view", function()
     true
   )
   press("<Tab>")
-  T.eq("and Tab still goes to the first block of the slide", vim.fn.getline("."), "x")
+  T.eq("and Tab goes to the first block of the page shown", vim.fn.getline("."), "row 1")
   press("gg")
-  press("n")
   press("p")
-  T.eq("and going back shows the slide from the top again", vim.fn.line("w0"), 1)
+  T.eq("and going back shows the page before from the top", vim.fn.line("w0"), 1)
+  press("q")
+end)
+
+T.case("a slide taller than the window is shown a page at a time", function()
+  local present = require("org-present")
+  present.setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  local deck = { "* Long", "- first" }
+  for i = 1, vim.o.lines + 6 do
+    deck[#deck + 1] = "- item " .. i
+  end
+  vim.list_extend(deck, { "- last", "* Next" })
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  present.start()
+  local state = require("org-present.presentation.session").current()
+  local function visible()
+    return vim.api.nvim_win_text_height(0, {}).all <= vim.api.nvim_win_get_height(0)
+  end
+  T.eq("it has more than one page, which the footer says", {
+    #state.view.parts > 1,
+    footer():match("▤ 1/%d") ~= nil,
+  }, { true, true })
+  T.eq("each page fits the window, so there is nothing to scroll", visible(), true)
+  T.eq("the first page starts with the first item", vim.fn.getline(state.view.first), "- first")
+  T.eq(
+    "and the rows of the other pages are hidden",
+    vim.api.nvim_win_text_height(0, {}).all < vim.api.nvim_buf_line_count(0),
+    true
+  )
+  local pages = #state.view.parts
+  press("n")
+  T.eq("n shows the next page of the same slide", { count(), footer():match("▤ 2/%d") ~= nil }, {
+    "1 / 2",
+    true,
+  })
+  T.eq("which fits the window too", visible(), true)
+  vim.cmd("normal! G")
+  vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
+  T.eq(
+    "the cursor stays on the page, however far it is sent",
+    vim.api.nvim_win_get_cursor(0)[1] <= state.view.part.to,
+    true
+  )
+  for _ = 3, pages do
+    press("n")
+  end
+  T.eq("the last page ends with the last item", {
+    footer():match("▤ " .. pages .. "/" .. pages) ~= nil,
+    vim.fn.getline(state.view.part.to),
+  }, { true, "- last" })
+  press("n")
+  T.eq("n after the last page goes to the next slide", count(), "2 / 2")
+  press("p")
+  T.eq(
+    "and p back shows the last page of the slide before",
+    footer():match("▤ " .. pages .. "/" .. pages) ~= nil,
+    true
+  )
+  press("p")
+  T.eq("p goes back a page at a time", footer():match("▤ " .. pages - 1 .. "/") ~= nil, true)
+  press("q")
+end)
+
+T.case("a slide that fits is not cut", function()
+  T.deck({ "* Short", "- a", "- b" })
+  require("org-present").start()
+  T.eq("its footer shows no page", footer():find("▤", 1, true), nil)
+  press("q")
+end)
+
+T.case("a step adds to the last page of the step before", function()
+  local present = require("org-present")
+  present.setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  local deck = { "* Paced" }
+  for i = 1, vim.o.lines + 6 do
+    deck[#deck + 1] = "- item " .. i
+  end
+  vim.list_extend(deck, { "#+PAUSE", "- extra" })
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  present.start()
+  local state = require("org-present.presentation.session").current()
+  local pages = #state.view.parts
+  for _ = 1, pages - 1 do
+    press("n")
+  end
+  press("n")
+  T.eq("the step shown is the second, and its new row is in view", {
+    footer():match("● ●") ~= nil,
+    vim.api.nvim_win_call(0, function()
+      return vim.fn.line("w$") == vim.api.nvim_buf_line_count(0)
+        or vim.fn.getline(state.view.part.to) == "- extra"
+    end),
+  }, { true, true })
   press("q")
 end)
 
@@ -403,7 +500,7 @@ T.case("a step is scrolled again when its pictures take their rows", function()
   vim.cmd.enew()
   vim.bo.filetype = "org"
   local deck = { "* Late", "short", "#+PAUSE" }
-  for i = 1, vim.o.lines - 8 do
+  for i = 1, vim.o.lines - 10 do
     deck[#deck + 1] = "row " .. i
   end
   vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)

@@ -8,6 +8,7 @@ local draw = require("org-present.pure.draw")
 local formulas = require("org-present.screen.formulas")
 local outputs = require("org-present.screen.outputs")
 local pagelib = require("org-present.screen.page")
+local pages = require("org-present.screen.pages")
 local pictures = require("org-present.screen.pictures")
 local titles = require("org-present.screen.titles")
 local ui = require("org-present.screen.ui")
@@ -52,6 +53,8 @@ function M.footer(state)
     notes = #slide.notes > 0,
     pending = cache.pending(),
     more = below and above and "↕" or below and "↓" or above and "↑" or nil,
+    part = state.part,
+    parts = #state.view.parts,
     width = vim.api.nvim_win_get_width(win),
   }))
 end
@@ -87,6 +90,19 @@ local function output_widths(state)
   return widths
 end
 
+-- A picture's height is known only once it is loaded: the slide is drawn
+-- again when that changes how it is cut into pages.
+local function learned(state, image, redraw)
+  return function(rows)
+    if state.tall[image.path] ~= rows then
+      state.tall[image.path] = rows
+      if #state.view.parts > 1 or rows - 1 > state.view.spare then
+        redraw(image.path)
+      end
+    end
+  end
+end
+
 -- Draws the text of a slide once its lines are in the buffer.
 local function dress(state, page, first, width, pen, redraw)
   local buf, win, lines = state.win.buf, state.win.win, page.lines
@@ -103,14 +119,20 @@ local function dress(state, page, first, width, pen, redraw)
     page.regions
   )
   large_headings(state, page, first, pen, redraw)
+  local part = pages.fit(state, page, first, images)
+  local function shown(thing)
+    return pages.shows(state, thing.row)
+  end
+  images = vim.tbl_filter(shown, images)
+  state.view.stops = vim.tbl_filter(shown, state.view.stops)
   local alone = #images == 1
-  for row = first, #lines do
+  for row = part.from, part.to do
     alone = alone and (row == images[1].row or lines[row]:match("^%s*$") ~= nil)
   end
   for _, image in ipairs(images) do
-    pictures.show(buf, image, width, win, alone, state.config.images)
+    pictures.show(buf, image, width, win, alone, state.config.images, learned(state, image, redraw))
   end
-  formulas.place(buf, lines, first, page.found, page.lettered)
+  formulas.place(buf, lines, part.from, page.found, page.lettered, part.to)
   for _, panel in ipairs(state.view.panels) do
     outputs.paint(state, panel)
   end
@@ -192,7 +214,16 @@ end
 -- the slide starts at.
 local function write(state, page, first)
   local buf = state.win.buf
-  state.view = { first = first, panels = {}, styled = {}, stops = {}, marks = {} }
+  state.view = {
+    first = first,
+    text = first,
+    parts = {},
+    spare = 0,
+    panels = {},
+    styled = {},
+    stops = {},
+    marks = {},
+  }
   pictures.clean(buf)
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
   outputs.clean(state, buf)
@@ -208,17 +239,21 @@ local function write(state, page, first)
   end
 end
 
--- Where the view and the cursor are left: as they were, or at the slide's
--- first row, from its top.
-local function settle(state, page, first, view, mode)
+-- Where the view and the cursor are left: as they were, or at the first row
+-- of the page shown, from the top.
+local function settle(state, page, view, mode)
   local win = state.win.win
+  local part = state.view.part
+  if view and part and view.lnum >= state.view.text and not pages.shows(state, view.lnum) then
+    view = nil
+  end
   if view then
     vim.api.nvim_win_call(win, function()
       vim.fn.winrestview(view)
     end)
     return
   end
-  vim.api.nvim_win_set_cursor(win, { math.min(#page.lines, first), 0 })
+  vim.api.nvim_win_set_cursor(win, { math.min(#page.lines, state.view.first), 0 })
   vim.api.nvim_win_call(win, function()
     vim.fn.winrestview({ topline = 1 })
   end)
@@ -250,23 +285,27 @@ function M.render(state, mode)
     dress(state, page, first, width, pen, redraw)
   end
   for _, big in ipairs(page.lettered) do
-    titles.put(state.win.buf, big.row, big.path, width, win, big.rows, big.left)
+    if pages.shows(state, big.row) then
+      titles.put(state.win.buf, big.row, big.path, width, win, big.rows, big.left)
+    end
   end
   vim.wo[win].foldenable = false
-  settle(state, page, first, view, mode)
+  settle(state, page, view, mode)
   if state.notes and state.notes:valid() then
     state.notes:set_lines(ui.notes_lines(slide))
   end
   M.footer(state)
 end
 
----Goes to a slide and a step of it, "last" for its last.
+---Goes to a slide, a step of it and a page of the step, "last" for the last of each.
 ---@param step? integer|"last"
-function M.go(state, index, step)
+---@param part? integer|"last"
+function M.go(state, index, step, part)
   local index_before, step_before = state.index, state.step
   state.index = math.max(1, math.min(#state.slides, index))
   local steps = #state.slides[state.index].steps
   state.step = math.max(1, math.min(steps, step == "last" and steps or step or 1))
+  state.part = part == "last" and math.huge or part or 1
   M.render(state, state.index == index_before and state.step > step_before and "reveal" or nil)
   M.emit("OrgPresentSlide", state)
 end

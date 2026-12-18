@@ -190,27 +190,47 @@ function M.write(rows, pen, width, redraw, found)
   return writer.out, writer.regions
 end
 
--- Puts each formula's picture over its stand-in: one in a line of text
--- takes its cells, one on its own rows is centered like a large title.
-function M.place(buf, lines, first, found, lettered)
-  for row = first, #lines do
+-- Calls `fn` for each formula's stand-in in the rows `first` to `last`.
+local function each(lines, first, last, found, fn)
+  for row = first, last or #lines do
     for at, char in lines[row]:gmatch("()(\244[\128-\143][\128-\191][\128-\191])") do
       local f = found[vim.fn.char2nr(char) - MARK]
-      if f and f.inline then
-        local col = at - 1
-        pictures.place(buf, f.path, {
-          pos = { row, col },
-          range = { row, col, row, col + #char * f.cols },
-          conceal = true,
-          inline = true,
-          max_width = f.cols - 2,
-          max_height = 1,
-        })
-      elseif f then
-        lettered[#lettered + 1] = { row = row, path = f.path, rows = f.rows }
+      if f then
+        fn(row, at - 1, char, f)
       end
     end
   end
+end
+
+---@return table<integer, integer> the rows each formula on its own takes, by the row of its stand-in
+function M.tall(lines, first, found)
+  local out = {}
+  each(lines, first, nil, found, function(row, _, _, f)
+    if not f.inline then
+      out[row] = f.rows
+    end
+  end)
+  return out
+end
+
+-- Puts each formula's picture over its stand-in: one in a line of text
+-- takes its cells, one on its own rows is centered like a large title.
+---@param last? integer the last row to look in
+function M.place(buf, lines, first, found, lettered, last)
+  each(lines, first, last, found, function(row, col, char, f)
+    if f.inline then
+      pictures.place(buf, f.path, {
+        pos = { row, col },
+        range = { row, col, row, col + #char * f.cols },
+        conceal = true,
+        inline = true,
+        max_width = f.cols - 2,
+        max_height = 1,
+      })
+    else
+      lettered[#lettered + 1] = { row = row, path = f.path, rows = f.rows }
+    end
+  end)
 end
 
 return M

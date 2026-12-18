@@ -432,7 +432,7 @@ function M.heading(title, width)
   return M.band(M.wrap(title, width - 10), "OrgPresentTitle", width)
 end
 
----@param o { index: integer, total: integer, step: integer, steps: integer, elapsed: integer, duration?: integer, width: integer, notes?: boolean, pending?: integer, more?: string }
+---@param o { index: integer, total: integer, step: integer, steps: integer, elapsed: integer, duration?: integer, width: integer, notes?: boolean, pending?: integer, more?: string, part?: integer, parts?: integer }
 function M.footer(o)
   local right = {}
   if o.pending and o.pending > 0 then
@@ -443,6 +443,9 @@ function M.footer(o)
   end
   if o.notes then
     right[#right + 1] = { " ✎ ", "OrgPresentTime" }
+  end
+  if o.parts and o.parts > 1 then
+    right[#right + 1] = { (" ▤ %d/%d "):format(o.part, o.parts), "OrgPresentStep" }
   end
   if o.steps > 1 then
     local marks = {}

@@ -60,7 +60,8 @@ A slide opens without a cursor; moving it (`<Tab>`, `j`, `k`, a click) brings
 it out, so you see which block `r` runs. It is always there outside the slide.
 
 The footer shows the time since the start, a progress bar, `↓` / `↑` when the
-slide goes past the window, `✎` when it has notes, its steps as dots, and the
+slide goes past the window, `✎` when it has notes, `▤ 1/2` when the slide is
+shown a page at a time (see |org-present-slides|), its steps as dots, and the
 slide count. `◌ 12` means 12 pictures are still being made in the background;
 it goes away once they are all done. Saving the file rebuilds the slides in place.
 
@@ -74,8 +75,17 @@ title; a TODO keyword leaves its state instead, `☐` for a task that is open,
 `✔` for DONE and `✘` for CANCELLED, before the words of a title drawn as text.
 
 A line `#+PAUSE` splits a slide into steps (so does each list item after the
-first, with the `step_lists` option or `#+STARTUP: steplists`): `n` shows the next part, and
-scrolls to it when it goes past the window.
+first, with the `step_lists` option or `#+STARTUP: steplists`): `n` shows the next part.
+
+A slide taller than the window is not scrolled: it is cut into pages, each
+under the same title, and the footer shows `▤ 1/2`. `n` and `p` turn the pages
+before they change a step or a slide, and a step that adds rows shows the page
+they are on. A page ends between things (paragraphs, list items, a block, a
+table, a picture, a subheading) and never inside a block or a table; one
+paragraph taller than the window is cut between its lines. A block, a table or
+a picture taller than the window stays whole on a page of its own, which
+scrolls as before, and so does a slide whose pictures are not loaded yet: it is
+cut again when their sizes are known. `<Tab>` and the cursor stay on the page.
 `#+INCLUDE: "parts/a.org"` is replaced by that file's lines; add `src lua`,
 `example` or `quote` to put it in a block, and `:lines "5-10"` to take some of
 it. A path is relative to the file that names it.

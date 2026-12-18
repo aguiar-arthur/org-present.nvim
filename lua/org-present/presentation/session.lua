@@ -19,6 +19,8 @@ local M = {}
 ---@field slides table[]
 ---@field index integer
 ---@field step integer
+---@field part integer the page of the step shown, when the slide is taller than the window
+---@field tall table<string, integer> the rows each picture takes, once it is known
 ---@field dir string the deck's folder
 ---@field source integer the window the presentation started from
 ---@field source_buf integer the deck
@@ -39,7 +41,11 @@ local M = {}
 ---@field home? integer[] where the cursor was left, `{ row, col }`
 
 ---@class OrgPresentView
----@field first integer the row the slide's text starts at
+---@field first integer the row the cursor rests at: where the page shown starts
+---@field text integer the row the slide's text starts at
+---@field parts { from: integer, to: integer }[] the pages the slide is cut into
+---@field part? { from: integer, to: integer } the page shown, when there is more than one
+---@field spare integer the rows the window has left under the slide
 ---@field panels { from: integer, to: integer, w: integer, lang: string }[] the code blocks
 ---@field stops { row: integer, last: integer }[] where Tab goes
 ---@field styled table<string, boolean> the output of other plugins restyled already
@@ -204,11 +210,22 @@ function M.start(config, opts)
     slides = parsed,
     index = 1,
     step = 1,
+    part = 1,
+    tall = {},
     dir = vim.fn.fnamemodify(name, ":p:h"),
     source = source,
     source_buf = source_buf,
     started = vim.uv.hrtime(),
-    view = { first = 1, panels = {}, styled = {}, stops = {}, marks = {} },
+    view = {
+      first = 1,
+      text = 1,
+      parts = {},
+      spare = 0,
+      panels = {},
+      styled = {},
+      stops = {},
+      marks = {},
+    },
     pending = {},
     outputs = {},
     runs = {},

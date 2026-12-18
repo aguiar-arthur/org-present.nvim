@@ -44,6 +44,8 @@ pure/decorate.lua           how blocks, quotes, headings, lists, tables and emph
                             the marks of each row, planned
 pure/latex.lua              LaTeX math and diagrams in a slide's text: find them, or write a
                             formula as text
+pure/paging.lua             where a slide taller than its window may be cut into pages, from the
+                            height of each row; clean breaks between things, loose ones between rows
 pure/lettering.lua          large titles: the magick command of a text and its size
 pure/colors.lua             the palette worked out from the color scheme's colors, a lookup the
                             caller gives
@@ -70,6 +72,9 @@ screen/pictures.lua         place pictures with snacks.nvim: centering, loading,
 screen/titles.lua           large titles and headings as pictures
 screen/formulas.lua         formulas and diagrams: their stand-ins in the text, and pictures
 screen/page.lua             the rows of a slide, title and step, from the room it has; no window
+screen/pages.lua            measures the rows of the slide drawn, asks `paging` for the pages and
+                            hides the rows of the others with `conceal_lines`, so every row keeps
+                            its number (outputs are keyed by it); `state.part` is the page shown
 screen/render.lua           draw the current slide and its footer; go to a slide
 screen/prefetch.lua         make the pictures of every slide ahead of time
 
@@ -84,7 +89,7 @@ init.lua                    setup(), start(), current(), run(), clear_cache()
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
-tests/*_spec.lua            one per subject: slides, draw, latex, typeset, lettering, inscribe, run,
+tests/*_spec.lua            one per subject: slides, draw, paging, latex, typeset, lettering, inscribe, run,
                             colors, config and layers call functions; session, titles, pictures and
                             formulas open a real deck in headless Neovim
 docs/                       dependencies.md is the full list of what the plugin uses; diagrams/ are

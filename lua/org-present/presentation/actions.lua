@@ -38,22 +38,28 @@ local function jump(state, forward)
 end
 
 local function by_name(state)
-  local go = function(index, step)
-    render.go(state, index, step)
+  local go = function(index, step, part)
+    render.go(state, index, step, part)
   end
   return {
+    -- The pages of a step come first, then its next step, whose new rows are
+    -- at the end: on its last page.
     next = function()
-      if state.step < #state.slides[state.index].steps then
-        go(state.index, state.step + 1)
+      if state.part < #state.view.parts then
+        go(state.index, state.step, state.part + 1)
+      elseif state.step < #state.slides[state.index].steps then
+        go(state.index, state.step + 1, "last")
       elseif state.index < #state.slides then
         go(state.index + 1)
       end
     end,
     prev = function()
-      if state.step > 1 then
-        go(state.index, state.step - 1)
+      if state.part > 1 then
+        go(state.index, state.step, state.part - 1)
+      elseif state.step > 1 then
+        go(state.index, state.step - 1, "last")
       elseif state.index > 1 then
-        go(state.index - 1, "last")
+        go(state.index - 1, "last", "last")
       end
     end,
     first = function()

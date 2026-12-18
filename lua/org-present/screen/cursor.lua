@@ -60,6 +60,12 @@ function M.watch(state, group)
     buffer = buf,
     callback = function()
       local at = vim.api.nvim_win_get_cursor(state.win.win)
+      -- The rows of the other pages are hidden: the cursor stays on this one.
+      local part = state.view.part
+      if part and at[1] >= state.view.text and (at[1] < part.from or at[1] > part.to) then
+        at = { at[1] < part.from and part.from or part.to, 0 }
+        vim.api.nvim_win_set_cursor(state.win.win, at)
+      end
       if not state.moved and not vim.deep_equal(at, state.home) then
         M.reveal(state)
       end
