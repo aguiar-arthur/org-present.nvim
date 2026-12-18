@@ -365,6 +365,27 @@ T.case("a slide that fits is not cut", function()
   press("q")
 end)
 
+T.case("a step shows the page where what it adds starts", function()
+  local present = require("org-present")
+  present.setup({})
+  vim.cmd.enew()
+  vim.bo.filetype = "org"
+  local deck = { "* Paced", "- first", "", "#+PAUSE" }
+  for i = 1, vim.o.lines + 6 do
+    deck[#deck + 1] = "- more " .. i
+  end
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, deck)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  present.start()
+  press("n")
+  T.eq("what the step adds follows the first item, on the first page", {
+    footer():match("● ●") ~= nil,
+    footer():match("▤ 1/%d") ~= nil,
+    vim.fn.getline(require("org-present.presentation.session").current().view.first),
+  }, { true, true, "- first" })
+  press("q")
+end)
+
 T.case("a step adds to the last page of the step before", function()
   local present = require("org-present")
   present.setup({})

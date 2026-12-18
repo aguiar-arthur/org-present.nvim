@@ -299,14 +299,22 @@ end
 
 ---Goes to a slide, a step of it and a page of the step, "last" for the last of each.
 ---@param step? integer|"last"
----@param part? integer|"last"
+---@param part? integer|"last"|"new" "new": the page where what the step adds starts
 function M.go(state, index, step, part)
   local index_before, step_before = state.index, state.step
   state.index = math.max(1, math.min(#state.slides, index))
   local steps = #state.slides[state.index].steps
   state.step = math.max(1, math.min(steps, step == "last" and steps or step or 1))
-  state.part = part == "last" and math.huge or part or 1
-  M.render(state, state.index == index_before and state.step > step_before and "reveal" or nil)
+  local grows = state.index == index_before and state.step > step_before
+  if part == "new" and grows then
+    -- The rows of the step before are the start of this one's: what comes
+    -- after them is new.
+    state.grown = vim.api.nvim_buf_line_count(state.win.buf) - state.view.text + 1
+    state.part = 0
+  else
+    state.part = (part == "last" or part == "new") and math.huge or part or 1
+  end
+  M.render(state, grows and "reveal" or nil)
   M.emit("OrgPresentSlide", state)
 end
 

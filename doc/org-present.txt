@@ -79,8 +79,9 @@ first, with the `step_lists` option or `#+STARTUP: steplists`): `n` shows the ne
 
 A slide taller than the window is not scrolled: it is cut into pages, each
 under the same title, and the footer shows `▤ 1/2`. `n` and `p` turn the pages
-before they change a step or a slide, and a step that adds rows shows the page
-they are on. A page ends between things (paragraphs, list items, a block, a
+before they change a step or a slide, and a step opens on the page where what
+it adds starts. A page leaves a few rows free under it; a slide that fits is
+not cut at all. A page ends between things (paragraphs, list items, a block, a
 table, a picture, a subheading) and never inside a block or a table; one
 paragraph taller than the window is cut between its lines. A block, a table or
 a picture taller than the window stays whole on a page of its own, which

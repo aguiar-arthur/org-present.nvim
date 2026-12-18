@@ -11,6 +11,10 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("org_present")
 
+-- Rows a page leaves free at the bottom of a window, so that what it shows
+-- does not sit against the border.
+local AIR = 3
+
 -- The screen rows of each row of the text, and of what is above it: marks that
 -- add rows count, and so do the pictures that will take their rows later.
 local function measure(state, page, first, images)
@@ -44,10 +48,24 @@ function M.fit(state, page, first, images)
   local buf, win = state.win.buf, state.win.win
   local heights, above, total = measure(state, page, first, images)
   local room = math.max(1, vim.api.nvim_win_get_height(win) - above)
-  local pages = paging.pages(page.lines, first, page.regions or {}, heights, room)
+  local regions = page.regions or {}
+  local pages = paging.pages(page.lines, first, regions, heights, room)
+  if #pages > 1 then
+    pages = paging.pages(page.lines, first, regions, heights, math.max(1, room - AIR))
+  end
   state.view.text = first
   state.view.parts = pages
   state.view.spare = room - total
+  if state.part == 0 then
+    local row = first + state.grown
+    state.part = #pages
+    for k, page_k in ipairs(pages) do
+      if row <= page_k.to then
+        state.part = k
+        break
+      end
+    end
+  end
   state.part = math.max(1, math.min(state.part, #pages))
   if #pages == 1 then
     return { from = first, to = #page.lines }

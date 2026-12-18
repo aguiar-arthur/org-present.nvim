@@ -42,13 +42,13 @@ local function by_name(state)
     render.go(state, index, step, part)
   end
   return {
-    -- The pages of a step come first, then its next step, whose new rows are
-    -- at the end: on its last page.
+    -- The pages of a step come first, then its next step, on the page where
+    -- what it adds starts.
     next = function()
       if state.part < #state.view.parts then
         go(state.index, state.step, state.part + 1)
       elseif state.step < #state.slides[state.index].steps then
-        go(state.index, state.step + 1, "last")
+        go(state.index, state.step + 1, "new")
       elseif state.index < #state.slides then
         go(state.index + 1)
       end

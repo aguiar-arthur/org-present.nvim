@@ -20,6 +20,7 @@ local M = {}
 ---@field index integer
 ---@field step integer
 ---@field part integer the page of the step shown, when the slide is taller than the window
+---@field grown? integer rows the step before had, while the page of a step is chosen
 ---@field tall table<string, integer> the rows each picture takes, once it is known
 ---@field dir string the deck's folder
 ---@field source integer the window the presentation started from
