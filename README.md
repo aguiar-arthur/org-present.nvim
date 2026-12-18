@@ -286,7 +286,7 @@ A table is drawn as a grid with borders, so the columns need not line up in the 
 the first rule are the header, and each further rule is a line between rows. A column where half
 the cells are numbers is right-aligned, as in Org. A row of alignment cookies, `<l>`, `<r>` or
 `<c>`, sets a column's side, and a number (`<r10>`) cuts it to that width; the row itself is not
-shown. A table wider than the slide shrinks its widest columns and ends their cells in `…`.
+shown. A table wider than the slide shrinks its widest columns, and the text of a cell that no longer fits goes on to more lines; a column given a width (`<r10>`) cuts its cells with `…`, as Org does.
 Emphasis, links and symbols work in a cell.
 
 ![A slide with a link, symbols, a table drawn as a grid with its header and a right-aligned column, and a description list](docs/shots/slide-tables.png)

@@ -258,7 +258,8 @@ local function table_end(lines, i)
 end
 
 -- A table's rows drawn as a grid over the text, which is hidden: borders in
--- the rules' color above and below, and between the rows where a rule is.
+-- the rules' color above and below, and between the rows where a rule is. A
+-- row whose cells break goes on in the lines under it.
 local function grid(canvas, from, to, width)
   local drawn = draw.grid(vim.list_slice(canvas.lines, from, to), width)
   local function shown(k)
@@ -274,10 +275,17 @@ local function grid(canvas, from, to, width)
   for k = from, to do
     if shown(k) then
       canvas:hide(k, 0, #canvas.lines[k])
-      canvas:mark(k, 0, {
+      -- After the hidden text, not before it: the cursor on column 0 is then
+      -- drawn where the row starts, and not past the grid, which scrolls a
+      -- window of no 'wrap' sideways.
+      local below = vim.list_extend({}, drawn.extra[k - from + 1] or {})
+      if k == last then
+        below[#below + 1] = drawn.bottom
+      end
+      canvas:mark(k, #canvas.lines[k], {
         virt_text = drawn.rows[k - from + 1],
         virt_text_pos = "inline",
-        virt_lines = k == last and { drawn.bottom } or nil,
+        virt_lines = #below > 0 and below or nil,
       })
       if k == first then
         canvas:mark(k, 0, { virt_lines = { drawn.top }, virt_lines_above = true })

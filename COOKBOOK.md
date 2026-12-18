@@ -210,8 +210,9 @@ A line of five or more dashes, `-----`, is drawn as a rule across the slide.
 The slide draws the table as a grid, so you do not need to align the columns in the file. Rows
 above the first rule are the header, and every further `|---|` rule draws a line between rows.
 A column where at least half the cells are numbers is right-aligned, as in Org, and emphasis
-(`*bold*`) works in a cell. A table wider than the slide shrinks its widest columns and ends their
-cells in `…`; it is never wrapped. Math is not drawn in a cell.
+(`*bold*`) works in a cell. A table wider than the slide shrinks its widest columns, and a cell that no longer fits goes on to
+more lines, between words, so nothing is lost. A column with a width of its own (`<r10>`, below)
+is cut with `…` instead. Math is not drawn in a cell.
 
 To choose a column's side yourself, add a row of alignment cookies, as Org does: `<l>`, `<r>` or
 `<c>`. A number after it (`<r10>`, or `<10>` alone) cuts the column to that many columns. The row

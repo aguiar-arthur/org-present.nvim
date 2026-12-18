@@ -322,8 +322,11 @@ T.case("a table as a grid", function()
   local function drawn(lines, width)
     local grid = draw.grid(lines, width or 80)
     local out = { text(grid.top) }
-    for _, row in ipairs(grid.rows) do
+    for i, row in ipairs(grid.rows) do
       out[#out + 1] = text(row)
+      for _, more in ipairs(grid.extra[i] or {}) do
+        out[#out + 1] = text(more)
+      end
     end
     out[#out + 1] = text(grid.bottom)
     return out
@@ -373,16 +376,50 @@ T.case("a table as a grid", function()
     "  └───┘",
   })
   T.eq(
-    "table: a wide column shrinks and ends in an ellipsis to fit the width",
+    "table: a cell too wide for the room goes on to more lines, at its spaces",
     drawn({
       "| a | a very long cell indeed |",
     }, 20),
     {
       "┌───┬──────────────┐",
-      "│ a │ a very long… │",
+      "│ a │ a very long  │",
+      "│   │ cell indeed  │",
       "└───┴──────────────┘",
     }
   )
+  T.eq(
+    "table: every cell of a row that breaks is as tall as the row",
+    drawn({
+      "| one | two three four |",
+      "| x | y |",
+    }, 16),
+    {
+      "┌─────┬────────┐",
+      "│ one │ two    │",
+      "│     │ three  │",
+      "│     │ four   │",
+      "│ x   │ y      │",
+      "└─────┴────────┘",
+    }
+  )
+  T.eq(
+    "table: a word keeps its column while others can give up room",
+    drawn({ "| extraordinary | a b c d e f g h |" }, 28),
+    {
+      "┌───────────────┬──────────┐",
+      "│ extraordinary │ a b c d  │",
+      "│               │ e f g h  │",
+      "└───────────────┴──────────┘",
+    }
+  )
+  T.eq("table: a word longer than any room is cut in the end", drawn({ "| abcdefghij |" }, 7), {
+    "┌─────┐",
+    "│ abc │",
+    "│ def │",
+    "│ ghi │",
+    "│ j   │",
+    "└─────┘",
+  })
 
   local grid = draw.grid({ "| *Name* | b |", "|---+---|", "| /x/ | y |" }, 80)
   T.eq("table: the header takes its color and the borders theirs", {
@@ -435,6 +472,11 @@ T.case("a table as a grid", function()
       "└───────┴────────┘",
     }
   )
+  local lines = draw.grid({ "| *two words* here |" }, 12)
+  T.eq("table: emphasis goes on over the break", {
+    lines.rows[1][3],
+    lines.extra[1][1][3],
+  }, { { "two", "@org.bold" }, { "words", "@org.bold" } })
   T.eq(
     "table: a row with a cookie among other text is a row of data",
     drawn({
@@ -547,6 +589,19 @@ T.case("headline keywords, priority and tags", function()
     mark_with(rows[4], "OrgPresentTag"),
   }, {})
   T.eq("nor a word that only starts like a keyword", mark_with(rows[5], "OrgPresentTodo"), nil)
+end)
+
+T.case("a table's text is hidden and its grid drawn after it", function()
+  local rows = marks_of({ "| a | b |", "|---+---|", "| c | d |" })
+  local function grid_col(row)
+    return vim.iter(row):find(function(m)
+      return m.text ~= nil
+    end).col
+  end
+  T.eq("so that the cursor on column 0 is at the row's start, not past the grid", {
+    grid_col(rows[1]),
+    grid_col(rows[3]),
+  }, { 9, 9 })
 end)
 
 T.case("description lists", function()

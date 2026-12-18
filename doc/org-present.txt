@@ -91,9 +91,10 @@ a link `[[target][text]]` shows its text underlined, entities (`\alpha`, `\to`)
 and braced scripts (`H_{2}O`, `m^{2}`) are drawn as symbols, a description item (`- term :: text`) shows its term in color, `-----` is a
 rule across the slide, a headline's keyword, priority and tags are colored,
 a table is drawn as a grid (columns fit their widest cell, number columns are
-right-aligned, a wide table cuts its cells with `…`; a row of `<l>` `<r>` `<c>`
-cookies, with a width such as `<r10>`, sets the sides and widths and is not
-shown), and emphasis loses its markers. Long lines of text and of quotes break between words; those of other blocks stay
+right-aligned, a wide table shrinks its widest columns and breaks the text of
+a cell onto more lines; a row of `<l>` `<r>` `<c>` cookies, with a width such
+as `<r10>`, sets the sides and widths, cuts a cell of that column with `…`
+and is not shown), and emphasis loses its markers. Long lines of text and of quotes break between words; those of other blocks stay
 as written, but for the comma Org puts before a `*` or `#+` that starts a line of a `src` or
 `example` block (`,* x` shows `* x`). A line holding only a link to a picture
 (`[[file:a.png]]`, relative to the file) shows the picture, centered, where
