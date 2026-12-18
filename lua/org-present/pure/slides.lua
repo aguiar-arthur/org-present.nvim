@@ -30,6 +30,12 @@ local function without_todo(text)
   return word and M.todo[word] and rest or text
 end
 
+-- The task keyword a headline starts with, if it has one.
+local function task_of(text)
+  local word = text:match("^(%u+)%s")
+  return word and M.todo[word] and word or nil
+end
+
 function M.title(text)
   text = without_todo(text)
     :gsub("%[#%w%]%s*", "")
@@ -265,6 +271,7 @@ function M.parse(lines, level, opts)
       local rows, notes = body(lines, i + 1, j - 1)
       slides[#slides + 1] = {
         title = M.title(title),
+        task = task_of(title),
         steps = M.steps(rows, each),
         notes = notes,
         row = origin and origin[i] or i,

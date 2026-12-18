@@ -67,3 +67,18 @@ T.case("a headline drawn large", function()
   T.eq("nor a deeper one", page.large_heading(1, "*** Deep"), nil)
   T.eq("and it follows the level slides are at", page.large_heading(2, "*** Sub"), "Sub")
 end)
+
+T.case("a task's state leads the title of its slide", function()
+  local draw = require("org-present.pure.draw")
+  T.eq("a task that is open", draw.task_title("Write", "TODO"), "☐ Write")
+  T.eq("one that is done", draw.task_title("Write", "DONE"), "✔ Write")
+  T.eq("one that was dropped", draw.task_title("Write", "CANCELLED"), "✘ Write")
+  T.eq("a slide that is no task", draw.task_title("Write"), "Write")
+  local tasks = slides.parse({ "* DONE Shipped", "x" })
+  local made = page.compose(tasks[1], 1, ctx)
+  T.eq(
+    "it is in the band the page draws",
+    vim.inspect(made.decor):find("✔ Shipped", 1, true) ~= nil,
+    true
+  )
+end)

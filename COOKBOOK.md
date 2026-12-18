@@ -115,9 +115,11 @@ Text under it.
 - A title stays on one line up to about 40 characters, a cover's up to about 30. Longer ones break
   between words.
 - Not shown in a title: `TODO` keywords, `[#A]` priorities, `[1/3]` cookies, tags and emphasis
-  markers.
-- In a heading below the title (`***` and deeper), a `TODO` or `DONE` keyword, the `[#A]` priority
-  and the `:tags:` are colored.
+  markers. A task's state shows as `☐` (open), `✔` (`DONE`) or `✘` (`CANCELLED`) before the title.
+- In a heading below the title (`***` and deeper), a `TODO` keyword is a badge in the color of its
+  state (`TODO`, `NEXT`, `WAITING` and `HOLD` warm, `DONE` green, `CANCELLED` grey), and what a `DONE`
+  or `CANCELLED` heading says is dimmed and struck out. The `[#A]` priority and the `:tags:` are
+  colored.
 - Math is not drawn in titles or headings. Write `Little's law`, not `$L = \lambda W$`.
 
 ### Leaving slides out

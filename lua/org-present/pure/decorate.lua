@@ -173,25 +173,42 @@ local function panel(canvas, from, to, label, width, least, lit)
   return { from = from, to = to, w = w, lang = label }
 end
 
+-- A keyword is drawn as a badge in the color of its state; what a finished
+-- task says is struck out.
+local badges = {
+  TODO = "OrgPresentTodo",
+  NEXT = "OrgPresentTodo",
+  WAITING = "OrgPresentTodo",
+  HOLD = "OrgPresentTodo",
+  DONE = "OrgPresentTaskDone",
+  CANCELLED = "OrgPresentTaskOff",
+  CANCELED = "OrgPresentTaskOff",
+}
 local finished = { DONE = true, CANCELLED = true, CANCELED = true }
 
 -- A headline's keyword, priority and tags, each in a color of its own.
 local function marks(canvas, i, from)
   local line = canvas.lines[i]
+  local tags = line:match("%s(:[%w_@#%%:]+:)%s*$")
+  local at = tags and #line:match("^(.*)%s:[%w_@#%%:]+:%s*$") or #line
   local word = line:match("^%u+", from + 1)
   if word and slides.todo[word] then
-    local hl = finished[word] and "OrgPresentTaskDone" or "OrgPresentTodo"
-    canvas:mark(i, from, { end_col = from + #word, hl_group = hl })
+    canvas:hide(i, from, from + #word)
+    canvas:mark(i, from, {
+      virt_text = { { " " .. word .. " ", badges[word] } },
+      virt_text_pos = "inline",
+    })
     from = from + #word
+    if finished[word] and at > from then
+      canvas:mark(i, from, { end_col = at, hl_group = "OrgPresentTaskText" })
+    end
   end
   local space, priority = line:match("^(%s*)(%[#%w%])", from + 1)
   if priority then
-    local at = from + #space
-    canvas:mark(i, at, { end_col = at + #priority, hl_group = "OrgPresentPriority" })
+    local start = from + #space
+    canvas:mark(i, start, { end_col = start + #priority, hl_group = "OrgPresentPriority" })
   end
-  local tags = line:match("%s(:[%w_@#%%:]+:)%s*$")
   if tags then
-    local at = #line:match("^(.*)%s:[%w_@#%%:]+:%s*$")
     canvas:mark(i, at + 1, { end_col = at + 1 + #tags, hl_group = "OrgPresentTag" })
   end
 end

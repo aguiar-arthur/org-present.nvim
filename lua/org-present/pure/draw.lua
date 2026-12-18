@@ -419,6 +419,15 @@ function M.band(rows, hl, width)
   return out
 end
 
+local task_marks = { DONE = "✔", CANCELLED = "✘", CANCELED = "✘" }
+
+---@param title string
+---@param task? string the TODO keyword the slide's headline had
+---@return string the title, led by a mark of the task's state when it is one
+function M.task_title(title, task)
+  return task and ((task_marks[task] or "☐") .. " " .. title) or title
+end
+
 function M.heading(title, width)
   return M.band(M.wrap(title, width - 10), "OrgPresentTitle", width)
 end

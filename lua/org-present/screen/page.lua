@@ -35,7 +35,7 @@ local function heading(slide, ctx)
   if pen then
     made, metas = titles.slide(slide, width, pen, ctx.redraw)
   end
-  local title = draw.heading(slide.title, width)
+  local title = draw.heading(draw.task_title(slide.title, slide.task), width)
   local page = { lines = {}, decor = {}, lettered = {} }
   local function add(chunks)
     page.lines[#page.lines + 1] = ""

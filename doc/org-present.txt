@@ -70,7 +70,8 @@ it goes away once they are all done. Saving the file rebuilds the slides in plac
 `#+TITLE`, `#+AUTHOR` and `#+DATE` before the first headline make a cover.
 A headline marked `COMMENT` or tagged `:noexport:` is left out. A TODO
 keyword, priority, cookie (`[1/3]`) and emphasis markers are left out of a
-title.
+title; a TODO keyword leaves its state instead, `☐` for a task that is open,
+`✔` for DONE and `✘` for CANCELLED, before the words of a title drawn as text.
 
 A line `#+PAUSE` splits a slide into steps (so does each list item after the
 first, with the `step_lists` option or `#+STARTUP: steplists`): `n` shows the next part, and
@@ -89,7 +90,9 @@ with its language; a line too long for it ends in `…`), a quote gets a bar,
 a `#+begin_center` block puts its lines in the middle,
 a link `[[target][text]]` shows its text underlined, entities (`\alpha`, `\to`)
 and braced scripts (`H_{2}O`, `m^{2}`) are drawn as symbols, a description item (`- term :: text`) shows its term in color, `-----` is a
-rule across the slide, a headline's keyword, priority and tags are colored,
+rule across the slide, a subheading's TODO keyword is a badge in the color of
+its state (and what a DONE or CANCELLED one says is struck out), its priority
+and tags are colored,
 a table is drawn as a grid (columns fit their widest cell, number columns are
 right-aligned, a wide table shrinks its widest columns and breaks the text of
 a cell onto more lines; a row of `<l>` `<r>` `<c>` cookies, with a width such
@@ -257,7 +260,9 @@ and every shadow are `Normal`'s background made darker. They are set as
   OrgPresentBullet, OrgPresentNumber   list markers
   OrgPresentCheck, OrgPresentUncheck   checkboxes
   OrgPresentLink                       a link's text
-  OrgPresentTodo, OrgPresentTaskDone   a headline's TODO and DONE keywords
+  OrgPresentTodo, OrgPresentTaskDone   the badge of a subheading's open and DONE keyword
+  OrgPresentTaskOff                    the badge of CANCELLED
+  OrgPresentTaskText                   what a finished task says: dim and struck out
   OrgPresentPriority, OrgPresentTag    a headline's `[#A]` and `:tags:`
   OrgPresentTerm                       the term of a description list item
   OrgPresentRule                       a `-----` rule

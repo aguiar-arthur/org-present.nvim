@@ -85,6 +85,19 @@ T.case("slide titles from headlines", function()
   T.eq("a link shows its description", title("See [[https://x.org][the site]]"), "See the site")
   T.eq("a bare link shows its target", title("[[https://x.org]]"), "https://x.org")
   T.eq("emphasis keeps its words", title("The *bold* /move/"), "The bold move")
+  local tasks = require("org-present.pure.slides").parse({
+    "* TODO Open",
+    "* DONE Closed",
+    "* TODOLIST is no task",
+    "* Plain",
+  })
+  T.eq(
+    "a slide remembers the task keyword its headline had",
+    vim.tbl_map(function(slide)
+      return slide.task or false
+    end, tasks),
+    { "TODO", "DONE", false, false }
+  )
   T.eq(
     "a TODO COMMENT headline is left out",
     #require("org-present.pure.slides").parse({ "* TODO COMMENT draft", "x" }),

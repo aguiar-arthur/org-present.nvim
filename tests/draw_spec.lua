@@ -555,6 +555,7 @@ local function marks_of(lines, width)
       hl = d.hl_group,
       conceal = d.conceal,
       text = text,
+      badge = d.virt_text and d.virt_text[1][2],
     })
   end
   return rows
@@ -562,7 +563,7 @@ end
 
 local function mark_with(row, hl)
   for _, m in ipairs(row or {}) do
-    if m.hl == hl then
+    if m.hl == hl or m.badge == hl then
       return m
     end
   end
@@ -575,15 +576,34 @@ T.case("headline keywords, priority and tags", function()
     "** CANCELLED Dropped",
     "** Plain heading",
     "** TODOLIST is not a keyword",
+    "** DONE Tagged :work:",
   })
   local todo = mark_with(rows[1], "OrgPresentTodo")
-  T.eq("a TODO keyword has its own color", todo and { todo.col, todo.end_col }, { 3, 7 })
+  T.eq("a TODO keyword is a badge in its own color", todo and todo.text, " TODO ")
+  T.eq("in place of the word, which is hidden", {
+    todo and todo.col,
+    vim.iter(rows[1]):any(function(m)
+      return m.conceal == "" and m.col == 3 and m.end_col == 7
+    end),
+  }, { 3, true })
   local priority = mark_with(rows[1], "OrgPresentPriority")
   T.eq("so does a priority", priority and { priority.col, priority.end_col }, { 8, 12 })
   local tags = mark_with(rows[1], "OrgPresentTag")
   T.eq("and the tags, fading", tags and { tags.col, tags.end_col }, { 22, 35 })
-  T.eq("DONE is the color of done", mark_with(rows[2], "OrgPresentTaskDone") ~= nil, true)
-  T.eq("CANCELLED too", mark_with(rows[3], "OrgPresentTaskDone") ~= nil, true)
+  T.eq("DONE is the color of done", mark_with(rows[2], "OrgPresentTaskDone").text, " DONE ")
+  T.eq("CANCELLED has one of its own", mark_with(rows[3], "OrgPresentTaskOff").text, " CANCELLED ")
+  local struck = mark_with(rows[2], "OrgPresentTaskText")
+  T.eq(
+    "what a finished task says is struck out",
+    struck and { struck.col, struck.end_col },
+    { 7, 15 }
+  )
+  T.eq("what an open one says is not", mark_with(rows[1], "OrgPresentTaskText"), nil)
+  T.eq(
+    "a struck headline leaves its tags out of it",
+    mark_with(rows[6], "OrgPresentTaskText").end_col,
+    14
+  )
   T.eq("a plain heading has none of it", {
     mark_with(rows[4], "OrgPresentTodo"),
     mark_with(rows[4], "OrgPresentTag"),
