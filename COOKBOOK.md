@@ -593,17 +593,15 @@ or a table, so a slide you cut yourself, at a blank line, a list item or a `**` 
 best. One thing taller than the window (a very long code block) stays whole and scrolls, and the
 footer shows `↓`. A page is still a lot to read: plan for a slide to fit.
 
-To cut a slide yourself, where it suits what you say, whatever the room, write `# SPLIT` on a line
+To cut a slide yourself, where it suits what you say, whatever the room, write `#+SPLIT` on a line
 of its own. The slide goes on in a new page from there, under the same title, and the line shows
-nothing. `n` turns the page, as it does for a page cut by size. `# SPLIT` is an Org comment, so
-Org takes it anywhere; `#+SPLIT` works too, but two `#+WORD` lines in a row (it beside a `#+PAUSE`)
-make nvim-orgmode lose the headlines under them.
+nothing. `n` turns the page, as it does for a page cut by size.
 
 ```org
 * Three reasons
 - speed
 - cost
-# SPLIT
+#+SPLIT
 - risk
 - schedule
 ```

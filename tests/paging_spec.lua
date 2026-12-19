@@ -130,15 +130,6 @@ T.case("a #+SPLIT line ends a page, whatever the room", function()
     { 1, 1 },
     { 3, 3 },
   })
-  T.eq(
-    "an Org comment says it too, which Org takes where a #+ line is not",
-    pages({ "a", "# SPLIT", "b" }, 50),
-    {
-      { 1, 1 },
-      { 3, 3 },
-    }
-  )
-  T.eq("another comment is only text", pages({ "a", "# split the cost", "b" }, 50), { { 1, 3 } })
   T.eq("two in a row make no empty page", pages({ "a", "#+SPLIT", "#+SPLIT", "b" }, 50), {
     { 1, 1 },
     { 4, 4 },

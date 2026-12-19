@@ -46,7 +46,7 @@ pure/latex.lua              LaTeX math and diagrams in a slide's text: find them
                             formula as text
 pure/paging.lua             where a slide taller than its window may be cut into pages, from the
                             height of each row; clean breaks between things, loose ones between
-                            rows; a `# SPLIT` or `#+SPLIT` line is a cut asked for
+                            rows; a `#+SPLIT` line is a cut asked for
 pure/lettering.lua          large titles: the magick command of a text and its size
 pure/colors.lua             the palette worked out from the color scheme's colors, a lookup the
                             caller gives
