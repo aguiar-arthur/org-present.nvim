@@ -358,6 +358,28 @@ T.case("a slide taller than the window is shown a page at a time", function()
   press("q")
 end)
 
+T.case("a #+SPLIT line cuts a slide that would fit", function()
+  T.deck({ "* Split", "- a", "- b", "#+SPLIT", "- c", "- d" })
+  require("org-present").start()
+  local state = require("org-present.presentation.session").current()
+  T.eq("it has two pages, the footer says so", {
+    #state.view.parts,
+    footer():match("▤ 1/2") ~= nil,
+  }, { 2, true })
+  T.eq("the first holds what is before the line", {
+    vim.fn.getline(state.view.part.from),
+    vim.fn.getline(state.view.part.to),
+  }, { "- a", "- b" })
+  press("n")
+  T.eq("n turns to the second, which starts after it", {
+    footer():match("▤ 2/2") ~= nil,
+    vim.fn.getline(state.view.part.from),
+  }, { true, "- c" })
+  press("p")
+  T.eq("and p turns back", footer():match("▤ 1/2") ~= nil, true)
+  press("q")
+end)
+
 T.case("a slide that fits is not cut", function()
   T.deck({ "* Short", "- a", "- b" })
   require("org-present").start()

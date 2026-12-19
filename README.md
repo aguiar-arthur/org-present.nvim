@@ -193,6 +193,7 @@ Each level-1 headline is a slide; the presentation starts at the one under the c
 | `#+INCLUDE: "part.org"` | that file's lines, so a talk can live in several files; `src lang`, `example`, `quote` and `:lines "5-10"` work too |
 | `#+DURATION: 30` | the footer's clock reads `12:30 / 30:00`, in the warning color when you are late |
 | `TODO`, `DONE`, `[#A]`, `:tags:` on a subheading | a TODO is a badge in its state's color, a finished task is struck out, the rest colored; a slide's title leaves them out and starts with `○`, `✓` or `✗` for a task |
+| `#+SPLIT` | cuts the slide into pages there, whatever the room: a page before it, a page after, the same title |
 | a slide taller than the window | cut into pages under the same title, `n` / `p` turn them, the footer shows `▤ 1/2`; nothing to scroll |
 | other drawers, `#+KEY:` lines | not shown |
 | `#+STARTUP: latexpreview` / `nolatexpreview` | math drawn, or kept as text, for this file |

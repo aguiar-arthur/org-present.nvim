@@ -119,3 +119,45 @@ T.case("a table is not cut", function()
     { 5, 5 },
   })
 end)
+
+T.case("a #+SPLIT line ends a page, whatever the room", function()
+  local lines = { "a", "b", "#+SPLIT", "c", "d" }
+  T.eq("the rows before and after are two pages, the line on neither", pages(lines, 50), {
+    { 1, 2 },
+    { 4, 5 },
+  })
+  T.eq("in any case, and with spaces around it", pages({ "a", "  #+split  ", "b" }, 50), {
+    { 1, 1 },
+    { 3, 3 },
+  })
+  T.eq("two in a row make no empty page", pages({ "a", "#+SPLIT", "#+SPLIT", "b" }, 50), {
+    { 1, 1 },
+    { 4, 4 },
+  })
+  T.eq(
+    "nor one with only a blank row between them",
+    pages({ "a", "#+SPLIT", "", "#+SPLIT", "b" }, 50),
+    {
+      { 1, 1 },
+      { 5, 5 },
+    }
+  )
+  T.eq("one at the start or the end is no page either", pages({ "#+SPLIT", "a", "#+SPLIT" }, 50), {
+    { 2, 2 },
+  })
+  T.eq(
+    "the room still cuts a page that is too tall",
+    pages({ "a", "", "b", "", "c", "#+SPLIT", "d" }, 2),
+    {
+      { 1, 1 },
+      { 3, 3 },
+      { 5, 5 },
+      { 7, 7 },
+    }
+  )
+  T.eq(
+    "a line in a block is code",
+    pages({ "#+begin_src org", "#+SPLIT", "#+end_src" }, 50),
+    { { 1, 3 } }
+  )
+end)

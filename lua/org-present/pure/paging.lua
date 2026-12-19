@@ -8,6 +8,11 @@ local function blank(row)
   return row:match("^%s*$") ~= nil
 end
 
+-- `#+SPLIT`: the slide goes on in a new page from the next row.
+local function is_split(row)
+  return row:lower():match("^%s*#%+split%s*$") ~= nil
+end
+
 local function is_table(row)
   return row:match("^%s*|") ~= nil
 end
@@ -25,6 +30,23 @@ end
 local function item(row)
   local indent = row:match("^(%s*)[-+]%s") or row:match("^(%s*)%d+[.)]%s")
   return indent and #indent
+end
+
+---@param row string
+---@return boolean whether it is a `#+SPLIT` line
+function M.is_split(row)
+  return is_split(row)
+end
+
+-- The rows inside a block, after its first.
+local function inside_of(regions)
+  local inside = {}
+  for _, region in ipairs(regions) do
+    for row = region.from + 1, region.to do
+      inside[row] = true
+    end
+  end
+  return inside
 end
 
 ---@alias OrgPresentBreak 1|2
@@ -59,7 +81,7 @@ function M.breaks(lines, first, regions)
   local out, last = {}, nil
   for row = first, #lines do
     local text = lines[row]
-    if not blank(text) then
+    if not blank(text) and not is_split(text) then
       local before = lines[row - 1]
       local cuttable = row > first and not inside[row] and not (is_table(text) and is_table(before))
       if cuttable then
@@ -85,7 +107,8 @@ end
 
 -- The first and last rows of each page: as many rows as fit in `room`, cut
 -- at the last clean break that fits, or the last loose one when there is none.
--- A thing taller than the room stays whole, to be scrolled.
+-- A `#+SPLIT` line ends a page wherever it is, and is on none. A thing taller
+-- than the room stays whole, to be scrolled.
 ---@param lines string[]
 ---@param first integer the row the slide's text starts at
 ---@param regions OrgPresentRegion[]
@@ -93,28 +116,39 @@ end
 ---@param room integer screen rows a page can have
 ---@return { from: integer, to: integer }[] pages, never none
 function M.pages(lines, first, regions, heights, room)
-  local breaks = M.breaks(lines, first, regions)
+  local breaks, inside = M.breaks(lines, first, regions), inside_of(regions)
   local pages, start, used, clean, loose = {}, first, 0, nil, nil
   local row = first
   while row <= #lines do
-    if row > start and breaks[row] then
-      if breaks[row] == 1 then
-        clean = row
+    if is_split(lines[row]) and not inside[row] then
+      -- Asked for: the page ends here whatever room is left.
+      if row > start then
+        pages[#pages + 1] = { from = start, to = row - 1 }
+      end
+      start, used, clean, loose = row + 1, 0, nil, nil
+      row = row + 1
+    else
+      if row > start and breaks[row] then
+        if breaks[row] == 1 then
+          clean = row
+        else
+          loose = row
+        end
+      end
+      used = used + (heights[row] or 1)
+      local at = used > room and row > start and (clean or loose)
+      if at then
+        pages[#pages + 1] = { from = start, to = at - 1 }
+        start, used, clean, loose = at, 0, nil, nil
+        row = at
       else
-        loose = row
+        row = row + 1
       end
     end
-    used = used + (heights[row] or 1)
-    local at = used > room and row > start and (clean or loose)
-    if at then
-      pages[#pages + 1] = { from = start, to = at - 1 }
-      start, used, clean, loose = at, 0, nil, nil
-      row = at
-    else
-      row = row + 1
-    end
   end
-  pages[#pages + 1] = { from = start, to = #lines }
+  if start <= #lines then
+    pages[#pages + 1] = { from = start, to = #lines }
+  end
   for _, page in ipairs(pages) do
     while page.from < page.to and blank(lines[page.from]) do
       page.from = page.from + 1
@@ -122,6 +156,13 @@ function M.pages(lines, first, regions, heights, room)
     while page.to > page.from and blank(lines[page.to]) do
       page.to = page.to - 1
     end
+  end
+  -- A page of nothing but blank rows, between two splits, is no page.
+  pages = vim.tbl_filter(function(page)
+    return not (page.from == page.to and blank(lines[page.from]))
+  end, pages)
+  if #pages == 0 then
+    pages[1] = { from = first, to = #lines }
   end
   return pages
 end

@@ -5,6 +5,7 @@
 local blocks = require("org-present.pure.blocks")
 local draw = require("org-present.pure.draw")
 local markup = require("org-present.pure.markup")
+local paging = require("org-present.pure.paging")
 local slides = require("org-present.pure.slides")
 
 local M = {}
@@ -244,6 +245,11 @@ end
 -- A row of text.
 local function text(canvas, i, width)
   local line = canvas.lines[i]
+  -- A page break asked for is no text: no row is left for it.
+  if paging.is_split(line) then
+    canvas:mark(i, 0, { conceal_lines = "" })
+    return
+  end
   inline_markup(canvas, i)
   local stars = line:match("^(%*%*+)%s")
   local indent, marker = line:match("^(%s*)([-+*])%s")
