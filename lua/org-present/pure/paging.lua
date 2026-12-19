@@ -8,9 +8,13 @@ local function blank(row)
   return row:match("^%s*$") ~= nil
 end
 
--- `#+SPLIT`: the slide goes on in a new page from the next row.
+-- `# SPLIT` or `#+SPLIT`: the slide goes on in a new page from the next row.
+-- The first is an Org comment, which Org's parser takes anywhere; two `#+WORD`
+-- lines in a row, as `#+PAUSE` and `#+SPLIT` may be, make it lose the
+-- headlines under them.
 local function is_split(row)
-  return row:lower():match("^%s*#%+split%s*$") ~= nil
+  local text = row:lower()
+  return text:match("^%s*#%s+split%s*$") ~= nil or text:match("^%s*#%+split%s*$") ~= nil
 end
 
 local function is_table(row)
@@ -33,7 +37,7 @@ local function item(row)
 end
 
 ---@param row string
----@return boolean whether it is a `#+SPLIT` line
+---@return boolean whether it is a `# SPLIT` or `#+SPLIT` line
 function M.is_split(row)
   return is_split(row)
 end

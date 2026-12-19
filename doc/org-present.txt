@@ -88,10 +88,13 @@ paragraph taller than the window is cut between its lines. A block, a table or
 a picture taller than the window stays whole on a page of its own, which
 scrolls as before, and so does a slide whose pictures are not loaded yet: it is
 cut again when their sizes are known. `<Tab>` and the cursor stay on the page.
-A line `#+SPLIT` cuts the slide there whatever the room, into a page before it and
-a page after, under the same title; the line itself shows nothing. Use it to
-keep things together that you would not like cut, or to show them apart even
-when they fit. A `#+SPLIT` inside a block is code, as any line is.
+A line `# SPLIT` (or `#+SPLIT`) cuts the slide there whatever the room, into a
+page before it and a page after, under the same title; the line itself shows
+nothing. Use it to keep things together that you would not like cut, or to
+show them apart even when they fit. In a block it is code, as any line is.
+Prefer `# SPLIT`: it is an Org comment, which Org's parser takes anywhere. Two
+`#+WORD` lines in a row (`#+SPLIT` next to `#+PAUSE`, or twice) make nvim-orgmode
+lose the headlines under them, so folding and promoting stop working there.
 `#+INCLUDE: "parts/a.org"` is replaced by that file's lines; add `src lua`,
 `example` or `quote` to put it in a block, and `:lines "5-10"` to take some of
 it. A path is relative to the file that names it.
