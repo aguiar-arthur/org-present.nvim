@@ -31,6 +31,7 @@
 ---@field titles? "large"|"text" titles and headings drawn large as pictures where they show, or as text (default "large")
 ---@field title_font? string font file or fontconfig name for large titles (default "": fontconfig's monospace bold)
 ---@field math? boolean LaTeX formulas drawn as pictures where they show, or as text (default true)
+---@field tables? boolean draw the tables of an Org buffer as grids while it is edited, but for the one under the cursor (default false)
 ---@field math_scale? number how much larger than the text formulas and diagrams are drawn (default 1)
 
 local M = {}
@@ -65,6 +66,7 @@ M.defaults = {
   titles = "large",
   title_font = "",
   math = true,
+  tables = false,
   math_scale = 1,
 }
 
@@ -122,6 +124,7 @@ function M.merge(opts)
   vim.validate("images", opts.images, "boolean", true)
   vim.validate("title_font", opts.title_font, "string", true)
   vim.validate("math", opts.math, "boolean", true)
+  vim.validate("tables", opts.tables, "boolean", true)
   above_zero("math_scale", opts.math_scale)
   if opts.titles ~= nil and opts.titles ~= "large" and opts.titles ~= "text" then
     error(

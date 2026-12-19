@@ -363,6 +363,33 @@ local function block(lines, width, widths, region)
   return step
 end
 
+-- The tables among the lines of a file, each with the marks that draw it as a
+-- grid. Rows in a block are code, not a table.
+---@param lines string[]
+---@param width integer columns the grid can use
+---@param regions? OrgPresentRegion[] the blocks in the lines
+---@return { from: integer, to: integer, marks: OrgPresentMark[] }[]
+function M.tables(lines, width, regions)
+  local inside = {}
+  for _, region in ipairs(regions or blocks.regions(lines)) do
+    for row = region.from, region.to do
+      inside[row] = true
+    end
+  end
+  local out, i = {}, 1
+  while i <= #lines do
+    local last = not inside[i] and table_end(lines, i)
+    if last then
+      local canvas = canvas_of(lines)
+      grid(canvas, i, last, width)
+      out[#out + 1] = { from = i, to = last, marks = canvas.marks }
+      i = last
+    end
+    i = i + 1
+  end
+  return out
+end
+
 ---@param lines string[]
 ---@param first integer the row the slide's text starts at
 ---@param width integer columns the slide can use

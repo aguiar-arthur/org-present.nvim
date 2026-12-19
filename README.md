@@ -459,6 +459,7 @@ new colors, and `highlights` overrides any of them.
 |---|---|
 | `:OrgPresent` | present the current Org file, from the slide under the cursor |
 | `:OrgPresent text` / `large` | the same, with titles as text or large for this time |
+| `:OrgPresentTables [on\|off\|toggle]` | draw this Org buffer's tables as grids while you edit it, but for the one under the cursor, which stays text; `tables = true` does it in every Org buffer |
 | `:OrgPresentClearCache` | remove the cached pictures, and try again a font or program installed since |
 | `:checkhealth org-present` | what is found, and what a slide loses without what is not |
 | `:help org-present` | the full reference |
@@ -546,6 +547,7 @@ require("org-present").setup({
   title_font = "", -- a font file or a fontconfig name; "" is monospace bold
   math = true, -- LaTeX as pictures, or false for text
   math_scale = 1, -- display formulas and diagrams this much larger than the text, such as 1.5
+  tables = false, -- tables drawn as grids in every Org buffer while it is edited (:OrgPresentTables)
   images = true, -- false: no pictures at all, titles and math as text
   keys = {}, -- by action name, such as { run = { "r", "<CR>" } }; replaces that action's keys (the defaults are under Keys)
   highlights = {}, -- such as { title = { bg = "#ff79c6", fg = "#282a36", bold = true } }

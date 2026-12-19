@@ -71,6 +71,8 @@ screen/extmarks.lua         puts decorate's plan in the slide's buffer, and call
 screen/outputs.lua          what is drawn under a code block, ours and other plugins'
 screen/pictures.lua         place pictures with snacks.nvim: centering, loading, labels
 screen/titles.lua           large titles and headings as pictures
+screen/tables.lua           tables of an Org buffer being edited drawn as grids, but for the one the
+                            cursor is in (`:OrgPresentTables`, the `tables` option)
 screen/formulas.lua         formulas and diagrams: their stand-ins in the text, and pictures
 screen/page.lua             the rows of a slide, title and step, from the room it has; no window
 screen/pages.lua            measures the rows of the slide drawn, asks `paging` for the pages and
@@ -90,7 +92,7 @@ init.lua                    setup(), start(), current(), run(), clear_cache()
 doc/org-present.txt         :help org-present
 tests/run.lua               the runner: loads every tests/*_spec.lua
 tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
-tests/*_spec.lua            one per subject: slides, draw, paging, latex, typeset, lettering, inscribe, run,
+tests/*_spec.lua            one per subject: slides, draw, paging, tables, latex, typeset, lettering, inscribe, run,
                             colors, config and layers call functions; session, titles, pictures and
                             formulas open a real deck in headless Neovim
 docs/                       dependencies.md is the full list of what the plugin uses; diagrams/ are

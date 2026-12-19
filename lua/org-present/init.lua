@@ -7,6 +7,7 @@ local inscribe = require("org-present.machine.inscribe")
 local prefetch = require("org-present.screen.prefetch")
 local render = require("org-present.screen.render")
 local session = require("org-present.presentation.session")
+local tables = require("org-present.screen.tables")
 
 local M = {}
 
@@ -22,6 +23,28 @@ function M.setup(opts)
       highlights.apply(config.highlights)
     end,
   })
+  if config.tables then
+    vim.api.nvim_create_autocmd("FileType", {
+      group = vim.api.nvim_create_augroup("org_present_tables_ft", { clear = true }),
+      pattern = "org",
+      callback = function(ev)
+        tables.attach(ev.buf, config.highlights)
+      end,
+    })
+  end
+end
+
+-- Tables drawn as grids while an Org buffer is edited, but for the one the
+-- cursor is in.
+---@param action? "on"|"off"|"toggle" for the current buffer (default "toggle")
+function M.tables(action)
+  action = action or "toggle"
+  local on = action == "on" or (action == "toggle" and not tables.is_attached())
+  if on then
+    tables.attach(nil, config.highlights)
+  else
+    tables.detach()
+  end
 end
 
 ---@param opts? { titles?: "large"|"text" } for this presentation only
