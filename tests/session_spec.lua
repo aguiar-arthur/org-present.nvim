@@ -665,3 +665,25 @@ T.case("the files a deck includes are read, and again when it is saved", functio
   T.eq("saving reads them again", require("org-present").current().total, 5)
   press("q")
 end)
+
+T.case("a syntax that conceals text does not show through what the slide hides", function()
+  local group = vim.api.nvim_create_augroup("test_syntax_conceal", { clear = true })
+  vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    pattern = "org",
+    callback = function()
+      vim.cmd([[syntax match TestDash /---/ conceal cchar=—]])
+    end,
+  })
+  T.deck({ "* Rule", "| a | b |", "|---+---|", "| c | d |" })
+  require("org-present").start()
+  local rule
+  for row = 1, vim.fn.line("$") do
+    if vim.fn.getline(row):match("^|%-%-%-") then
+      rule = row
+    end
+  end
+  T.eq("the rule row's dashes are not concealed by the syntax", vim.fn.synconcealed(rule, 3)[1], 0)
+  press("q")
+  vim.api.nvim_del_augroup_by_id(group)
+end)

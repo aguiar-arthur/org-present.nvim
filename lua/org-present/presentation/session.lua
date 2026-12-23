@@ -115,6 +115,10 @@ local function open(state, name, deck, group, restore)
       render.emit("OrgPresentLeave", state)
     end,
   })
+  -- A slide is dressed with extmarks. A syntax file that conceals text, as Org's
+  -- does for LaTeX, would show its own character over what the marks hide:
+  -- `---` is drawn as an em dash on the rule row of a table.
+  vim.bo[state.win.buf].syntax = "OFF"
 end
 
 local function watch(state, group)
