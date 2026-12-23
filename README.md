@@ -403,7 +403,7 @@ new colors, and `highlights` overrides any of them.
 |---|---|
 | `:OrgPresent` | present the current Org file, from the slide under the cursor |
 | `:OrgPresent text` / `large` | the same, with titles as text or large for this time |
-| `:OrgPresentTables [on\|off\|toggle]` | draw this Org buffer's tables as grids while you edit it, but for the one under the cursor, which stays text; `tables = true` does it in every Org buffer |
+| `:OrgPresentTables [on\|off\|toggle]` | draw this Org buffer's tables as grids while you edit it, but for the row under the cursor, which stays text; `tables = true` does it in every Org buffer |
 | `:OrgPresentClearCache` | remove the cached pictures, and try again a font or program installed since |
 | `:checkhealth org-present` | what is found, and what a slide loses without what is not |
 | `:help org-present` | the full reference |

@@ -79,8 +79,8 @@ screen/extmarks.lua         puts decorate's plan in the slide's buffer, and call
 screen/outputs.lua          what is drawn under a code block, ours and other plugins'
 screen/pictures.lua         place pictures with snacks.nvim: centering, loading, labels
 screen/titles.lua           large titles and headings as pictures
-screen/tables.lua           tables of an Org buffer being edited drawn as grids, but for the one the
-                            cursor is in (`:OrgPresentTables`, the `tables` option)
+screen/tables.lua           tables of an Org buffer being edited drawn as grids, but for the row the
+                            cursor is on (`:OrgPresentTables`, the `tables` option)
 screen/formulas.lua         formulas and diagrams: their stand-ins in the text, and pictures
 screen/page.lua             the rows of a slide, title and step, from the room it has; no window
 screen/pages.lua            measures the rows of the slide drawn, asks `paging` for the pages and

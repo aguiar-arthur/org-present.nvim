@@ -26,8 +26,8 @@ CONTENTS                                                *org-present*
                                                         *:OrgPresentTables*
 :OrgPresentTables [on|off|toggle]
                         Draw the tables of this Org buffer as grids while you
-                        edit it, as they are on a slide, but for the one the
-                        cursor is in, which stays text to edit and align.
+                        edit it, as they are on a slide, but for the row the
+                        cursor is on, which stays text to edit.
                         Nothing in the file changes, and a table in a block is
                         code. Hidden text needs `'conceallevel'` 2, which the
                         window is given. With the `tables` option every Org
