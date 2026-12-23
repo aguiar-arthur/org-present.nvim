@@ -95,3 +95,19 @@ T.case("the tables option draws them in every Org buffer", function()
   vim.api.nvim_clear_autocmds({ group = "org_present_tables_ft" })
   vim.cmd.bwipeout({ bang = true })
 end)
+
+T.case("a slide's own buffer is not given the editing grids", function()
+  require("org-present").setup({ tables = true })
+  vim.cmd.enew()
+  vim.bo.buftype = "nofile"
+  vim.bo.filetype = "org"
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "x", "| a |" })
+  T.eq(
+    "a table drawn by the slide stays single",
+    require("org-present.screen.tables").is_attached(),
+    false
+  )
+  require("org-present").setup({})
+  vim.api.nvim_clear_autocmds({ group = "org_present_tables_ft" })
+  vim.cmd.bwipeout({ bang = true })
+end)

@@ -28,7 +28,10 @@ function M.setup(opts)
       group = vim.api.nvim_create_augroup("org_present_tables_ft", { clear = true }),
       pattern = "org",
       callback = function(ev)
-        tables.attach(ev.buf, config.highlights)
+        -- A slide's buffer is `org` too, and draws its own tables.
+        if vim.bo[ev.buf].buftype == "" then
+          tables.attach(ev.buf, config.highlights)
+        end
       end,
     })
   end
