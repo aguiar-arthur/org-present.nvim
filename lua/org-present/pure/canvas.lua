@@ -10,16 +10,14 @@ function M.of(lines)
   return setmetatable({ lines = lines, marks = {} }, Canvas)
 end
 
--- `own` says the mark draws the row's own text, as against a border around it:
--- an editor shows the row as text, without these.
-function Canvas:mark(i, col, opts, own)
+function Canvas:mark(i, col, opts)
   opts.priority = 150
-  self.marks[#self.marks + 1] = { i, col, opts, own }
+  self.marks[#self.marks + 1] = { i, col, opts }
 end
 
-function Canvas:hide(i, col, last, own)
+function Canvas:hide(i, col, last)
   if last > col then
-    self:mark(i, col, { end_col = last, conceal = "" }, own)
+    self:mark(i, col, { end_col = last, conceal = "" })
   end
 end
 

@@ -145,28 +145,24 @@ local function grid(canvas, from, to, width)
   end
   for k = from, to do
     if shown(k) then
-      canvas:hide(k, 0, #canvas.lines[k], true)
+      canvas:hide(k, 0, #canvas.lines[k])
       -- After the hidden text, not before it: the cursor on column 0 is then
       -- drawn where the row starts, and not past the grid, which scrolls a
       -- window of no 'wrap' sideways.
+      local below = vim.list_extend({}, drawn.extra[k - from + 1] or {})
+      if k == last then
+        below[#below + 1] = drawn.bottom
+      end
       canvas:mark(k, #canvas.lines[k], {
         virt_text = drawn.rows[k - from + 1],
         virt_text_pos = "inline",
-      }, true)
-      -- Two marks at one place show the later one first: the bottom border is
-      -- put before the lines the row breaks into, which go above it.
-      if k == last then
-        canvas:mark(k, #canvas.lines[k], { virt_lines = { drawn.bottom } })
-      end
-      local extra = drawn.extra[k - from + 1]
-      if extra and #extra > 0 then
-        canvas:mark(k, #canvas.lines[k], { virt_lines = extra }, true)
-      end
+        virt_lines = #below > 0 and below or nil,
+      })
       if k == first then
         canvas:mark(k, 0, { virt_lines = { drawn.top }, virt_lines_above = true })
       end
     else
-      canvas:mark(k, 0, { conceal_lines = "" }, true)
+      canvas:mark(k, 0, { conceal_lines = "" })
     end
   end
 end
@@ -175,7 +171,6 @@ end
 ---@field [1] integer the row, counted from 1
 ---@field [2] integer the column
 ---@field [3] table the extmark's options
----@field [4]? boolean it draws the row's own text, not a border around it
 
 -- One thing in the slide's text and how it is dressed.
 ---@class OrgPresentStep

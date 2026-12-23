@@ -52,28 +52,12 @@ T.case("tables of an Org buffer drawn as grids", function()
   T.eq("its text is hidden, which asks for 'conceallevel' 2", vim.wo.conceallevel, 2)
   vim.api.nvim_win_set_cursor(0, { 3, 0 })
   vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
-  T.eq("only the row the cursor is on is text again, the others still drawn", drawn(), {
-    [2] = true,
-    [4] = true,
+  T.eq("the table the cursor is in is text again, the other still drawn", drawn(), {
     [6] = true,
   })
-  vim.api.nvim_win_set_cursor(0, { 2, 0 })
-  vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
-  T.eq("and the row after it is text when the cursor goes there", drawn(), {
-    [3] = true,
-    [4] = true,
-    [6] = true,
-  })
-  local borders = 0
-  for _, mark in ipairs(marks()) do
-    if mark[4].virt_lines then
-      borders = borders + 1
-    end
-  end
-  T.eq("the borders stay, whichever row is text: two tables, two each", borders, 4)
   vim.api.nvim_win_set_cursor(0, { 5, 0 })
   vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
-  T.eq("and it is drawn once the cursor leaves the table", drawn(), {
+  T.eq("and it is drawn once the cursor leaves", drawn(), {
     [2] = true,
     [3] = true,
     [4] = true,
