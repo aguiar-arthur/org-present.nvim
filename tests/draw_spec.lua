@@ -1,5 +1,7 @@
 local T = require("helpers")
 local footer = T.footer
+local gridmod = require("org-present.pure.grid")
+local bar = require("org-present.pure.footer")
 
 T.case("slide titles and the footer", function()
   local draw = require("org-present.pure.draw")
@@ -57,10 +59,10 @@ T.case("slide titles and the footer", function()
     end, where),
     { { "quote", 1, 6 }, { "example", 7, 9 } }
   )
-  T.eq("the clock in minutes", draw.clock(65), "01:05")
-  T.eq("and in hours", draw.clock(3725), "1:02:05")
+  T.eq("the clock in minutes", bar.clock(65), "01:05")
+  T.eq("and in hours", bar.clock(3725), "1:02:05")
   local function footer(o)
-    local chunks = draw.footer(vim.tbl_extend("force", {
+    local chunks = bar.footer(vim.tbl_extend("force", {
       index = 2,
       total = 4,
       step = 1,
@@ -124,7 +126,7 @@ T.case("code output on a slide", function()
   T.eq("nothing printed, no row of air", draw.output({}, 12), {})
   T.eq(
     "while it runs, a mark that turns and then the seconds",
-    { draw.running(0, 0), draw.running(11, 3) },
+    { bar.running(0, 0), bar.running(11, 3) },
     { "⠋ running", "⠙ running 3s" }
   )
 end)
@@ -320,7 +322,7 @@ T.case("a table as a grid", function()
     end, chunks))
   end
   local function drawn(lines, width)
-    local grid = draw.grid(lines, width or 80)
+    local grid = gridmod.grid(lines, width or 80)
     local out = { text(grid.top) }
     for i, row in ipairs(grid.rows) do
       out[#out + 1] = text(row)
@@ -421,7 +423,7 @@ T.case("a table as a grid", function()
     "└─────┘",
   })
 
-  local grid = draw.grid({ "| *Name* | b |", "|---+---|", "| /x/ | y |" }, 80)
+  local grid = gridmod.grid({ "| *Name* | b |", "|---+---|", "| /x/ | y |" }, 80)
   T.eq("table: the header takes its color and the borders theirs", {
     grid.rows[1][1],
     grid.rows[1][3],
@@ -449,7 +451,7 @@ T.case("a table as a grid", function()
       "└───────┴─────┴──────┘",
     }
   )
-  T.eq("table: and is handed over as hidden", draw.grid({ "| a |", "| <r> |" }, 80).hidden, {
+  T.eq("table: and is handed over as hidden", gridmod.grid({ "| a |", "| <r> |" }, 80).hidden, {
     [2] = true,
   })
   T.eq("table: a side overrules a column of numbers", drawn({ "| 1 |", "| <l> |", "| 22 |" }), {
@@ -472,7 +474,7 @@ T.case("a table as a grid", function()
       "└───────┴────────┘",
     }
   )
-  local lines = draw.grid({ "| *two words* here |" }, 12)
+  local lines = gridmod.grid({ "| *two words* here |" }, 12)
   T.eq("table: emphasis goes on over the break", {
     lines.rows[1][3],
     lines.extra[1][1][3],
@@ -694,7 +696,7 @@ T.case("links on a slide", function()
     { 2, 15 }
   )
 
-  local grid = draw.grid({ "| [[https://a.org][docs]] | b |" }, 80)
+  local grid = gridmod.grid({ "| [[https://a.org][docs]] | b |" }, 80)
   T.eq("a table cell shows a link's text", grid.rows[1][3][1], "docs")
 end)
 
@@ -789,7 +791,7 @@ T.case("symbols on a slide", function()
     draw.wrap("\\alpha \\beta \\gamma \\delta", 6),
     { "\\alpha \\beta \\gamma", "\\delta" }
   )
-  local grid = draw.grid({ "| \\alpha | x_{2} |" }, 80)
+  local grid = gridmod.grid({ "| \\alpha | x_{2} |" }, 80)
   T.eq(
     "a table cell shows the symbols",
     { grid.rows[1][3][1], grid.rows[1][8][1] },
@@ -835,7 +837,7 @@ T.case("footer with a duration", function()
     if opts.duration == false then
       opts.duration = nil
     end
-    return draw.footer(opts)
+    return bar.footer(opts)
   end
   local function text(c)
     return table.concat(vim.tbl_map(function(chunk)

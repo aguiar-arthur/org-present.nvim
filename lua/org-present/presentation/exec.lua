@@ -1,6 +1,7 @@
 -- Runs a slide's code block, with a turning mark under it until it ends.
 
 local draw = require("org-present.pure.draw")
+local footer = require("org-present.pure.footer")
 local outputs = require("org-present.screen.outputs")
 local render = require("org-present.screen.render")
 local run = require("org-present.machine.run")
@@ -30,7 +31,7 @@ local function spin(state, index, key, slot, token)
   end
   local function waiting()
     local seconds = math.floor((vim.uv.hrtime() - started) / 1e9)
-    return { { draw.running(tick, seconds), "OrgPresentTime" } }
+    return { { footer.running(tick, seconds), "OrgPresentTime" } }
   end
   show(state, index, key, waiting())
   timer:start(

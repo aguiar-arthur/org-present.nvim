@@ -38,10 +38,18 @@ pure/include.lua            `#+INCLUDE:` lines replaced by the files; a file is 
                             function the caller gives, so tests need no disk
 pure/blocks.lua             where `#+begin_` blocks are; nothing else reads the fences
 pure/markup.lua             Org emphasis spans (*bold*, /italic/, =verbatim=, …), `#+KEY:` lines
-pure/draw.lua               layout: wrap, bands, footer, output rows, what a command printed as
-                            rows, picture links
-pure/decorate.lua           how blocks, quotes, headings, lists, tables and emphasis are dressed:
-                            the marks of each row, planned
+pure/glyphs.lua             the characters entities, superscripts and subscripts are drawn as
+pure/cells.lua              how wide a text is on the screen, in columns: cells, pad, cut
+pure/draw.lua               layout: wrap, bands, titles' task marks, output rows, what a command
+                            printed as rows, picture links
+pure/grid.lua               a table's rows as a grid of virtual text: borders, cells that break
+                            into lines, columns that shrink to fit
+pure/footer.lua             the bar under a slide, the clock, the spinner of a running block
+pure/canvas.lua             the marks of one part of a slide: mark, hide, paint
+pure/inline.lua             what a row shows in place of its markup: emphasis, links, symbols
+pure/panels.lua             blocks drawn on the slide: quote, centered text, the code panel
+pure/decorate.lua           how the rows of a slide are dressed: headings, lists, tables and the
+                            plan of steps, put together from canvas, inline and panels
 pure/latex.lua              LaTeX math and diagrams in a slide's text: find them, or write a
                             formula as text
 pure/paging.lua             where a slide taller than its window may be cut into pages, from the

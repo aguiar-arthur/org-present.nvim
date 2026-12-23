@@ -3,176 +3,24 @@
 -- plans it, row by row; extmarks.lua puts the plan in a buffer.
 
 local blocks = require("org-present.pure.blocks")
+local canvas_mod = require("org-present.pure.canvas")
+local cells_of = require("org-present.pure.cells")
 local draw = require("org-present.pure.draw")
+local grid_of = require("org-present.pure.grid")
+local inline = require("org-present.pure.inline")
 local markup = require("org-present.pure.markup")
+local panels = require("org-present.pure.panels")
 local paging = require("org-present.pure.paging")
 local slides = require("org-present.pure.slides")
 
 local M = {}
 
-local cells, pad = draw.cells, draw.pad
+local cells = cells_of.cells
 
 local glyphs = { "◆", "◇", "•" }
 local boxes = { [" "] = { "☐", "OrgPresentUncheck" }, ["-"] = { "◐", "OrgPresentUncheck" } }
 boxes.x = { "✔", "OrgPresentCheck" }
 boxes.X = boxes.x
-
--- The marks of one part of the slide, in the order they are put. Rows count
--- from 1, as in `lines`.
-local Canvas = {}
-Canvas.__index = Canvas
-
----@param lines string[]
-local function canvas_of(lines)
-  return setmetatable({ lines = lines, marks = {} }, Canvas)
-end
-
-function Canvas:mark(i, col, opts)
-  opts.priority = 150
-  self.marks[#self.marks + 1] = { i, col, opts }
-end
-
-function Canvas:hide(i, col, last)
-  if last > col then
-    self:mark(i, col, { end_col = last, conceal = "" })
-  end
-end
-
-function Canvas:paint(i, hl)
-  if #self.lines[i] > 0 then
-    self:mark(i, 0, { end_col = #self.lines[i], hl_group = hl })
-  end
-end
-
--- The part of a link that does not show: its target and brackets.
-local function hidden_in(links, pos)
-  for _, link in ipairs(links) do
-    if pos >= link.first and pos <= link.last and (pos < link.shown or pos > link.shown_last) then
-      return true
-    end
-  end
-  return false
-end
-
-local function links(canvas, i)
-  for _, link in ipairs(markup.links(canvas.lines[i])) do
-    canvas:hide(i, link.first - 1, link.shown - 1)
-    canvas:hide(i, link.shown_last, link.last)
-    canvas:mark(i, link.shown - 1, { end_col = link.shown_last, hl_group = "OrgPresentLink" })
-  end
-end
-
--- Entities and scripts, drawn as the symbols they stand for. Code and verbatim
--- text is left as it was written.
-local function symbols(canvas, i)
-  local line = canvas.lines[i]
-  local skip = markup.links(line)
-  for _, span in ipairs(markup.spans(line)) do
-    if span.kind == "code" or span.kind == "verbatim" then
-      skip[#skip + 1] =
-        { first = span.first, last = span.last, shown = span.last + 1, shown_last = 0 }
-    end
-  end
-  for _, symbol in ipairs(markup.symbols(line)) do
-    if not (hidden_in(skip, symbol.first) or hidden_in(skip, symbol.last)) then
-      canvas:hide(i, symbol.first - 1, symbol.last)
-      if symbol.text ~= "" then
-        canvas:mark(i, symbol.first - 1, {
-          virt_text = { { symbol.text } },
-          virt_text_pos = "inline",
-        })
-      end
-    end
-  end
-end
-
-local function emphasis(canvas, i)
-  local hidden = markup.links(canvas.lines[i])
-  for _, span in ipairs(markup.spans(canvas.lines[i])) do
-    if not (hidden_in(hidden, span.first) or hidden_in(hidden, span.last)) then
-      canvas:hide(i, span.first - 1, span.first)
-      canvas:hide(i, span.last - 1, span.last)
-      canvas:mark(i, span.first, { end_col = span.last - 1, hl_group = "@org." .. span.kind })
-    end
-  end
-end
-
--- What a row of text shows in place of its markup: emphasis, links and symbols.
-local function inline_markup(canvas, i)
-  emphasis(canvas, i)
-  links(canvas, i)
-  symbols(canvas, i)
-end
-
-local function quote(canvas, from, to)
-  for k = from, to do
-    canvas:mark(k, 0, { virt_text = { { "▌ ", "OrgPresentQuote" } }, virt_text_pos = "inline" })
-    if k == from or k == to then
-      canvas:hide(k, 0, #canvas.lines[k])
-    else
-      canvas:paint(k, "OrgPresentQuoteText")
-      inline_markup(canvas, k)
-    end
-  end
-end
-
--- A block's lines in the middle of the slide, its fences gone with no empty
--- row left behind.
-local function center(canvas, from, to, width)
-  for _, row in ipairs({ from, to }) do
-    canvas:mark(row, 0, { conceal_lines = "" })
-  end
-  for k = from + 1, to - 1 do
-    local line = markup.plain(markup.pretty(canvas.lines[k]))
-    local left = draw.indent(cells(line), width)
-    if left > 0 then
-      canvas:mark(k, 0, { virt_text = { { pad(left) } }, virt_text_pos = "inline" })
-    end
-    inline_markup(canvas, k)
-  end
-end
-
--- The right edge of a panel: its shadow, after a fill of its color.
-local function edge(fill)
-  return { { fill, "OrgPresentCode" }, { "▌", "OrgPresentShadow" } }
-end
-
--- A block's rows on a panel with a shadow, its language on the first. It is
--- as wide as its longest row, within the slide, and no narrower than `least`.
-local function panel(canvas, from, to, label, width, least, lit)
-  local lines = canvas.lines
-  local widest = 0
-  for k = from + 1, to - 1 do
-    widest = math.max(widest, cells(lines[k]))
-  end
-  local w = math.min(width - 1, math.max(widest + 4, cells(label) + 6, 24, least or 0))
-  canvas:hide(from, 0, #lines[from])
-  local top = label == "" and {} or { { " " .. label .. " ", "OrgPresentLabel" } }
-  top[#top + 1] = { pad(w - (label == "" and 0 or cells(label) + 2)), "OrgPresentCode" }
-  -- Under the language's name, a row of panel before the code starts.
-  local gap = label ~= "" and { edge(pad(w)) }
-  canvas:mark(from, 0, { virt_text = top, virt_text_pos = "inline", virt_lines = gap or nil })
-  for k = from + 1, to - 1 do
-    local line, fill = lines[k], pad(w - 2 - cells(lines[k]))
-    if cells(line) > w - 2 then
-      canvas:hide(k, draw.cut(line, w - 3), #line)
-      fill = "…"
-    end
-    canvas:paint(k, "OrgPresentCode")
-    if lit and not lit[k - from] then
-      canvas:paint(k, "OrgPresentDim")
-    end
-    canvas:mark(k, 0, { virt_text = { { "  ", "OrgPresentCode" } }, virt_text_pos = "inline" })
-    canvas:mark(k, #line, { virt_text = edge(fill), virt_text_pos = "inline" })
-  end
-  canvas:hide(to, 0, #lines[to])
-  canvas:mark(to, 0, {
-    virt_text = edge(pad(w)),
-    virt_text_pos = "inline",
-    virt_lines = { { { " " }, { string.rep("▀", w - 1) .. "▘", "OrgPresentShadow" } } },
-  })
-  return { from = from, to = to, w = w, lang = label }
-end
 
 -- A keyword is drawn as a badge in the color of its state; what a finished
 -- task says is struck out.
@@ -250,7 +98,7 @@ local function text(canvas, i, width)
     canvas:mark(i, 0, { conceal_lines = "" })
     return
   end
-  inline_markup(canvas, i)
+  inline.markup(canvas, i)
   local stars = line:match("^(%*%*+)%s")
   local indent, marker = line:match("^(%s*)([-+*])%s")
   if line:match("^%s*%-%-%-%-%-+%s*$") then
@@ -284,7 +132,7 @@ end
 -- the rules' color above and below, and between the rows where a rule is. A
 -- row whose cells break goes on in the lines under it.
 local function grid(canvas, from, to, width)
-  local drawn = draw.grid(vim.list_slice(canvas.lines, from, to), width)
+  local drawn = grid_of.grid(vim.list_slice(canvas.lines, from, to), width)
   local function shown(k)
     return not drawn.hidden[k - from + 1]
   end
@@ -342,7 +190,7 @@ end
 ---@param region OrgPresentRegion
 ---@return OrgPresentStep
 local function block(lines, width, widths, region)
-  local canvas = canvas_of(lines)
+  local canvas = canvas_mod.of(lines)
   local from, to, kind = region.from, region.to, region.kind
   local step = {
     marks = canvas.marks,
@@ -351,14 +199,14 @@ local function block(lines, width, widths, region)
     stop = { row = math.min(from + 1, to), last = to },
   }
   if kind == "quote" then
-    quote(canvas, from, to)
+    panels.quote(canvas, from, to)
   elseif kind == "center" then
-    center(canvas, from, to, width - 2)
+    panels.center(canvas, from, to, width - 2)
   else
     local named = (kind == "math" or kind == "diagram") and kind or ""
     local label = kind == "src" and region.lang or named
     local lit = region.hl and blocks.focus(blocks.groups(region.hl)[1] or "")
-    step.panel = panel(canvas, from, to, label, width, widths[from], lit)
+    step.panel = panels.panel(canvas, from, to, label, width, widths[from], lit)
   end
   return step
 end
@@ -380,7 +228,7 @@ function M.tables(lines, width, regions)
   while i <= #lines do
     local last = not inside[i] and table_end(lines, i)
     if last then
-      local canvas = canvas_of(lines)
+      local canvas = canvas_mod.of(lines)
       grid(canvas, i, last, width)
       out[#out + 1] = { from = i, to = last, marks = canvas.marks }
       i = last
@@ -415,7 +263,7 @@ function M.plan(lines, first, width, dir, widths, regions)
       steps[#steps + 1] = block(lines, width, widths, region)
       i = region.to
     elseif image then
-      local canvas = canvas_of(lines)
+      local canvas = canvas_mod.of(lines)
       canvas:hide(i, 0, #lines[i])
       steps[#steps + 1] = {
         marks = canvas.marks,
@@ -423,12 +271,12 @@ function M.plan(lines, first, width, dir, widths, regions)
         stop = { row = i, last = i },
       }
     elseif last then
-      local canvas = canvas_of(lines)
+      local canvas = canvas_mod.of(lines)
       grid(canvas, i, last, width - 2)
       steps[#steps + 1] = { marks = canvas.marks, stop = { row = i, last = last } }
       i = last
     else
-      local canvas = canvas_of(lines)
+      local canvas = canvas_mod.of(lines)
       text(canvas, i, width - 2)
       steps[#steps + 1] = { marks = canvas.marks }
     end

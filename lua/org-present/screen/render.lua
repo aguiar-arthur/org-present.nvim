@@ -5,6 +5,7 @@ local cache = require("org-present.machine.cache")
 local cursor = require("org-present.screen.cursor")
 local extmarks = require("org-present.screen.extmarks")
 local draw = require("org-present.pure.draw")
+local footer = require("org-present.pure.footer")
 local formulas = require("org-present.screen.formulas")
 local outputs = require("org-present.screen.outputs")
 local pagelib = require("org-present.screen.page")
@@ -43,7 +44,7 @@ function M.footer(state)
   local below = vim.api.nvim_win_text_height(win, { start_row = top - 1 }).all
     > vim.api.nvim_win_get_height(win)
   local above = top > 1
-  state.win:footer(draw.footer({
+  state.win:footer(footer.footer({
     index = state.index,
     total = #state.slides,
     step = state.step,
