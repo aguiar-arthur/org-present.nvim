@@ -136,6 +136,9 @@ send 'N'; send 'n'; shot 0.9 140 lists
 send 'n'; shot 1 150 tables          # tables, links and symbols
 send '?'; shot 0.8 130                # every key
 send 'q'
+send 'n'; shot 1 150 tasks           # a task's state
+send 'n'; shot 1 150 pages           # a slide in pages
+send 'n'; shot 1 150                 # the next page
 send 'n'; shot 0.8 60                 # a slide in steps
 send 'n'; shot 0.5 60
 send 'n'; shot 0.5 100
@@ -168,10 +171,10 @@ send 'T'; shot 0.9 80
 send 'n'; shot 0.9 100
 send 'o'; shot 1.2 160                # pick a slide
 send '<Esc>'; send '<Esc>'
-send '11G'; shot 1 100
+send '13G'; shot 1 100
 send 'e'; shot 1 180                  # the file the slides come from
 send ':OrgPresent<CR>'; shot 2 90
-send '6G'; sleep 1; send '<Tab>'; send 'r'; shot 1 90
+send '8G'; sleep 1; send '<Tab>'; send 'r'; shot 1 90
 send ':set background=light | colorscheme default<CR>'
 sleep 2
 settle

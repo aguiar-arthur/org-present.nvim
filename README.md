@@ -274,6 +274,23 @@ others, with its sub-items, is a step.
 `12:30 / 30:00`. It takes the warning color when the time is up or when more of it has gone than
 of the slides.
 
+### Tasks and long slides
+
+<table>
+  <tr>
+    <td><img src="docs/shots/slide-tasks.png" alt="A task slide: a done title and three headings with their state"></td>
+    <td><img src="docs/shots/slide-pages.png" alt="A slide cut into pages, the footer showing 1/2"></td>
+  </tr>
+  <tr>
+    <td align="center"><code>TODO</code>, <code>DONE</code> and <code>CANCELLED</code> in titles</td>
+    <td align="center">A slide in pages, <code>▤ 1/2</code></td>
+  </tr>
+</table>
+
+A keyword is drawn as a badge in the color of its state, a finished task's text is struck out, and
+a large title or heading carries its state as a mark (`○` `✓` `✗`). A slide taller than the window
+is cut into pages under the same title, `n` turns them, and `#+SPLIT` cuts one where you say.
+
 ### Tables
 
 ```org

@@ -55,6 +55,23 @@ Read [[https://orgmode.org/manual/][the Org manual]]; water is H_{2}O and \alpha
 - latency :: time from request to response
 - throughput :: requests served per second
 
+* DONE Tasks show their state
+** TODO write the talk :work:
+** DONE pick the font
+** CANCELLED the second demo
+A keyword is a badge in the color of its state, and a finished task is struck out.
+
+* One slide, two pages
+A slide taller than the window is cut into pages under the same title, and =n= turns them.
+
+| Page  | Where it ends                          |
+|-------+----------------------------------------|
+| first | where the room runs out, between rows  |
+| next  | wherever you put a =#+SPLIT= line      |
+
+#+SPLIT
+The title stays, the footer counts the pages as =▤ 2/2=, and a table whose cells are too long for the slide breaks them into lines instead of cutting them with dots.
+
 * Steps and quotes
 #+begin_quote
 Plain text in git is the talk; there is nothing to export.
