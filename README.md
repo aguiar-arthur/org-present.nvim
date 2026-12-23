@@ -16,7 +16,7 @@ The same 48 seconds [as a video](docs/demo.mp4), from [`docs/demo.org`](docs/dem
 
 [Dependencies](#dependencies) · [Install](#install) · [Writing a deck](#writing-a-deck) ·
 [What you get](#what-you-get) · [Commands](#commands) · [Keys](#keys) · [Configure](#configure) ·
-[Troubleshooting](#troubleshooting)
+[Troubleshooting](docs/troubleshooting.md)
 
 </div>
 
@@ -187,7 +187,7 @@ Each level-1 headline is a slide; the presentation starts at the one under the c
 | `[[file:diagram.png]]` alone on a line | the picture (png, jpg, gif, webp), path relative to the file |
 | `$e^{i\pi}$`, `\(…\)` | math in a line of text |
 | `\[…\]`, `$$…$$`, `\begin{align}` … | math on its own rows |
-| `\begin{tikzpicture}` … | a [diagram](#diagrams-and-charts-with-latex) |
+| `\begin{tikzpicture}` … | a [diagram](docs/math-and-diagrams.md) |
 | `#+LATEX_HEADER: …` | added to what LaTeX typesets |
 | `COMMENT` headline, `:noexport:` tag | left out of the deck |
 | `#+INCLUDE: "part.org"` | that file's lines, so a talk can live in several files; `src lang`, `example`, `quote` and `:lines "5-10"` work too |
@@ -325,7 +325,7 @@ are rebuilt when the deck is saved, not an included file.
 
 `Tab` goes to a block and `r` runs it. A turning mark shows it is running, then the output lands in
 the block's panel, errors in their own color, and `R` clears it. See
-[Running code](#running-code) for the languages.
+[Running code](docs/running-code.md) for the languages.
 
 **Walking through code.** `:hl` on the `#+begin_src` line keeps some lines bright and dims the rest:
 
@@ -344,96 +344,23 @@ argument.
 
 ![A code panel with its second and third lines bright and the others dimmed, and three step dots in the footer](docs/shots/slide-lines.png)
 
-### Math, in a line and on its own
+### Math and diagrams
 
 <table>
   <tr>
-    <td><img src="docs/shots/slide-inline-math.png" alt="Formulas inside sentences and list items"></td>
     <td><img src="docs/shots/slide-math.png" alt="An integral, aligned equations, a matrix and a definition by cases"></td>
-  </tr>
-  <tr>
-    <td align="center">In a line of text</td>
-    <td align="center">On rows of their own</td>
-  </tr>
-</table>
-
-```org
-* Math as it prints
-Euler's identity, $e^{i\pi} + 1 = 0$, sits in a line of text.
-
-\[ \int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2} \]
-```
-
-<details>
-<summary><b>How math is drawn</b></summary>
-
-`$…$` and `\(…\)` sit in a line of text, one row tall. `\[…\]`, `$$…$$` and math environments
-(`equation`, `align`, `gather`, `multline`) get rows of their own, centered. Formulas are made in the
-background when the presentation starts, with `pdflatex` or `tectonic`, and share the titles' cache.
-
-Without LaTeX or pictures, a formula in a line is text with Unicode where it has a character
-(`$\alpha^2 \le \frac{a}{b}$` reads `α² ≤ a/b`) and one on its own rows shows its LaTeX on a panel.
-`math = false`, or `#+STARTUP: nolatexpreview` in the file, keeps them as text. Keep formulas in a
-line short: a fraction there comes out small.
-
-`math_scale = 1.5` draws display formulas and diagrams half again as large (they shrink to fit the
-slide). A formula in a line of text keeps the text's size.
-
-</details>
-
-### Diagrams and charts, with LaTeX
-
-Write one in the deck, and it is drawn like a formula:
-
-<table>
-  <tr>
     <td><img src="docs/shots/slide-diagram.png" alt="A flowchart from a file to large or text titles"></td>
-    <td><img src="docs/shots/slide-sequence.png" alt="A sequence diagram between you, Neovim and a program"></td>
   </tr>
   <tr>
-    <td align="center">Flowcharts</td>
-    <td align="center">Sequence diagrams</td>
-  </tr>
-</table>
-<table>
-  <tr>
-    <td><img src="docs/shots/slide-chart.png" alt="A bar chart beside a line chart"></td>
-    <td><img src="docs/shots/slide-gantt.png" alt="A Gantt chart of the week before a talk"></td>
-  </tr>
-  <tr>
-    <td align="center">Charts</td>
-    <td align="center">Gantt charts</td>
+    <td align="center">Math: <code>$…$</code>, <code>\[…\]</code></td>
+    <td align="center">Diagrams: TikZ, sequence, Gantt, charts</td>
   </tr>
 </table>
 
-```org
-#+LATEX_HEADER: \usetikzlibrary{positioning}
-
-* How a deck is shown
-\begin{tikzpicture}[every node/.style={draw, rounded corners, minimum height=8mm}]
-  \node (a) {talk.org};
-  \node[right=of a] (b) {slides};
-  \draw[->] (a) -- (b);
-\end{tikzpicture}
-```
-
-| In a slide | Draws |
-|---|---|
-| `\begin{tikzpicture}` | flowcharts, state machines, mind maps, anything TikZ; charts with an `axis` (pgfplots), pies with `\pie` |
-| `\begin{sequencediagram}` | sequence diagrams |
-| `\begin{forest}` | trees |
-| `\begin{ganttchart}` | Gantt charts |
-| `\begin{tikzcd}` | commutative diagrams |
-| `\begin{circuitikz}` | electric circuits |
-
-A diagram takes your theme's text color on a clear background, and is shrunk to fit the slide.
-`#+LATEX_HEADER` lines add libraries, packages and your own commands, as in Org mode, to diagrams and
-formulas alike. If LaTeX cannot draw one, the slide shows its source under what LaTeX said. Inside
-`#+begin_src latex` it stays code.
-
-**With colors of your own**, build the picture yourself and link it: [`docs/diagrams`](docs/diagrams)
-has six templates (flowchart, sequence, state, bars, tree, Gantt) already in Dracula's colors, and the
-commands that turn one into a picture.
+`$e^{i\pi} + 1 = 0$` sits in a line of text, `\[ … \]` on rows of its own, and a
+`\begin{tikzpicture}` draws a diagram, all made in the background with LaTeX. Without LaTeX a
+formula is text with Unicode. See [Math and diagrams](docs/math-and-diagrams.md) for the
+environments, the diagram kinds, `math_scale` and templates with your colors.
 
 ### Pictures
 
@@ -486,36 +413,9 @@ vim.api.nvim_create_autocmd("User", {
 
 ## Running code
 
-`r` runs the block under the cursor, in the deck's folder, with a 30 second limit:
-
-| Block language | Program |
-|---|---|
-| `lua` | none: runs inside Neovim, `print` is the output |
-| `bash`, `sh`, `zsh` | that shell |
-| `python` | `python3` |
-| `javascript`, `js` | `node` |
-| `ruby` | `ruby` |
-| `clojure` | [babashka](https://babashka.org) (`bb`) |
-
-Add or replace a language with `runners`. A list is a command that gets the code as its last
-argument; a function gets the code and returns `{ code, stdout, stderr }`, and the editor waits for
-it:
-
-```lua
-runners = {
-  python = { "uv", "run", "python", "-c" },
-  elixir = { "elixir", "-e" },
-  go = function(code, ctx)
-    local file = vim.fn.tempname() .. ".go"
-    vim.fn.writefile(vim.split(code, "\n"), file)
-    return vim.system({ "go", "run", file }, { cwd = ctx.dir, text = true }):wait()
-  end,
-  bash = false, -- no running bash blocks
-}
-```
-
-Output that another plugin draws under a block, such as
-[sniprun](https://github.com/michaelb/sniprun)'s virtual lines, shows in the panel too.
+`r` runs the block under the cursor, in the deck's folder, with a 30 second limit. `lua` runs inside
+Neovim; `bash`, `sh`, `zsh`, `python`, `javascript`, `ruby` and `clojure` need their program. Add or
+replace a language with `runners`; see [Running code](docs/running-code.md).
 
 ## Keys
 
@@ -562,44 +462,10 @@ and shows how to write a `blocks` function.
 
 ## Troubleshooting
 
-| What you see | What to do |
-|---|---|
-| Anything missing or plain | `:checkhealth org-present` lists what is found and what each missing piece costs |
-| Titles are text | check [Dependencies](#dependencies) and [Terminals](#terminals); `T` warns when something is missing |
-| Titles in the wrong font, or still text | compare `title_font` with `fc-list : family`, or give a font file |
-| Formulas are text | install a TeX and Ghostscript; a formula LaTeX cannot typeset stays text too |
-| You installed something and nothing changed | `:OrgPresentClearCache` |
-| A picture shows only its name | the terminal, snacks.nvim or ImageMagick is missing, or the path is wrong (`(not found)`) |
-| "No slides" | the file has no headline at `level` (one star by default) |
-| "… is not installed" under a block | install that program, or set a runner |
-| Blocks flash when changing slides | a cursor animation plugin draws its own cursor; turn it off while presenting (below) |
-| The text is too small for the room | a terminal has one font size: make it bigger (`Cmd +`); the slide reflows |
-
-With [smear-cursor](https://github.com/sphamba/smear-cursor.nvim):
-
-```lua
-vim.api.nvim_create_autocmd("User", {
-  pattern = { "OrgPresentEnter", "OrgPresentLeave" },
-  callback = function(ev)
-    require("smear_cursor").enabled = ev.match == "OrgPresentLeave"
-  end,
-})
-```
-
-## FAQ
-
-**Can I export to PDF or HTML?** No, it presents the file where it is. The file stays plain Org, so
-your usual export still works for handouts.
-
-**Does it read Markdown?** No, only Org files.
-
-**Can I put text in two columns?** Not yet. Use a table, or two slides.
-
-**Are links clickable?** No. A link shows its text for the audience to read.
-
-**Do I need nvim-orgmode?** No. With it, the Org text inside the slides is colored too.
-
-**Does it run code on its own?** No, only when you press `r`.
+Start with `:checkhealth org-present`: it lists what is found and what each missing piece costs.
+[Troubleshooting and FAQ](docs/troubleshooting.md) has the common cases (titles as text, wrong font,
+formulas as text, nothing changes after an install) and what people ask: PDF export, Markdown,
+columns, links.
 
 ## Contributing
 

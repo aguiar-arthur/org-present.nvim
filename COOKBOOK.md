@@ -367,7 +367,7 @@ puts (1..5).reduce(:*)
 | `clojure` | `bb` ([babashka](https://babashka.org)) |
 
 Other languages show their code and do not run, unless the presenter adds a
-[runner](README.md#running-code).
+[runner](docs/running-code.md).
 
 - **Each block runs alone.** No variables or definitions carry from one block to the next.
 - Print what you want to show. The value of the last expression is not printed.

@@ -9,7 +9,7 @@ color scheme. It parses the `.org` text itself; nvim-orgmode and snacks.nvim are
 
 | Doc | When |
 |---|---|
-| [README.md](README.md) | What users see: install, features, pictures, configure, FAQ |
+| [README.md](README.md) | What users see: install, features, configure; the long parts are under `docs/` |
 | [doc/org-present.txt](doc/org-present.txt) | The reference: keys, slide syntax, runners, setup, colors, events |
 | [COOKBOOK.md](COOKBOOK.md) | How to write slides: an example to copy for each thing a deck can do |
 | `lua/org-present/pure/config.lua` | The option types (`OrgPresentConfig`) and defaults |
@@ -103,7 +103,8 @@ tests/helpers.lua           T.case, T.eq, T.stub (restored after each case)
 tests/*_spec.lua            one per subject: slides, draw, paging, tables, latex, typeset, lettering, inscribe, run,
                             colors, config and layers call functions; session, titles, pictures and
                             formulas open a real deck in headless Neovim
-docs/                       dependencies.md is the full list of what the plugin uses; diagrams/ are
+docs/                       dependencies.md is the full list of what the plugin uses; math-and-diagrams.md,
+                            running-code.md and troubleshooting.md hold what the README only sums up; diagrams/ are
                             LaTeX templates the README offers, with their pictures and how to use them;
                             demo.org, the deck that shows every feature; record-ghostty.sh
                             presents it with demo.lua in Ghostty and makes demo-ghostty.gif,
@@ -168,7 +169,7 @@ docs/                       dependencies.md is the full list of what the plugin 
 |---|---|
 | an option (new, default, meaning) | `config.lua` types and defaults, help file SETUP, README Configure |
 | a key or action | `config.lua`, the `?` popup, help file KEYS, README |
-| slide syntax (keywords, drawers, blocks) | help file WRITING SLIDES, README Features, `COOKBOOK.md` |
+| slide syntax (keywords, drawers, blocks) | help file WRITING SLIDES, README Features (and `docs/math-and-diagrams.md` for LaTeX), `COOKBOOK.md` |
 | a runner or how code runs | `run.lua`, help file RUNNING CODE |
 | a highlight group | `colors.lua` (the palette), help file COLORS |
 | an event, `current()` / `run()`, or the `blocks` hook | help file EXTENDING |

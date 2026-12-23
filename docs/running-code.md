@@ -1,0 +1,34 @@
+# Running code
+
+What `r` does on a block, and how to add a language. Back to the [README](../README.md).
+
+`r` runs the block under the cursor, in the deck's folder, with a 30 second limit:
+
+| Block language | Program |
+|---|---|
+| `lua` | none: runs inside Neovim, `print` is the output |
+| `bash`, `sh`, `zsh` | that shell |
+| `python` | `python3` |
+| `javascript`, `js` | `node` |
+| `ruby` | `ruby` |
+| `clojure` | [babashka](https://babashka.org) (`bb`) |
+
+Add or replace a language with `runners`. A list is a command that gets the code as its last
+argument; a function gets the code and returns `{ code, stdout, stderr }`, and the editor waits for
+it:
+
+```lua
+runners = {
+  python = { "uv", "run", "python", "-c" },
+  elixir = { "elixir", "-e" },
+  go = function(code, ctx)
+    local file = vim.fn.tempname() .. ".go"
+    vim.fn.writefile(vim.split(code, "\n"), file)
+    return vim.system({ "go", "run", file }, { cwd = ctx.dir, text = true }):wait()
+  end,
+  bash = false, -- no running bash blocks
+}
+```
+
+Output that another plugin draws under a block, such as
+[sniprun](https://github.com/michaelb/sniprun)'s virtual lines, shows in the panel too.
