@@ -111,3 +111,27 @@ T.case("a slide's own buffer is not given the editing grids", function()
   vim.api.nvim_clear_autocmds({ group = "org_present_tables_ft" })
   vim.cmd.bwipeout({ bang = true })
 end)
+
+T.case("a grid keeps to the indent another plugin puts before its rows", function()
+  local present = require("org-present")
+  present.setup({})
+  org({ "* H", "| a | b |", "|---+---|", "| c | d |" })
+  local other = vim.api.nvim_create_namespace("test_indent")
+  for row = 0, 3 do
+    vim.api.nvim_buf_set_extmark(0, other, row, 0, {
+      virt_text = { { "  " } },
+      virt_text_pos = "inline",
+    })
+  end
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  present.tables("on")
+  local borders = {}
+  for _, mark in ipairs(marks()) do
+    for _, line in ipairs(mark[4].virt_lines or {}) do
+      borders[#borders + 1] = line[1][1]
+    end
+  end
+  T.eq("the borders start with the indent", borders, { "  ", "  " })
+  present.tables("off")
+  vim.cmd.bwipeout({ bang = true })
+end)

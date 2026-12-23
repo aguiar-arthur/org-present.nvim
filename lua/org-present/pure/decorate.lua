@@ -214,7 +214,7 @@ end
 -- The tables among the lines of a file, each with the marks that draw it as a
 -- grid. Rows in a block are code, not a table.
 ---@param lines string[]
----@param width integer columns the grid can use
+---@param width integer|fun(row: integer): integer columns the grid can use, for the table starting at a row if a function
 ---@param regions? OrgPresentRegion[] the blocks in the lines
 ---@return { from: integer, to: integer, marks: OrgPresentMark[] }[]
 function M.tables(lines, width, regions)
@@ -229,7 +229,7 @@ function M.tables(lines, width, regions)
     local last = not inside[i] and table_end(lines, i)
     if last then
       local canvas = canvas_mod.of(lines)
-      grid(canvas, i, last, width)
+      grid(canvas, i, last, type(width) == "function" and width(i) or width)
       out[#out + 1] = { from = i, to = last, marks = canvas.marks }
       i = last
     end
