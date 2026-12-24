@@ -22,7 +22,7 @@ function M.footer(o)
     right[#right + 1] = { " ✎ ", "OrgPresentTime" }
   end
   if o.parts and o.parts > 1 then
-    right[#right + 1] = { (" ▤ %d/%d "):format(o.part, o.parts), "OrgPresentStep" }
+    right[#right + 1] = { (" ▤  %d/%d  "):format(o.part, o.parts), "OrgPresentStep" }
   end
   if o.steps > 1 then
     local marks = {}

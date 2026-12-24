@@ -315,7 +315,7 @@ T.case("a slide taller than the window is shown a page at a time", function()
   end
   T.eq("it has more than one page, which the footer says", {
     #state.view.parts > 1,
-    footer():match("▤ 1/%d") ~= nil,
+    footer():match("▤  1/%d") ~= nil,
   }, { true, true })
   T.eq("each page fits the window, so there is nothing to scroll", visible(), true)
   T.eq("the first page starts with the first item", vim.fn.getline(state.view.first), "- first")
@@ -326,7 +326,7 @@ T.case("a slide taller than the window is shown a page at a time", function()
   )
   local pages = #state.view.parts
   press("n")
-  T.eq("n shows the next page of the same slide", { count(), footer():match("▤ 2/%d") ~= nil }, {
+  T.eq("n shows the next page of the same slide", { count(), footer():match("▤  2/%d") ~= nil }, {
     "1 / 2",
     true,
   })
@@ -342,7 +342,7 @@ T.case("a slide taller than the window is shown a page at a time", function()
     press("n")
   end
   T.eq("the last page ends with the last item", {
-    footer():match("▤ " .. pages .. "/" .. pages) ~= nil,
+    footer():match("▤  " .. pages .. "/" .. pages) ~= nil,
     vim.fn.getline(state.view.part.to),
   }, { true, "- last" })
   press("n")
@@ -350,11 +350,11 @@ T.case("a slide taller than the window is shown a page at a time", function()
   press("p")
   T.eq(
     "and p back shows the last page of the slide before",
-    footer():match("▤ " .. pages .. "/" .. pages) ~= nil,
+    footer():match("▤  " .. pages .. "/" .. pages) ~= nil,
     true
   )
   press("p")
-  T.eq("p goes back a page at a time", footer():match("▤ " .. pages - 1 .. "/") ~= nil, true)
+  T.eq("p goes back a page at a time", footer():match("▤  " .. pages - 1 .. "/") ~= nil, true)
   press("q")
 end)
 
@@ -364,7 +364,7 @@ T.case("a #+SPLIT line cuts a slide that would fit", function()
   local state = require("org-present.presentation.session").current()
   T.eq("it has two pages, the footer says so", {
     #state.view.parts,
-    footer():match("▤ 1/2") ~= nil,
+    footer():match("▤  1/2") ~= nil,
   }, { 2, true })
   T.eq("the first holds what is before the line", {
     vim.fn.getline(state.view.part.from),
@@ -372,11 +372,11 @@ T.case("a #+SPLIT line cuts a slide that would fit", function()
   }, { "- a", "- b" })
   press("n")
   T.eq("n turns to the second, which starts after it", {
-    footer():match("▤ 2/2") ~= nil,
+    footer():match("▤  2/2") ~= nil,
     vim.fn.getline(state.view.part.from),
   }, { true, "- c" })
   press("p")
-  T.eq("and p turns back", footer():match("▤ 1/2") ~= nil, true)
+  T.eq("and p turns back", footer():match("▤  1/2") ~= nil, true)
   press("q")
 end)
 
@@ -402,7 +402,7 @@ T.case("a step shows the page where what it adds starts", function()
   press("n")
   T.eq("what the step adds follows the first item, on the first page", {
     footer():match("● ●") ~= nil,
-    footer():match("▤ 1/%d") ~= nil,
+    footer():match("▤  1/%d") ~= nil,
     vim.fn.getline(require("org-present.presentation.session").current().view.first),
   }, { true, true, "- first" })
   press("q")
