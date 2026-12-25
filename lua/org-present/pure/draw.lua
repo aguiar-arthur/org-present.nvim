@@ -152,6 +152,21 @@ function M.image(line, dir)
   return target:sub(1, 1) == "/" and target or vim.fs.normalize(dir .. "/" .. target)
 end
 
+-- The lines of what a program printed, without its colors.
+local function printed(text)
+  return vim.split((text:gsub("\27%[[%d;]*m", ""):gsub("\r\n", "\n")), "\n", { trimempty = true })
+end
+
+---@param text string what a program has printed so far
+---@param most integer
+---@return [string, string][] rows its last lines, as `result` gives them
+function M.latest(text, most)
+  local lines = printed(text)
+  return vim.tbl_map(function(line)
+    return { line, "OrgPresentOutput" }
+  end, vim.list_slice(lines, math.max(1, #lines - most + 1)))
+end
+
 -- What a command printed, as the rows a block shows under its code: its
 -- output, then its errors in the color of an error, or a mark when it printed
 -- nothing.
@@ -160,7 +175,7 @@ end
 function M.result(result)
   local rows = {}
   local function add(text, hl)
-    for _, line in ipairs(vim.split((text:gsub("\27%[[%d;]*m", "")), "\n", { trimempty = true })) do
+    for _, line in ipairs(printed(text)) do
       rows[#rows + 1] = { line, hl }
     end
   end

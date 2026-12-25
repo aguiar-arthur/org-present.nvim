@@ -86,7 +86,8 @@ end
 ---@param code string
 ---@param ctx { dir: string, lang: string, timeout?: integer } timeout: milliseconds (default 30000)
 ---@param done fun(result: OrgPresentResult)
-function M.exec(runner, code, ctx, done)
+---@param heard? fun(data: string) what a program prints, as it does; called in a fast event
+function M.exec(runner, code, ctx, done, heard)
   if type(runner) == "function" then
     local ok, result = pcall(runner, code, ctx)
     done(ok and (result or { code = 0 }) or { code = 1, stderr = tostring(result) })
@@ -96,22 +97,38 @@ function M.exec(runner, code, ctx, done)
     done({ code = 127, stderr = runner[1] .. " is not installed" })
     return
   end
-  local cmd = vim.list_extend(vim.deepcopy(runner), { code })
-  local ok, err = pcall(
-    vim.system,
-    cmd,
-    { text = true, cwd = ctx.dir, timeout = ctx.timeout or M.timeout },
-    function(out)
-      vim.schedule(function()
-        local timed_out = out.signal == 15 or out.signal == 9
-        done({
-          code = out.code ~= 0 and out.code or (timed_out and 124 or 0),
-          stdout = out.stdout,
-          stderr = timed_out and ((out.stderr or "") .. "\ntimed out") or out.stderr,
-        })
-      end)
+  local said = { stdout = {}, stderr = {} }
+  local function listen(stream)
+    return function(_, data)
+      if data then
+        table.insert(said[stream], data)
+        if heard then
+          heard(data)
+        end
+      end
     end
-  )
+  end
+  local function all(stream)
+    return (table.concat(said[stream]):gsub("\r\n", "\n"))
+  end
+  local cmd = vim.list_extend(vim.deepcopy(runner), { code })
+  local ok, err = pcall(vim.system, cmd, {
+    cwd = ctx.dir,
+    timeout = ctx.timeout or M.timeout,
+    -- Python holds back what it prints to a pipe until it ends.
+    env = { PYTHONUNBUFFERED = "1" },
+    stdout = listen("stdout"),
+    stderr = listen("stderr"),
+  }, function(out)
+    vim.schedule(function()
+      local timed_out = out.signal == 15 or out.signal == 9
+      done({
+        code = out.code ~= 0 and out.code or (timed_out and 124 or 0),
+        stdout = all("stdout"),
+        stderr = timed_out and (all("stderr") .. "\ntimed out") or all("stderr"),
+      })
+    end)
+  end)
   if not ok then
     done({ code = 1, stderr = tostring(err) })
   end

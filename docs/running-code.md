@@ -2,8 +2,8 @@
 
 What `r` does on a block, and how to add a language. Back to the [README](../README.md).
 
-`r` runs the block under the cursor, in the deck's folder, with a 30 second limit (the `timeout` option, in
-seconds):
+`r` runs the block under the cursor, in the deck's folder, with a 30 second limit
+(the `timeout` option, in seconds):
 
 | Block language | Program |
 |---|---|
@@ -18,9 +18,13 @@ The limit covers `lua` too, though Neovim waits while it runs. A call that block
 `vim.fn.system`, is only ended once it returns. Lua is interpreted to make this possible, so do not
 time LuaJIT on a slide.
 
+While a program runs, the last 10 lines it printed show as they come, and all of them once it ends.
+Some programs hold back what they print when it does not go to a terminal: Ruby needs
+`$stdout.sync = true`. Lua and function runners show their output at the end.
+
 Add or replace a language with `runners`. A list is a command that gets the code as its last
-argument; a function gets the code and `{ dir, lang, timeout }` (`timeout` in milliseconds) and returns `{ code, stdout, stderr }`, and the editor waits for
-it:
+argument; a function gets the code and `{ dir, lang, timeout }` (`timeout` in milliseconds) and
+returns `{ code, stdout, stderr }`, and the editor waits for it:
 
 ```lua
 runners = {
@@ -29,7 +33,8 @@ runners = {
   go = function(code, ctx)
     local file = vim.fn.tempname() .. ".go"
     vim.fn.writefile(vim.split(code, "\n"), file)
-    return vim.system({ "go", "run", file }, { cwd = ctx.dir, text = true, timeout = ctx.timeout }):wait()
+    local opts = { cwd = ctx.dir, text = true, timeout = ctx.timeout }
+    return vim.system({ "go", "run", file }, opts):wait()
   end,
   bash = false, -- no running bash blocks
 }

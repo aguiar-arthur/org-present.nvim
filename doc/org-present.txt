@@ -144,8 +144,8 @@ own rows. A diagram written in the slide is drawn the same way
 
 `r` runs the source block under the cursor with the runner of its language
 and draws the output in its panel, errors in their own color; the panel grows
-to fit it. While the program runs, a turning mark stands there with the seconds
-it has taken; `R`, or running it again, drops what that run would have shown. Built in: `lua` (inside Neovim; `print` is the output), `bash`,
+to fit it. While the program runs, the last 10 lines it printed show as they come, over a
+turning mark with the seconds it has taken; `R`, or running it again, drops what that run would have shown. Built in: `lua` (inside Neovim; `print` is the output), `bash`,
 `sh`, `zsh`, `python` (python3), `javascript` / `js` (node), `ruby`,
 `clojure` (babashka). A command runs in the file's folder with the code as
 its last argument and a 30 second limit (the `timeout` option). Lua has the same limit, but holds

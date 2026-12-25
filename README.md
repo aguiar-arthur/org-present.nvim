@@ -340,9 +340,9 @@ are rebuilt when the deck is saved, not an included file.
 
 ### Code that runs on the slide
 
-`Tab` goes to a block and `r` runs it. A turning mark shows it is running, then the output lands in
-the block's panel, errors in their own color, and `R` clears it. See
-[Running code](docs/running-code.md) for the languages.
+`Tab` goes to a block and `r` runs it. What it prints shows in the block's panel as it
+comes, over a turning mark, then the whole output takes its place, errors in their own color, and
+`R` clears it. See [Running code](docs/running-code.md) for the languages.
 
 **Walking through code.** `:hl` on the `#+begin_src` line keeps some lines bright and dims the rest:
 

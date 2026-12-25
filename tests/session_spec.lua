@@ -261,6 +261,35 @@ T.case("a block shows that it is running", function()
   press("q")
 end)
 
+T.case("a block shows what it prints while it runs", function()
+  require("org-present").setup({})
+  T.deck({
+    "* Build",
+    "#+begin_src sh",
+    "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo line-$i.; done; sleep 1; echo the-end",
+    "#+end_src",
+  })
+  require("org-present").start()
+  press("<Tab>")
+  press("r")
+  local function says(text)
+    return output():find(text, 1, true) ~= nil
+  end
+  vim.wait(900, function()
+    return says("line-12.")
+  end, 20)
+  T.eq(
+    "its last lines above the mark, before it ends",
+    { says("line-3."), says("line-12."), says("running"), says("line-2."), says("the-end") },
+    { true, true, true, false, false }
+  )
+  vim.wait(3000, function()
+    return says("the-end")
+  end, 20)
+  T.eq("then all of it", { says("line-1."), says("running") }, { true, false })
+  press("q")
+end)
+
 T.case("the timeout option ends a block", function()
   require("org-present").setup({ timeout = 0.2 })
   T.deck({ "* Wait", "#+begin_src sh", "exec sleep 5", "#+end_src" })
