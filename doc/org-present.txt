@@ -148,7 +148,7 @@ to fit it. While the program runs, a turning mark stands there with the seconds
 it has taken; `R`, or running it again, drops what that run would have shown. Built in: `lua` (inside Neovim; `print` is the output), `bash`,
 `sh`, `zsh`, `python` (python3), `javascript` / `js` (node), `ruby`,
 `clojure` (babashka). A command runs in the file's folder with the code as
-its last argument and a 30 second limit. Lua has the same limit, but holds
+its last argument and a 30 second limit (the `timeout` option). Lua has the same limit, but holds
 Neovim while it runs, and a call that blocks (`vim.fn.system`) is only ended
 once it returns; it is interpreted, not compiled by LuaJIT, to be stoppable.
 
@@ -178,6 +178,7 @@ Calling `setup` is optional.
       python = { "uv", "run", "python", "-c" },
       bash = false,   -- no runner for bash
     },
+    timeout = 30,     -- seconds a block may run
     output = { namespaces = { "sniprun" } },
     blocks = {},      -- see |org-present-extend|
     images = true,
@@ -265,7 +266,7 @@ A diagram LaTeX cannot draw shows its source on a `diagram` panel, under what
 LaTeX said; so does every diagram where formulas are text.
 
 A runner is a command list, run as `{ ..., code }`, or a function
-`fun(code, { dir, lang })` that returns `{ code, stdout?, stderr? }` (the
+`fun(code, { dir, lang, timeout })` (`timeout` in milliseconds) that returns `{ code, stdout?, stderr? }` (the
 result of |vim.system()| works as is).
 
 ==============================================================================

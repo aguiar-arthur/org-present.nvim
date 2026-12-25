@@ -2,7 +2,8 @@
 
 What `r` does on a block, and how to add a language. Back to the [README](../README.md).
 
-`r` runs the block under the cursor, in the deck's folder, with a 30 second limit:
+`r` runs the block under the cursor, in the deck's folder, with a 30 second limit (the `timeout` option, in
+seconds):
 
 | Block language | Program |
 |---|---|
@@ -18,7 +19,7 @@ The limit covers `lua` too, though Neovim waits while it runs. A call that block
 time LuaJIT on a slide.
 
 Add or replace a language with `runners`. A list is a command that gets the code as its last
-argument; a function gets the code and returns `{ code, stdout, stderr }`, and the editor waits for
+argument; a function gets the code and `{ dir, lang, timeout }` (`timeout` in milliseconds) and returns `{ code, stdout, stderr }`, and the editor waits for
 it:
 
 ```lua
@@ -28,7 +29,7 @@ runners = {
   go = function(code, ctx)
     local file = vim.fn.tempname() .. ".go"
     vim.fn.writefile(vim.split(code, "\n"), file)
-    return vim.system({ "go", "run", file }, { cwd = ctx.dir, text = true }):wait()
+    return vim.system({ "go", "run", file }, { cwd = ctx.dir, text = true, timeout = ctx.timeout }):wait()
   end,
   bash = false, -- no running bash blocks
 }

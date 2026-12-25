@@ -25,6 +25,7 @@
 ---@field keys? table<OrgPresentAction, string[]> keys per action; each list replaces the default one
 ---@field highlights? table<string, vim.api.keyset.highlight> colors by group, `title` or `OrgPresentTitle`
 ---@field runners? table<string, OrgPresentRunner|false> how to run a src block, by language
+---@field timeout? number seconds a code block may run (default 30)
 ---@field output? { namespaces?: string[] } other plugins' namespaces whose output is drawn in a panel
 ---@field blocks? table<string, fun(block: OrgPresentBlock): boolean?> draw a block kind or src language yourself; return true when drawn
 ---@field images? boolean show pictures with snacks.nvim's image module when the terminal can (default true)
@@ -60,6 +61,7 @@ M.defaults = {
   },
   highlights = {},
   runners = {},
+  timeout = 30,
   output = { namespaces = { "sniprun" } },
   blocks = {},
   images = true,
@@ -119,6 +121,7 @@ function M.merge(opts)
   vim.validate("keys", opts.keys, "table", true)
   vim.validate("highlights", opts.highlights, "table", true)
   vim.validate("runners", opts.runners, "table", true)
+  above_zero("timeout", opts.timeout)
   vim.validate("output", opts.output, "table", true)
   vim.validate("blocks", opts.blocks, "table", true)
   vim.validate("images", opts.images, "boolean", true)

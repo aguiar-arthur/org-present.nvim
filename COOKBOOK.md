@@ -371,7 +371,7 @@ Other languages show their code and do not run, unless the presenter adds a
 
 - **Each block runs alone.** No variables or definitions carry from one block to the next.
 - Print what you want to show. The value of the last expression is not printed.
-- It runs in the deck's folder, with a 30 second limit and no input.
+- It runs in the deck's folder, with a 30 second limit (the `timeout` option) and no input.
 - A line wider than the panel is cut with `…`. Keep code lines under 80 columns.
 
 ### Lighting lines
