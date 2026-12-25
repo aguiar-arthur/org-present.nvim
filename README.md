@@ -430,7 +430,7 @@ vim.api.nvim_create_autocmd("User", {
 
 ## Running code
 
-`r` runs the block under the cursor, in the deck's folder, with a 30 second limit. `lua` runs inside
+`r` runs the block under the cursor, in the deck's folder, with a 30 second limit (`timeout`). `lua` runs inside
 Neovim; `bash`, `sh`, `zsh`, `python`, `javascript`, `ruby` and `clojure` need their program. Add or
 replace a language with `runners`; see [Running code](docs/running-code.md).
 
@@ -469,6 +469,7 @@ require("org-present").setup({
   keys = {}, -- by action name, such as { run = { "r", "<CR>" } }; replaces that action's keys (the defaults are under Keys)
   highlights = {}, -- such as { title = { bg = "#ff79c6", fg = "#282a36", bold = true } }
   runners = {}, -- how to run a block, by language
+  timeout = 30, -- seconds a block may run
   blocks = {}, -- draw a block kind or a language your own way
   output = { namespaces = { "sniprun" } }, -- other plugins' output to draw in the panel
 })

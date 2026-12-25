@@ -78,7 +78,12 @@ function M.block(state)
   local slot, token = index .. ":" .. key, {}
   state.runs[slot] = token
   local stop = spin(state, index, key, slot, token)
-  run.exec(runner, code, { dir = state.dir, lang = panel.lang }, function(result)
+  local ctx = {
+    dir = state.dir,
+    lang = panel.lang,
+    timeout = math.ceil(state.config.timeout * 1000),
+  }
+  run.exec(runner, code, ctx, function(result)
     stop()
     if state.runs[slot] == token then
       state.runs[slot] = nil

@@ -36,6 +36,11 @@ T.case("present options", function()
     "org-present: math_scale must be a number above 0, not 0"
   )
   T.eq(
+    "and a time limit of zero",
+    failure({ timeout = 0 }),
+    "org-present: timeout must be a number above 0, not 0"
+  )
+  T.eq(
     "and so is a slide width of zero or less",
     { failure({ width = 0 }), failure({ width = -4 }) },
     {
