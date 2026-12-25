@@ -13,6 +13,10 @@ What `r` does on a block, and how to add a language. Back to the [README](../REA
 | `ruby` | `ruby` |
 | `clojure` | [babashka](https://babashka.org) (`bb`) |
 
+The limit covers `lua` too, though Neovim waits while it runs. A call that blocks, such as
+`vim.fn.system`, is only ended once it returns. Lua is interpreted to make this possible, so do not
+time LuaJIT on a slide.
+
 Add or replace a language with `runners`. A list is a command that gets the code as its last
 argument; a function gets the code and returns `{ code, stdout, stderr }`, and the editor waits for
 it:

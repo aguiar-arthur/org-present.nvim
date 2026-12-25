@@ -41,3 +41,26 @@ T.case("present runners", function()
     { nil, { "go" } }
   )
 end)
+
+T.case("Lua that does not end is stopped", function()
+  local run = require("org-present.machine.run")
+  local function lua(code)
+    local result
+    run.exec(run.builtin.lua, code, { dir = "/", lang = "lua", timeout = 100 }, function(r)
+      result = r
+    end)
+    return result
+  end
+  T.eq(
+    "an endless loop ends at the limit, and keeps what it printed",
+    lua("print('before') while true do end"),
+    { code = 124, stdout = "before", stderr = "timed out" }
+  )
+  T.eq(
+    "so does one that catches its errors",
+    lua("while true do pcall(function() while true do end end) end").code,
+    124
+  )
+  T.eq("the limit does not outlive the run", debug.gethook(), nil)
+  T.eq("Lua that ends in time is not touched", lua("print(1)").code, 0)
+end)
