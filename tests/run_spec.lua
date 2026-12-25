@@ -64,3 +64,35 @@ T.case("Lua that does not end is stopped", function()
   T.eq("the limit does not outlive the run", debug.gethook(), nil)
   T.eq("Lua that ends in time is not touched", lua("print(1)").code, 0)
 end)
+
+T.case("a program is heard while it runs", function()
+  local run = require("org-present.machine.run")
+  local heard, result, early = {}, nil, nil
+  run.exec(
+    { "sh", "-c" },
+    "echo one; sleep 0.3; printf 'two\\r\\n'",
+    { dir = "/", lang = "sh" },
+    function(r)
+      result = r
+    end,
+    function(data)
+      heard[#heard + 1] = data
+      early = early or result == nil
+    end
+  )
+  vim.wait(5000, function()
+    return result ~= nil
+  end)
+  T.eq("each part as it comes, before the end", { heard, early }, { { "one\n", "two\r\n" }, true })
+  T.eq("and all of it at the end", result, { code = 0, stdout = "one\ntwo\n", stderr = "" })
+end)
+
+T.case("the latest lines of a running program", function()
+  local draw = require("org-present.pure.draw")
+  T.eq("nothing printed is no row", draw.latest("", 2), {})
+  T.eq(
+    "only the last ones, without colors",
+    draw.latest("a\nb\r\n\27[31mc\27[0m\n", 2),
+    { { "b", "OrgPresentOutput" }, { "c", "OrgPresentOutput" } }
+  )
+end)
