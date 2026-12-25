@@ -3,6 +3,39 @@
 
 local M = {}
 
+M.timeout = 30000
+
+-- Lua run inside Neovim holds the editor, so nothing outside it can end it:
+-- a hook every so many instructions does. LuaJIT calls no hook from compiled
+-- code, so the chunk is left to its interpreter. A call that blocks inside C
+-- (`vim.fn.system`) is not ended before it returns.
+---@param chunk function
+---@param ms integer
+---@return boolean ok
+---@return any failure
+---@return boolean timed_out
+local function limited(chunk, ms)
+  local deadline, timed_out = vim.uv.hrtime() + ms * 1e6, false
+  if jit then
+    jit.off(chunk, true)
+  end
+  local hook, mask, count = debug.gethook()
+  local own = debug.getinfo(1, "S").source
+  local function stop()
+    if vim.uv.hrtime() > deadline and debug.getinfo(2, "S").source ~= own then
+      timed_out = true
+      -- The slide's own pcall may catch this error: from now on every
+      -- instruction raises it, so the first one outside that pcall does.
+      debug.sethook(stop, "", 1)
+      error("timed out", 0)
+    end
+  end
+  debug.sethook(stop, "", 10000)
+  local ok, failure = pcall(chunk)
+  debug.sethook(hook, mask, count)
+  return ok, failure, timed_out
+end
+
 ---@type table<string, OrgPresentRunner>
 M.builtin = {
   bash = { "bash", "-c" },
@@ -13,7 +46,7 @@ M.builtin = {
   js = { "node", "-e" },
   ruby = { "ruby", "-e" },
   clojure = { "bb", "-e" },
-  lua = function(code)
+  lua = function(code, ctx)
     local out = {}
     local env = setmetatable({
       print = function(...)
@@ -28,16 +61,14 @@ M.builtin = {
     if not chunk then
       return { code = 1, stderr = err }
     end
-    local ok, failure = pcall(chunk)
+    local ok, failure, timed_out = limited(chunk, ctx.timeout or M.timeout)
     return {
-      code = ok and 0 or 1,
+      code = ok and 0 or (timed_out and 124 or 1),
       stdout = table.concat(out, "\n"),
       stderr = ok and "" or tostring(failure),
     }
   end,
 }
-
-M.timeout = 30000
 
 ---@param overrides table<string, OrgPresentRunner|false>
 ---@return table<string, OrgPresentRunner>
@@ -53,7 +84,7 @@ end
 
 ---@param runner OrgPresentRunner
 ---@param code string
----@param ctx { dir: string, lang: string }
+---@param ctx { dir: string, lang: string, timeout?: integer } timeout: milliseconds (default 30000)
 ---@param done fun(result: OrgPresentResult)
 function M.exec(runner, code, ctx, done)
   if type(runner) == "function" then
@@ -69,7 +100,7 @@ function M.exec(runner, code, ctx, done)
   local ok, err = pcall(
     vim.system,
     cmd,
-    { text = true, cwd = ctx.dir, timeout = M.timeout },
+    { text = true, cwd = ctx.dir, timeout = ctx.timeout or M.timeout },
     function(out)
       vim.schedule(function()
         local timed_out = out.signal == 15 or out.signal == 9

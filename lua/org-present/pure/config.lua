@@ -5,7 +5,7 @@
 ---@field stdout? string
 ---@field stderr? string
 
----@alias OrgPresentRunner string[]|fun(code: string, ctx: { dir: string, lang: string }): OrgPresentResult?
+---@alias OrgPresentRunner string[]|fun(code: string, ctx: { dir: string, lang: string, timeout?: integer }): OrgPresentResult?
 
 ---@class OrgPresentBlock
 ---@field buf integer the slide's buffer
