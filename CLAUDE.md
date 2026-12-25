@@ -110,6 +110,7 @@ docs/                       dependencies.md is the full list of what the plugin 
                             presents it with demo.lua in Ghostty and makes demo-ghostty.gif,
                             demo.mp4 (video.swift) and shots/, what the README shows
 .github/workflows/          ci.yml (stylua, tests on Neovim v0.11.0, stable, nightly)
+                            security.yml (gitleaks, zizmor)
 ```
 
 ## Rules you must follow
