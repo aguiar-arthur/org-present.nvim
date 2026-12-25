@@ -112,16 +112,22 @@ function M.exec(runner, code, ctx, done, heard)
     return (table.concat(said[stream]):gsub("\r\n", "\n"))
   end
   local cmd = vim.list_extend(vim.deepcopy(runner), { code })
-  local ok, err = pcall(vim.system, cmd, {
+  -- What a program leaves in the background (`server &`) holds its output open
+  -- after it ends, and `vim.system`'s own timeout stops only the program: run
+  -- it in a process group, and stop the group.
+  local grouped = vim.fn.has("win32") == 0
+  local timer, late = assert(vim.uv.new_timer()), false
+  local ok, process = pcall(vim.system, cmd, {
     cwd = ctx.dir,
-    timeout = ctx.timeout or M.timeout,
+    detach = grouped,
     -- Python holds back what it prints to a pipe until it ends.
     env = { PYTHONUNBUFFERED = "1" },
     stdout = listen("stdout"),
     stderr = listen("stderr"),
   }, function(out)
+    timer:close()
     vim.schedule(function()
-      local timed_out = out.signal == 15 or out.signal == 9
+      local timed_out = late or out.signal == 15 or out.signal == 9
       done({
         code = out.code ~= 0 and out.code or (timed_out and 124 or 0),
         stdout = all("stdout"),
@@ -130,8 +136,14 @@ function M.exec(runner, code, ctx, done, heard)
     end)
   end)
   if not ok then
-    done({ code = 1, stderr = tostring(err) })
+    timer:close()
+    done({ code = 1, stderr = tostring(process) })
+    return
   end
+  timer:start(ctx.timeout or M.timeout, 0, function()
+    late = true
+    vim.uv.kill(grouped and -process.pid or process.pid, "sigterm")
+  end)
 end
 
 return M

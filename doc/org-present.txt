@@ -151,6 +151,8 @@ turning mark with the seconds it has taken; `R`, or running it again, drops what
 its last argument and a 30 second limit (the `timeout` option). Lua has the same limit, but holds
 Neovim while it runs, and a call that blocks (`vim.fn.system`) is only ended
 once it returns; it is interpreted, not compiled by LuaJIT, to be stoppable.
+The limit also stops what a command leaves in the background (`server &`),
+unless its output is sent away (`server >/dev/null 2>&1 &`).
 
 Output another plugin draws as virtual lines under a block (sniprun's
 VirtualLine display, for one) is drawn into the panel too, when its

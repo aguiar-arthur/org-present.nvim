@@ -18,6 +18,10 @@ The limit covers `lua` too, though Neovim waits while it runs. A call that block
 `vim.fn.system`, is only ended once it returns. Lua is interpreted to make this possible, so do not
 time LuaJIT on a slide.
 
+The limit also covers what a block leaves in the background: `server &` is stopped with it, and the
+block shows as running until then. To start something that outlives the block, send its output away:
+`server >/dev/null 2>&1 &`.
+
 While a program runs, the last 10 lines it printed show as they come, and all of them once it ends.
 Some programs hold back what they print when it does not go to a terminal: Ruby needs
 `$stdout.sync = true`. Lua and function runners show their output at the end.

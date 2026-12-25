@@ -87,6 +87,42 @@ T.case("a program is heard while it runs", function()
   T.eq("and all of it at the end", result, { code = 0, stdout = "one\ntwo\n", stderr = "" })
 end)
 
+T.case("the limit covers what a program leaves in the background", function()
+  local run = require("org-present.machine.run")
+  local function sh(code)
+    local result
+    local started = vim.uv.hrtime()
+    run.exec({ "sh", "-c" }, code, { dir = "/", lang = "sh", timeout = 500 }, function(r)
+      result = r
+    end)
+    vim.wait(5000, function()
+      return result ~= nil
+    end)
+    return result, (vim.uv.hrtime() - started) / 1e9 < 3
+  end
+  local result, soon = sh("sleep 4 & echo $!")
+  T.eq(
+    "it ends at the limit, and keeps what it printed",
+    { soon, result.code, result.stderr },
+    { true, 124, "\ntimed out" }
+  )
+  local pid = tonumber(result.stdout)
+  T.eq(
+    "and is not left running",
+    vim.wait(2000, function()
+      return vim.uv.kill(pid, 0) ~= 0
+    end),
+    true
+  )
+  local apart
+  result, apart = sh("sleep 1 >/dev/null 2>&1 & echo started")
+  T.eq(
+    "one that does not hold the output is not waited for",
+    { apart, result },
+    { true, { code = 0, stdout = "started\n", stderr = "" } }
+  )
+end)
+
 T.case("the latest lines of a running program", function()
   local draw = require("org-present.pure.draw")
   T.eq("nothing printed is no row", draw.latest("", 2), {})
