@@ -76,6 +76,16 @@ local function read(state, lines)
   state.duration = slides.duration(lines)
 end
 
+-- nvim-orgmode's `org_startup_indented` puts inline text before the rows under a
+-- headline. A slide is laid out without it, and the virtual lines of a panel or
+-- a table would stay behind while their rows move.
+local function unindent(buf)
+  local indent = package.loaded["orgmode.ui.virtual_indent"]
+  if indent and vim.b[buf].org_indent_mode then
+    indent:new(buf):detach()
+  end
+end
+
 local function open(state, name, deck, group, restore)
   local config = state.config
   state.win = window.open({
@@ -119,6 +129,7 @@ local function open(state, name, deck, group, restore)
   -- does for LaTeX, would show its own character over what the marks hide:
   -- `---` is drawn as an em dash on the rule row of a table.
   vim.bo[state.win.buf].syntax = "OFF"
+  unindent(state.win.buf)
 end
 
 local function watch(state, group)

@@ -730,3 +730,62 @@ T.case("a syntax that conceals text does not show through what the slide hides",
   press("q")
   vim.api.nvim_del_augroup_by_id(group)
 end)
+
+T.case("the indent nvim-orgmode puts under headlines stays out of the slide", function()
+  local ns = vim.api.nvim_create_namespace("test_org_indent")
+  local on = {}
+  local function indent(buf)
+    vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+    for row = 0, vim.api.nvim_buf_line_count(buf) - 1 do
+      vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
+        virt_text = { { "   " } },
+        virt_text_pos = "inline",
+      })
+    end
+  end
+  -- As nvim-orgmode's: a change is answered later, even after a detach.
+  T.stub(package.loaded, "orgmode.ui.virtual_indent", {
+    new = function(_, buf)
+      return {
+        detach = function()
+          on[buf] = nil
+          vim.b[buf].org_indent_mode = false
+          vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+        end,
+      }
+    end,
+  })
+  local group = vim.api.nvim_create_augroup("test_org_indent", { clear = true })
+  vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    pattern = "org",
+    callback = function(ev)
+      on[ev.buf] = true
+      vim.b[ev.buf].org_indent_mode = true
+      indent(ev.buf)
+      vim.api.nvim_buf_attach(ev.buf, false, {
+        on_lines = function()
+          if not on[ev.buf] then
+            return true
+          end
+          vim.schedule(function()
+            if vim.api.nvim_buf_is_valid(ev.buf) then
+              indent(ev.buf)
+            end
+          end)
+        end,
+      })
+    end,
+  })
+  T.deck({ "* One", "** Part", "text", "#+begin_src lua", "print(1)", "#+end_src" })
+  local source = vim.api.nvim_get_current_buf()
+  require("org-present").start()
+  vim.wait(50)
+  local function marks(buf)
+    return #vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {})
+  end
+  T.eq("no row of the slide is indented", marks(0), 0)
+  T.eq("the file being edited keeps its indent", marks(source) > 0, true)
+  press("q")
+  vim.api.nvim_del_augroup_by_id(group)
+end)

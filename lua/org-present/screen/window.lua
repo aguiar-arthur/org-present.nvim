@@ -105,10 +105,12 @@ function M.open(opts)
   local zindex = opts.zindex or 50
   self.buf = vim.api.nvim_create_buf(false, true)
   vim.bo[self.buf].bufhidden = "wipe"
+  -- Before the options: a plugin the filetype attaches would see the lines as a
+  -- change, and answer it a moment later, even once it is detached.
+  self:set_lines(opts.lines or {})
   for name, v in pairs(opts.bo or {}) do
     vim.bo[self.buf][name] = v
   end
-  self:set_lines(opts.lines or {})
   if opts.backdrop then
     local shade = vim.api.nvim_create_buf(false, true)
     vim.bo[shade].bufhidden = "wipe"
